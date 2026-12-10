@@ -1,0 +1,1650 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e3a8a">
+<meta name="description" content="سجل تمارينك وتابع تقدمك">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="GEDO FIT">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>GEDO FIT</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap');
+  :root {
+    --bg: #000000; --card: #111113; --text: #ffffff; --muted: #9ca3af;
+    --accent: #2563eb; --done: #22c55e; --danger: #ef4444; --warn: #eab308; --border: #26262b;
+    color-scheme: dark;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  html { font-size: 22px; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Cairo", system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 12px 12px 170px; font-size: 1rem; }
+  h1 { font-size: 1.15rem; margin: 0 0 2px; font-weight: 800; }
+  h2 { font-size: 1rem; margin: 0 0 8px; font-weight: 800; }
+  .sub { color: var(--muted); font-size: 0.85rem; }
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .hdr { display: flex; gap: 8px; align-items: center; }
+  .menu-btn, .lang-btn { padding: 10px 16px; min-height: 52px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; font-size: 1.15rem; }
+  .menu-btn { font-size: 1.8rem; line-height: 1; min-width: 56px; }
+  .bar { display: flex; gap: 8px; align-items: center; margin: 12px 0; }
+  .date-wrap { position: relative; flex: 1; min-width: 0; display: flex; }
+  .date-wrap input { color: transparent; width: 100%; padding: 10px; font-size: 1.1rem; background: var(--card); border: 1px solid var(--border); border-radius: 8px; direction: ltr; }
+  .date-label { position: absolute; inset-inline-start: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; font-size: 1.1rem; font-weight: 700; direction: ltr; white-space: nowrap; }
+  .hist-btn { padding: 10px 18px; min-height: 52px; border-radius: 12px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font-size: 1.1rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .tab { flex: 1 1 30%; padding: 14px 4px; border: 1px solid var(--border); background: var(--card); color: var(--text); border-radius: 10px; font-size: 0.95rem; cursor: pointer; }
+  .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); box-shadow: 0 6px 18px rgba(37,99,235,.35); }
+  .section-title { font-size: 1.4rem; font-weight: 800; margin: 4px 0 14px; padding-bottom: 6px; border-bottom: 2px solid var(--accent); }
+  .exercise { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
+  .ex-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .ex-name { font-weight: 800; font-size: 0.95rem; }
+  .muscle { color: var(--muted); font-size: 0.82rem; }
+  .last { color: var(--muted); font-size: 0.8rem; margin-top: 4px; direction: ltr; text-align: start; }
+  .desc { margin-top: 6px; }
+  .desc summary { cursor: pointer; color: var(--accent); font-size: 0.88rem; }
+  .desc div { color: var(--muted); font-size: 0.9rem; margin-top: 6px; line-height: 1.5; }
+  .set-row { display: grid; grid-template-columns: 62px 1fr 1fr 54px; gap: 6px; align-items: center; margin-top: 8px; }
+  .set-label { color: var(--muted); font-size: 0.85rem; }
+  .set-row label, .form label { font-size: 0.78rem; color: var(--muted); display: grid; gap: 4px; }
+  input[type=number], input[type=text] { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--input); color: var(--text); font-size: 1.1rem; text-align: center; font-family: inherit; }
+  input[type=text] { text-align: start; }
+  .check { width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--border); background: transparent; color: var(--text); font-size: 1.5rem; cursor: pointer; }
+  .check.on { background: var(--done); border-color: var(--done); color: #fff; }
+  .summary { color: var(--muted); font-size: 0.9rem; margin: 10px 0; }
+  .btn { width: 100%; padding: 12px; border-radius: 10px; cursor: pointer; border: 1px solid var(--border); background: transparent; color: var(--text); font-size: 1rem; margin-top: 8px; font-family: inherit; }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); box-shadow: 0 6px 18px rgba(37,99,235,.35); }
+  .btn.ok { background: var(--done); color: #fff; border-color: var(--done); }
+  .btn.muted { color: var(--muted); }
+  .btn.small { width: auto; display: inline-block; padding: 8px 12px; margin-top: 0; font-size: 0.9rem; }
+  .msg { text-align: center; margin-top: 8px; min-height: 1.4em; color: var(--done); font-size: 0.95rem; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .lock-card { text-align: center; }
+  .lock-title { font-size: 1.4rem; font-weight: 800; color: var(--done); margin-bottom: 10px; }
+  .lock-card p { color: var(--muted); line-height: 1.7; margin: 8px 0; }
+  .locked-note { color: var(--done); border-color: var(--done); }
+  .badge { display: inline-block; background: var(--done); color: #000; border-radius: 8px; padding: 2px 8px; font-size: 0.8rem; font-weight: 800; }
+  .vol-row { display: flex; justify-content: space-between; font-size: 0.95rem; padding: 4px 0; }
+  .vol-bar { height: 8px; background: var(--border); border-radius: 4px; margin: 6px 0 10px; overflow: hidden; }
+  .vol-bar span { display: block; height: 100%; background: var(--accent); }
+  .h-line { margin: 6px 0; }
+  .h-detail { color: var(--muted); font-size: 0.85rem; direction: ltr; text-align: start; }
+  .h-date { background: none; border: none; color: var(--accent); font-size: 1.05rem; font-weight: 800; cursor: pointer; padding: 0; }
+  .h-day { margin-top: 10px; }
+  .danger { color: var(--danger); }
+  textarea { width: 100%; min-height: 160px; direction: ltr; font-size: 0.85rem; background: var(--input); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px; }
+  .banner { background: var(--card); border: 1px solid var(--warn); color: var(--warn); border-radius: 10px; padding: 10px 12px; margin: 10px 0; font-size: 0.95rem; }
+  .note { color: var(--muted); font-size: 0.8rem; margin-top: 14px; text-align: center; direction: ltr; }
+  .cardio-field { width: 76px; text-align: center; padding: 4px; font-size: 1rem; }
+  details.add { background: var(--card); border: 1px dashed var(--border); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+  details.add summary { cursor: pointer; font-size: 1rem; }
+  .form { display: grid; gap: 8px; margin-top: 10px; }
+  .prog-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  /* Timer */
+  .timer { position: fixed; left: 0; top: 0; width: min(640px, calc(100vw - 16px)); border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.5); direction: ltr; padding: 6px 12px 14px; background: #0f172a; border: 2px solid #334155; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: center; z-index: 10; }
+  .thide { position: absolute; top: 4px; right: 6px; background: none; border: none; color: #94a3b8; font-size: 1.2rem; cursor: pointer; padding: 4px 8px; }
+  .timer.hidden { display: none; }
+  .tshow { position: fixed; left: 12px; bottom: 12px; z-index: 11; padding: 12px 16px; border-radius: 999px; border: 1px solid #334155; background: #0f172a; color: #bfdbfe; font-size: 1.1rem; font-weight: 800; cursor: pointer; font-family: inherit; display: none; }
+  .tgrip { width: 100%; text-align: center; color: #94a3b8; font-size: 0.95rem; padding: 6px; cursor: grab; touch-action: none; user-select: none; }
+  .timer #tDisplay { width: 200px; font-size: 3.2rem; font-weight: 800; font-variant-numeric: tabular-nums; direction: ltr; background: transparent; border: none; color: #bfdbfe; text-align: center; }
+  .timer #tDisplay.zero { color: #4ade80; }
+  .timer input { width: 64px; text-align: center; font-size: 1.1rem; }
+  .timer button { padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(255,255,255,.35); min-height: 56px; background: #1e293b; color: #e2e8f0; cursor: pointer; font-size: 1.2rem; font-weight: 700; font-family: inherit; }
+  .timer button.primary { background: #16a34a; color: #fff; border-color: #16a34a; }
+  .timer .unit { color: #94a3b8; font-size: 1rem; }
+  /* Drawer */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; }
+  .overlay.open { opacity: 1; pointer-events: auto; }
+  .drawer { position: fixed; top: 0; bottom: 0; right: 0; width: 270px; max-width: 80%; background: var(--card); border-left: 1px solid var(--border); padding: 24px 16px; transform: translateX(100%); transition: transform .25s; z-index: 30; display: flex; flex-direction: column; gap: 10px; }
+  .drawer.open { transform: translateX(0); }
+  html[dir="ltr"] .drawer { left: 0; right: auto; border-left: none; border-right: 1px solid var(--border); transform: translateX(-100%); }
+  html[dir="ltr"] .drawer.open { transform: translateX(0); }
+  .drawer-title { font-weight: 800; font-size: 1.2rem; margin: 40px 0 8px; }
+  #drawerItems { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+  .drawer-item { width: 100%; min-height: 64px; text-align: start; padding: 16px; font-size: 1.2rem; font-weight: 700; border-radius: 10px; border: 1px solid var(--border); background: var(--input); color: var(--text); cursor: pointer; font-family: inherit; }
+  .drawer-item.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .drawer-stats { background: var(--input); border: 1px solid var(--border); border-radius: 12px; padding: 12px; font-size: 0.95rem; }
+  /* ===== Visual design v3: clear headings, readable sizes, colors per meaning ===== */
+  :root { --accent: #2979ff; --red: #1e3a8a; --green: #00e676; --amber: #ffc400; }
+  html { font-size: calc(clamp(18px, 4vw, 22px) * var(--fs, 1)); }
+  body { line-height: 1.5; }
+  h1 { font-size: 1.7rem; color: var(--text); }
+  .sub { font-size: 0.95rem; color: var(--muted); }
+  .section-title { font-size: 1.6rem; font-weight: 800; color: var(--text); margin: 8px 0 16px; padding-bottom: 8px; border-bottom: 3px solid var(--red); }
+  h2, .card h2 { font-size: 1.2rem; font-weight: 800; color: var(--text); border-inline-start: 4px solid var(--amber); padding-inline-start: 10px; margin-bottom: 10px; }
+  .exercise { border-inline-start: 4px solid var(--red); padding: 14px; }
+  .ex-name { font-size: 1.2rem; font-weight: 800; color: var(--text); }
+  .muscle { font-size: 0.95rem; color: #67e8f9; background: rgba(0, 229, 255, 0.15); padding: 2px 10px; border-radius: 999px; }
+  .last { font-size: 0.95rem; color: var(--muted); }
+  .set-label { font-size: 1rem; font-weight: 700; color: var(--text); }
+  .set-row label, .form label { font-size: 0.9rem; color: var(--muted); }
+  input[type=number], input[type=text], select, textarea { font-size: 1.25rem; font-weight: 700; padding: 12px; }
+  .summary { font-size: 1.1rem; font-weight: 800; color: var(--green); }
+  .btn { font-size: 1.1rem; font-weight: 700; }
+  .btn.primary { background: var(--red); border-color: var(--red); box-shadow: 0 6px 18px rgba(30, 58, 138, 0.55); }
+  .btn.small { font-size: 0.95rem; }
+  .tab { font-size: 1.05rem; font-weight: 700; }
+  .tab.active { background: var(--accent); border-color: var(--accent); }
+  .check.on { background: var(--green); border-color: var(--green); }
+  .msg { white-space: pre-line; text-align: start; color: var(--amber); font-size: 1rem; line-height: 1.7; }
+  .lock-title { color: var(--green); }
+  .drawer-item { font-size: 1.2rem; }
+  /* Arabic needs taller lines (marks and joins collide otherwise). Numbers keep their own direction. */
+  html[dir="rtl"] body, html[dir="rtl"] input, html[dir="rtl"] textarea, html[dir="rtl"] select, html[dir="rtl"] button { line-height: 1.8; }
+  html[dir="rtl"] h1, html[dir="rtl"] h2, html[dir="rtl"] .section-title { line-height: 1.55; }
+  .vol-row > span, .last, .h-detail, .ex-name { unicode-bidi: isolate; }
+  /* App name: bold, with a blue-to-green gradient */
+  h1, .drawer-title {
+    font-weight: 900;
+    background: linear-gradient(90deg, #2979ff, #00e676);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* ===== Themes & font scale (controlled from Settings) ===== */
+  :root { --input: #000000; }
+  html[data-theme="light"] {
+    color-scheme: light;
+    --bg: #f4f5f7; --card: #ffffff; --text: #111827; --muted: #4b5563; --border: #d1d5db;
+    --input: #f3f4f6; --green: #15803d; --amber: #b45309; --accent: #2563eb;
+  }
+  html[data-theme="light"] .muscle { color: #0e7490; background: rgba(14, 116, 144, 0.12); }
+  html[data-theme="light"] .drawer-item { background: #f3f4f6; }
+  html[data-theme="navy"] {
+    color-scheme: dark;
+    --bg: #0a1128; --card: #121d3a; --text: #f1f5f9; --muted: #94a3b8; --border: #24345e;
+    --input: #0a1128; --accent: #3b82f6;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>GEDO FIT</h1>
+    <div class="sub" id="subtitle"></div>
+  </div>
+  <div class="hdr">
+    <button class="menu-btn" id="menuBtn" aria-label="Menu">☰</button>
+    <button class="lang-btn" id="langBtn"></button>
+  </div>
+</header>
+
+<div class="overlay" id="overlay"></div>
+<nav class="drawer" id="drawer">
+  <div class="drawer-title">GEDO FIT</div>
+  <div id="drawerStats"></div>
+  <div id="drawerItems"></div>
+</nav>
+
+<div id="banner"></div>
+
+<div class="bar">
+  <div class="date-wrap"><input type="date" id="dateInput" lang="en-GB" dir="ltr" aria-label="Date"><span class="date-label" id="dateLabel"></span></div>
+  <button class="hist-btn" id="histBtn"></button>
+</div>
+
+<div class="tabs" id="daytabs"></div>
+<div id="content"></div>
+<div class="note" id="cardioNote"></div>
+
+<div class="timer">
+  <div class="tgrip" id="tGrip">⠿</div>
+  <button class="thide" id="tHide" aria-label="Hide timer">✕</button>
+  <button id="tMinus">-30s</button>
+  <input type="text" id="tDisplay" inputmode="numeric" value="04:00" aria-label="Rest time">
+  <button id="tPlus">+30s</button>
+  <input type="number" id="tMinutes" value="4" min="0.5" step="0.5" inputmode="decimal" aria-label="Rest minutes">
+  <span class="unit" id="tUnit"></span>
+  <button id="tToggle" class="primary"></button>
+  <button id="tStopSound" class="primary" style="display:none"></button>
+  <button id="tReset"></button>
+</div>
+
+<button class="tshow" id="tShow">⏱ <span id="tShowTime">04:00</span></button>
+<datalist id="durList"></datalist>
+<script>
+// ============ Helpers ============
+let lang = localStorage.getItem("workout-lang") || "ar";
+const tr = (ar, en) => (lang === "ar" ? ar : en);
+const L = v => (typeof v === "string" ? v : (v && (v[lang] || v.en)) || "");
+const $ = id => document.getElementById(id);
+const get = (k, f) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? f; } catch (e) { return f; } };
+const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const pad = n => String(n).padStart(2, "0");
+const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const rid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const enOf = n => (typeof n === "string" ? n : n.en);
+const keyEx = k => k.slice(0, k.lastIndexOf("-"));
+const keySi = k => +k.slice(k.lastIndexOf("-") + 1);
+const dayDiff = (a, b) => Math.round((Date.parse(b + "T00:00:00") - Date.parse(a + "T00:00:00")) / 86400000);
+const pend = { k: null };
+// First tap arms the action, second tap confirms it.
+function confirmTap(key) { if (pend.k !== key) { pend.k = key; return false; } pend.k = null; return true; }
+const armed = key => pend.k === key;
+function parseWeights(str) {
+  const p = String(str).split(/[,،\s]+/).filter(Boolean).map(Number);
+  if (p.length < 1 || p.length > 10) return null;
+  if (p.some(n => !Number.isFinite(n) || n < 0 || n > 500)) return null;
+  return p;
+}
+
+// ============ Templates ============
+// Row format: [English name, Arabic name or null, English muscle, Arabic muscle or null, weights per set]
+const JADOO_TEMPLATE = {
+  id: "jadoo",
+  name: { ar: "برنامج كوتش جدو (3 أيام)", en: "Coach Gedo program (3 days)" },
+  days: [
+    { name: { ar: "أمامي", en: "Anterior" }, rows: [
+      ["Incline Chest Press", "ضغط صدر مائل", "Upper chest", "الصدر العلوي", [55, 55]],
+      ["Flat Chest Press", "ضغط صدر مستوي", "Mid chest", "الصدر الأوسط", [20, 15]],
+      ["Lateral Raises", "رفرفة جانبية للكتف", "Side delts", "الكتف الجانبي", [5, 5, 5]],
+      ["Preacher Curl", "بايسبس على المسند", "Biceps", "البايسبس", [40, 40]],
+      ["Leg Extension", "فرد الركبة على الجهاز", "Quads", "الفخذ الأمامي", [55, 60]],
+      ["Adductors", "ضم الفخذ الداخلي", "Adductors", "الفخذ الداخلي", [50, 50]],
+      ["Pallof Press", "شد الكور ضد الدوران", "Core", "الكور", [10]],
+      ["Reverse Wrist Curl", "ثني الرسغ بقبضة عكسية", "Forearms", "الساعد", [50]]
+    ]},
+    { name: { ar: "خلفي", en: "Posterior" }, rows: [
+      ["Lat Pulldown - Wide Grip", "سحب علوي بقبضة عريضة", "Lats", "عرض الظهر", [85, 85]],
+      ["T-Bar Row - Wide Grip", "تجديف تي بار بقبضة عريضة", "Mid back", "منتصف الظهر", [35, 35]],
+      ["Traps", "هز الكتفين (الترابيس)", "Traps", "الترابيس", [80]],
+      ["Rear Delt - Reverse Grip", "رفرفة الكتف الخلفي بقبضة عكسية", "Rear delts", "الكتف الخلفي", [130, 130]],
+      ["Triceps Pushdown", "تمديد الترايسبس بالكابل", "Triceps", "الترايسبس", [55, 55, 55]],
+      ["Leg Curl", "ثني الفخذ الخلفي", "Hamstrings", "الفخذ الخلفي", [160, 160]],
+      ["Calves", "رفع السمانة", "Calves", "السمانة", [15, 15]]
+    ]},
+    { name: { ar: "علوي", en: "Upper" }, rows: [
+      ["Incline Chest Press", "ضغط صدر مائل", "Upper chest", "الصدر العلوي", [25, 25]],
+      ["Flat Chest Fly", "فراشة الصدر", "Chest", "الصدر", [115, 115]],
+      ["Seated Row - Wide Grip", "تجديف جلوس بقبضة عريضة", "Upper / mid back", "الظهر العلوي / الأوسط", [90, 90]],
+      ["Seated Row - Close Grip", "تجديف جلوس بقبضة ضيقة", "Back thickness", "سمك الظهر", [90, 90]],
+      ["Lateral Raises", "رفرفة جانبية للكتف", "Side delts", "الكتف الجانبي", [5, 7.5]],
+      ["Overhead Triceps Extension", "تمديد الترايسبس فوق الراس", "Triceps (long head)", "الترايسبس (Long Head)", [5, 5]],
+      ["Incline Non-Cheat Curl", "بايسبس مائل بدون غش", "Biceps (long head)", "البايسبس (Long Head)", [7.5, 7.5]]
+    ]}
+  ]
+};
+const TEMPLATES = [
+  JADOO_TEMPLATE,
+  { id: "fullbody", name: { ar: "Full Body (3 أيام)", en: "Full Body (3 days)" }, days: [
+    { name: "Day A", rows: [["Squat", "القرفصاء", "Legs", "الرجلين", [40, 40, 40]], ["Bench Press", "ضغط الصدر على البنش", "Chest", "الصدر", [40, 40, 40]], ["Seated Row", "تجديف جلوس", "Back", "الظهر", [40, 40, 40]]] },
+    { name: "Day B", rows: [["Deadlift", "الرفعة الميتة", "Back", "الظهر", [60, 60, 60]], ["Overhead Press", "ضغط الكتف فوق الراس", "Shoulders", "الكتف", [20, 20, 20]], ["Lat Pulldown", "سحب علوي", "Lats", "عرض الظهر", [45, 45, 45]]] },
+    { name: "Day C", rows: [["Leg Press", "ضغط الأرجل على الجهاز", "Legs", "الرجلين", [80, 80, 80]], ["Dumbbell Curl", "بايسبس دمبل", "Biceps", "البايسبس", [10, 10, 10]], ["Triceps Pushdown", "تمديد الترايسبس بالكابل", "Triceps", "الترايسبس", [25, 25, 25]]] }
+  ]},
+  { id: "upperlower", name: { ar: "Upper / Lower (4 أيام)", en: "Upper / Lower (4 days)" }, days: [
+    { name: "Upper A", rows: [["Bench Press", "ضغط الصدر على البنش", "Chest", "الصدر", [40, 40, 40]], ["Seated Row", "تجديف جلوس", "Back", "الظهر", [40, 40, 40]], ["Overhead Press", "ضغط الكتف فوق الراس", "Shoulders", "الكتف", [20, 20, 20]]] },
+    { name: "Lower A", rows: [["Squat", "القرفصاء", "Legs", "الرجلين", [40, 40, 40]], ["Romanian Deadlift", "الرفعة الرومانية", "Hamstrings", "الفخذ الخلفي", [50, 50, 50]], ["Leg Curl", "ثني الفخذ الخلفي", "Hamstrings", "الفخذ الخلفي", [30, 30, 30]]] },
+    { name: "Upper B", rows: [["Incline Dumbbell Press", "ضغط دمبل مائل", "Upper chest", "الصدر العلوي", [15, 15, 15]], ["Lat Pulldown", "سحب علوي", "Lats", "عرض الظهر", [45, 45, 45]], ["Lateral Raises", "رفرفة جانبية للكتف", "Side delts", "الكتف الجانبي", [5, 5, 5]]] },
+    { name: "Lower B", rows: [["Leg Press", "ضغط الأرجل على الجهاز", "Legs", "الرجلين", [80, 80, 80]], ["Leg Extension", "فرد الركبة", "Quads", "الفخذ الأمامي", [40, 40, 40]], ["Calves", "رفع السمانة", "Calves", "السمانة", [40, 40, 40]]] }
+  ]}
+];
+const exOf = r => ({
+  id: rid("x"),
+  name: r[1] ? { en: r[0], ar: r[1] } : r[0],
+  muscle: r[3] ? { en: r[2], ar: r[3] } : r[2],
+  weights: [...r[4]]
+});
+function copyTemplate(tpl, name) {
+  return { id: rid("p"), name: name || tpl.name, days: tpl.days.map(d => ({ id: rid("d"), name: d.name, exercises: d.rows.map(exOf) })) };
+}
+
+// ============ Library (programs) ============
+// Programs are stored on this device. The Coach Gedo program keeps its old day ids (d1..d3),
+// so the sessions you already saved still match it.
+function loadLib() {
+  let lib = get("wl-library-v1", null);
+  if (!lib) {
+    const legacyProg = get("workout-program-v1", null);
+    const legacyCustom = get("workout-custom-v1", {});
+    const days = JADOO_TEMPLATE.days.map((d, i) => {
+      const id = `d${i + 1}`;
+      const base = legacyProg && legacyProg[id]
+        ? legacyProg[id]
+        : d.rows.map((r, j) => ({ ...exOf(r), id: `b${j}` }));
+      const extra = (legacyCustom[id] || []).map(c => ({ id: c.id, name: c.name, muscle: c.muscle || "", weights: c.weights }));
+      return { id, name: d.name, exercises: [...base, ...extra] };
+    });
+    lib = { activeId: "jadoo", programs: [{ id: "jadoo", name: JADOO_TEMPLATE.name, days }] };
+    put("wl-library-v1", lib);
+  }
+  return lib;
+}
+const saveLib = lib => put("wl-library-v1", lib);
+const activeProg = () => { const lib = loadLib(); return lib.programs.find(p => p.id === lib.activeId) || null; };
+function findDay(dayId) {
+  for (const p of loadLib().programs) {
+    const d = p.days.find(x => x.id === dayId);
+    if (d) return { prog: p, day: d };
+  }
+  return null;
+}
+const targetOf = prog => prog.days.reduce((a, d) => a + d.exercises.reduce((b, e) => b + e.weights.length, 0), 0);
+
+// ============ Sessions ============
+const logAll = () => get("workout-log-v1", {});
+const logPut = d => put("workout-log-v1", d);
+const savedAll = () => get("workout-saved-v1", {});
+const isSaved = (date, dayId) => !!savedAll()[date]?.[dayId];
+function setSaved(date, dayId, v) {
+  const s = savedAll();
+  (s[date] ||= {})[dayId] = v;
+  put("workout-saved-v1", s);
+}
+function lastSession(dayId, exId, before) {
+  const data = logAll();
+  const dates = Object.keys(data).filter(d => d < before).sort().reverse();
+  for (const d of dates) {
+    const entries = data[d]?.[dayId];
+    if (!entries) continue;
+    const sets = Object.entries(entries)
+      .filter(([k, e]) => keyEx(k) === exId && (e.reps !== "" || e.done))
+      .map(([k, e]) => ({ si: keySi(k), e }))
+      .sort((a, b) => a.si - b.si);
+    if (sets.length) return { date: d, sets };
+  }
+  return null;
+}
+// New sets start with the last session's values, or the planned weight.
+function getEntry(data, date, dayId, day, exId, si) {
+  const dd = ((data[date] ||= {})[dayId] ||= {});
+  const key = `${exId}-${si}`;
+  if (!dd[key]) {
+    const prev = lastSession(dayId, exId, date);
+    const src = prev?.sets.find(s => s.si === si)?.e;
+    const ex = day.exercises.find(e => e.id === exId);
+    dd[key] = { reps: src ? src.reps : "", weight: src ? src.weight : (ex?.weights[si] ?? 0), done: false };
+  }
+  return dd[key];
+}
+function weekStart() {
+  const s = get("workout-week-start", null);
+  if (s) return s;
+  const d = new Date();
+  d.setDate(d.getDate() - ((d.getDay() - 4 + 7) % 7));
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+// Where the current cycle of a program starts: the latest saved first day of that program,
+// or the date chosen with "Start a new cycle" if that is newer.
+function cycleStart(prog) {
+  const startId = prog.startDayId || (prog.days[0] && prog.days[0].id);
+  const saved = savedAll();
+  let latest = null;
+  Object.keys(saved).forEach(date => {
+    if (saved[date] && saved[date][startId] && (!latest || date > latest)) latest = date;
+  });
+  const manual = prog.manualStart || null;
+  if (latest && manual) return latest > manual ? latest : manual;
+  return latest || manual || todayKey();
+}
+function weekStats(prog) {
+  const data = logAll(), ws = cycleStart(prog), today = todayKey();
+  const perDay = {}, perMuscle = {};
+  let total = 0;
+  Object.entries(data).forEach(([date, dm]) => {
+    if (date < ws || date > today) return;
+    prog.days.forEach(day => {
+      const entries = dm[day.id];
+      if (!entries) return;
+      const exMap = Object.fromEntries(day.exercises.map(e => [e.id, e]));
+      Object.entries(entries).forEach(([k, e]) => {
+        if (!e.done) return;
+        const ex = exMap[keyEx(k)];
+        perDay[day.id] = (perDay[day.id] || 0) + 1;
+        const m = ex ? (L(ex.muscle) || "—") : "—";
+        perMuscle[m] = (perMuscle[m] || 0) + 1;
+        total++;
+      });
+    });
+  });
+  return { perDay, perMuscle, total };
+}
+
+// ============ Guide texts (Coach Gedo exercises) ============
+const DESC = {
+  "Incline Chest Press": { en: "Machine press on an incline that targets the upper chest. Push forward and return slowly.", ar: "ضغط على جهاز بزاوية مائلة بيشتغل الصدر العلوي. ادفع للأمام وارجع ببطء." },
+  "Flat Chest Press": { en: "Machine press from a flat position that works the chest overall.", ar: "ضغط على الجهاز من وضع أفقي بيشتغل الصدر ككل." },
+  "Lateral Raises": { en: "Isolates the side delts for shoulder width. Raise the arms to shoulder height without swinging.", ar: "بيعزل الكتف الجانبي عشان العرض. ارفع الدراعين لحد مستوى الكتف من غير تأرجح." },
+  "Preacher Curl": { en: "Biceps curl with the upper arms on a pad to stop cheating.", ar: "بايسبس بمسند للدراع عشان ماتغشش. اثني الكوع وانزل ببطء." },
+  "Leg Extension": { en: "Straightens the knee against resistance to work the quads.", ar: "بتفرد الركبة ضد المقاومة وبتشتغل الفخذ الأمامي." },
+  "Adductors": { en: "Squeezes the legs together to work the inner thighs.", ar: "بتقرّب الرجلين لبعض وبتشتغل الفخذ الداخلي." },
+  "Pallof Press": { en: "Cable anti-rotation exercise for the core. Resist the twist and keep hips and shoulders still.", ar: "تمرين كابل للكور ومقاومة الدوران. خلّي الكتف والحوض ثابتين." },
+  "Reverse Wrist Curl": { en: "Forearm exercise for the wrist extensors. Palms face down, lift slowly.", ar: "تمرين للساعد بيقوي عضلات ظهر الكف. الكف لتحت وارفع ببطء." },
+  "Lat Pulldown - Wide Grip": { en: "Pull the wide bar down to upper chest to work the lats.", ar: "اسحب البار العريض لحد أعلى الصدر عشان الضهر الجانبي." },
+  "T-Bar Row - Wide Grip": { en: "Pull the handle toward your body to work the middle back.", ar: "اسحب المقبض ناحية جسمك بيشتغل منتصف الضهر." },
+  "Traps": { en: "Shrug the shoulders straight up. Lower slowly with no circles.", ar: "ارفع الكتفين لفوق بيشتغل الترابيس. انزل ببطء." },
+  "Rear Delt - Reverse Grip": { en: "Open the arms backward to work the rear delts.", ar: "افتح الدراعين لورا بيشتغل الكتف الخلفي." },
+  "Triceps Pushdown": { en: "Push the cable down with the elbows fixed at your sides.", ar: "ادفع الكابل لتحت والكوعين ثابتين جنب الجسم." },
+  "Leg Curl": { en: "Curl the knees against resistance to work the hamstrings.", ar: "اثني الركبة ضد المقاومة بيشتغل الفخذ الخلفي." },
+  "Calves": { en: "Raise the heels on the balls of the feet.", ar: "ارفع الكعبين وانت واقف على مشط الرجل بيشتغل السمانة." },
+  "Flat Chest Fly": { en: "Open the arms wide, then bring them together in front of the chest.", ar: "افتح الدراعين، وقرّبهم قدام الصدر مع ثني بسيط في الكوع." },
+  "Seated Row - Wide Grip": { en: "Pull the handle to your body while squeezing the shoulder blades together.", ar: "اسحب المقبض لجسمك وانت بتضم لوحي الكتف لبعض." },
+  "Seated Row - Close Grip": { en: "Pull the handle toward your stomach with the elbows close to the body.", ar: "اسحب المقبض لناحية البطن والكوعين قريبين من الجسم." },
+  "Overhead Triceps Extension": { en: "Lower the weight behind your head and extend back up.", ar: "نزّل الوزن ورا الراس وافرد لفوق." },
+  "Incline Non-Cheat Curl": { en: "Strict biceps curl on an incline bench.", ar: "بايسبس بالتحكم على بنش مائل عشان مفيش تأرجح." }
+};
+
+// ============ State ============
+let view = "day";        // day | history | programs | editor | guide
+let curDay = null;       // day id inside the active program
+let editId = null;       // program id open in the editor
+let exportOpen = false;
+let backupOpen = false, importOpen = false;
+
+// ============ Timer ============
+let timerDefault = get("workout-timer-default", 240);
+const timer = { left: timerDefault, running: false, handle: null };
+let audioCtx = null, ringNodes = [];
+function getAudio() {
+  try {
+    audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  } catch (e) { return null; }
+}
+function playBeep() {
+  const ctx = getAudio();
+  if (!ctx) return;
+  for (let i = 0; i < 5; i++) {
+    const start = ctx.currentTime + i * 4;
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = "square"; osc.frequency.value = 1000;
+    gain.gain.setValueAtTime(1, start);
+    gain.gain.setValueAtTime(1, start + 2.9);
+    gain.gain.linearRampToValueAtTime(0, start + 3);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(start); osc.stop(start + 3);
+    ringNodes.push(osc);
+  }
+  $("tStopSound").style.display = "inline-block";
+  setTimeout(() => { $("tStopSound").style.display = "none"; }, 20000);
+}
+function stopBeep() {
+  ringNodes.forEach(o => { try { o.stop(); } catch (e) {} });
+  ringNodes = [];
+  $("tStopSound").style.display = "none";
+  if (navigator.vibrate) navigator.vibrate(0);
+}
+const fmt = s => `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
+function parseTime(str) {
+  const s = str.trim();
+  if (s.includes(":")) { const [m, sec] = s.split(":"); return (parseInt(m, 10) || 0) * 60 + (parseInt(sec, 10) || 0); }
+  return Math.round((parseFloat(s) || 0) * 60);
+}
+function setTimerDefault(sec) {
+  timerDefault = Math.min(Math.max(Math.round(sec), 10), 3600);
+  put("workout-timer-default", timerDefault);
+  $("tMinutes").value = +(timerDefault / 60).toFixed(2);
+}
+function updateTimerUI() {
+  $("tDisplay").value = fmt(timer.left);
+  if ($("tShowTime")) $("tShowTime").textContent = fmt(timer.left);
+  $("tDisplay").classList.toggle("zero", timer.left === 0);
+  $("tToggle").textContent = timer.running ? tr("إيقاف", "Pause") : tr("ابدأ", "Start");
+  $("tReset").textContent = tr("إعادة", "Reset");
+  $("tUnit").textContent = tr("دقيقة", "min");
+  $("tStopSound").textContent = "🔕 " + tr("إيقاف الصوت", "Stop sound");
+}
+function stopTimer() { clearInterval(timer.handle); timer.handle = null; timer.running = false; updateTimerUI(); }
+function startTimer() {
+  if (timer.running) return;
+  if (timer.left === 0) timer.left = timerDefault;
+  timer.running = true;
+  timer.handle = setInterval(() => {
+    timer.left = Math.max(0, timer.left - 1);
+    if (timer.left === 0) {
+      stopTimer();
+      if (navigator.vibrate) navigator.vibrate([3000, 1000, 3000, 1000, 3000, 1000, 3000, 1000, 3000]);
+      playBeep();
+    }
+    updateTimerUI();
+  }, 1000);
+  updateTimerUI();
+}
+function resetTimer() { stopTimer(); timer.left = timerDefault; updateTimerUI(); }
+$("tToggle").addEventListener("click", () => { getAudio(); timer.running ? stopTimer() : startTimer(); });
+$("tReset").addEventListener("click", resetTimer);
+$("tPlus").addEventListener("click", () => { timer.left += 30; updateTimerUI(); });
+$("tMinus").addEventListener("click", () => { timer.left = Math.max(0, timer.left - 30); updateTimerUI(); });
+$("tStopSound").addEventListener("click", stopBeep);
+$("tDisplay").addEventListener("change", () => {
+  if (timer.running) { updateTimerUI(); return; }
+  const typed = Math.min(Math.max(parseTime($("tDisplay").value), 0), 3600);
+  if (typed > 0) setTimerDefault(typed);
+  timer.left = typed > 0 ? timerDefault : 0;
+  updateTimerUI();
+});
+$("tMinutes").addEventListener("change", () => {
+  if (timer.running) return;
+  const m = parseFloat($("tMinutes").value);
+  if (m > 0) setTimerDefault(m * 60);
+  resetTimer();
+});
+
+// ============ Floating timer: drag it by the grip ============
+const timerEl = document.querySelector(".timer");
+const grip = $("tGrip");
+grip.textContent = "⠿ " + tr("اسحبني لأي مكان", "Drag me anywhere");
+// Keeps the timer inside the screen.
+function placeTimer(x, y) {
+  const maxX = Math.max(4, window.innerWidth - timerEl.offsetWidth - 4);
+  const maxY = Math.max(4, window.innerHeight - timerEl.offsetHeight - 4);
+  timerEl.style.left = Math.min(Math.max(4, x), maxX) + "px";
+  timerEl.style.top = Math.min(Math.max(4, y), maxY) + "px";
+}
+const savedPos = get("workout-timer-pos", null);
+if (savedPos) placeTimer(savedPos.x, savedPos.y);
+else placeTimer((window.innerWidth - timerEl.offsetWidth) / 2, window.innerHeight - timerEl.offsetHeight - 12);
+let dragOffset = null;
+grip.addEventListener("pointerdown", e => {
+  const r = timerEl.getBoundingClientRect();
+  dragOffset = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+  grip.setPointerCapture(e.pointerId);
+  e.preventDefault();
+});
+grip.addEventListener("pointermove", e => {
+  if (!dragOffset) return;
+  placeTimer(e.clientX - dragOffset.dx, e.clientY - dragOffset.dy);
+});
+grip.addEventListener("pointerup", () => {
+  if (!dragOffset) return;
+  dragOffset = null;
+  put("workout-timer-pos", { x: parseFloat(timerEl.style.left), y: parseFloat(timerEl.style.top) });
+});
+window.addEventListener("resize", () => placeTimer(parseFloat(timerEl.style.left) || 0, parseFloat(timerEl.style.top) || 0));
+
+// ============ Hide / show the timer ============
+function setTimerHidden(hidden) {
+  timerEl.classList.toggle("hidden", hidden);
+  $("tShow").style.display = hidden ? "block" : "none";
+  put("workout-timer-hidden", hidden);
+}
+$("tHide").addEventListener("click", () => setTimerHidden(true));
+$("tShow").addEventListener("click", () => setTimerHidden(false));
+setTimerHidden(get("workout-timer-hidden", false));
+$("tMinutes").value = +(timerDefault / 60).toFixed(2);
+
+// ============ Cardio ============
+let cardio = get("workout-cardio", { before: 10, after: 25 });
+function renderCardio() {
+  $("cardioNote").innerHTML = `🏃 ${tr("كارديو", "Cardio")}: ${tr("قبل", "before")} <input class="cardio-field" type="number" min="0" max="120" step="5" data-cardio="before" value="${cardio.before}"> ${tr("دقيقة", "min")} · ${tr("بعد", "after")} <input class="cardio-field" type="number" min="0" max="120" step="5" data-cardio="after" value="${cardio.after}"> ${tr("دقيقة", "min")}`;
+}
+$("cardioNote").addEventListener("change", e => {
+  const k = e.target.dataset.cardio;
+  if (!k) return;
+  cardio[k] = Math.min(Math.max(parseInt(e.target.value, 10) || 0, 0), 120);
+  put("workout-cardio", cardio);
+  renderCardio();
+});
+
+// ============ Shared UI bits ============
+function card(title, text, buttons = []) {
+  return `<div class="card lock-card"><div class="lock-title">${title}</div>${text ? `<p>${text}</p>` : ""}${buttons.map(b => `<button class="${b.cls}" ${b.attr}>${b.label}</button>`).join("")}</div>`;
+}
+function goBtn(label, attr) { return { label, attr, cls: "btn primary" }; }
+
+// ============ Views ============
+// Adds or removes the last set of an exercise in the active program.
+function changeSets(exId, delta) {
+  const lib = loadLib();
+  const prog = lib.programs.find(p => p.id === lib.activeId);
+  const day = prog && prog.days.find(d => d.id === curDay);
+  const ex = day && day.exercises.find(e => e.id === exId);
+  if (!ex) return;
+  if (delta > 0 && ex.weights.length < 10) ex.weights.push(ex.weights[ex.weights.length - 1] ?? 0);
+  else if (delta < 0 && ex.weights.length > 1) ex.weights.pop();
+  saveLib(lib);
+  refreshAll();
+}
+
+// Shows one set as "weight kg x reps", or "weight kg x seconds" for time-based exercises.
+// The day to play next: the day after the latest saved day, or the chosen start day.
+function nextDayFor(prog) {
+  const saved = savedAll();
+  for (const date of Object.keys(saved).sort().reverse()) {
+    const idx = prog.days.findIndex(d => saved[date] && saved[date][d.id]);
+    if (idx >= 0) return prog.days[(idx + 1) % prog.days.length];
+  }
+  return prog.days.find(d => d.id === prog.startDayId) || prog.days[0];
+}
+// Notes per exercise: { date: { dayId: { exerciseId: text } } }
+const exNotesAll = () => get("wl-exnotes-v1", {});
+// The latest note written for this exercise before the given date.
+function lastExNote(dayId, exId, before) {
+  const all = exNotesAll();
+  const dates = Object.keys(all).filter(d => d < before).sort().reverse();
+  for (const d of dates) {
+    const text = all[d] && all[d][dayId] && all[d][dayId][exId];
+    if (text && text.trim()) return { date: d, text };
+  }
+  return null;
+}
+const fmtMMSS = sec => `${Math.floor(sec / 60)}:${pad(sec % 60)}`;
+// Accepts "1:30" (min:sec) or "90" (seconds). Returns seconds.
+function parseDuration(str) {
+  const t = String(str).trim();
+  if (t.includes(".")) return Math.round(parseFloat(t) * 60);
+  if (t.includes(":")) { const [m, sec] = t.split(":"); return (parseInt(m, 10) || 0) * 60 + (parseInt(sec, 10) || 0); }
+  return Math.round(parseFloat(t) || 0);
+}
+const fmtSet = (ex, e) => ex && ex.unit === "sec"
+  ? `${e.weight}kg × ${e.reps ? fmtMMSS(e.reps) : "—"}`
+  : `${e.weight}kg × ${e.reps || "—"}`;
+
+function renderDay() {
+  const c = $("content");
+  const prog = activeProg();
+  if (!prog) {
+    c.innerHTML = card(tr("اختار برنامج الأول", "Choose a program first"),
+      tr("ادخل على البرامج واختار البرنامج اللي بتدرب عليه.", "Open Programs and pick the program you train with."),
+      [goBtn(tr("روح للبرامج", "Go to Programs"), 'data-go="programs"')]);
+    return;
+  }
+  if (!prog.days.length) {
+    c.innerHTML = card(tr("البرنامج فاضي", "Program is empty"), tr("ضيف يوم من تعديل البرنامج.", "Add a day in the program editor."),
+      [goBtn(tr("تعديل البرنامج", "Edit program"), `data-editprog="${prog.id}"`)]);
+    return;
+  }
+  if (!prog.days.find(d => d.id === curDay)) curDay = nextDayFor(prog).id;
+  const day = prog.days.find(d => d.id === curDay);
+  const date = $("dateInput").value;
+
+  if (date > todayKey()) {
+    c.innerHTML = card(tr("التاريخ ده في المستقبل", "This date is in the future"),
+      tr(`مينفعش تسجل تمرين في ${date}. اختار النهارده أو تاريخ قبله.`, `You can't log a workout for ${date}. Pick today or an earlier date.`));
+    return;
+  }
+  const other = prog.days.find(d => d.id !== curDay && isSaved(date, d.id));
+  if (other) {
+    c.innerHTML = card(L(other.name), tr(`التاريخ ${date} فيه تمرين متسجل خلاص. كل تاريخ ليه تمرين واحد بس.`, `${date} already has a saved workout. Each date holds one workout.`),
+      [goBtn(tr("روح للسجل", "Go to History"), 'data-go="history"')]);
+    return;
+  }
+  if (isSaved(date, curDay)) {
+    c.innerHTML = card(`🔒 ${L(day.name)}`,
+      tr(`اليوم ده (${date}) اتسجل وتم حفظه في السجل.`, `This day (${date}) was saved to history.`) + "<br>" +
+      tr("لو عايز تسجله من تاني، امسحه من السجل الأول، أو اسمح بالتعديل.", "To record it again, delete it from History first, or allow editing."),
+      [goBtn(tr("روح للسجل", "Go to History"), 'data-go="history"'),
+       { label: armed(`unlock|${date}|${curDay}`) ? tr("🔓 اضغط تاني للتأكيد", "🔓 Tap again to confirm") : tr("🔓 اسمح بالتعديل", "🔓 Allow editing"), attr: "data-unlock", cls: "btn muted" }]);
+    return;
+  }
+
+  const data = logAll();
+  let totalSets = 0, doneSets = 0, html = `<div class="section-title">${L(day.name)} · ${L(prog.name)}</div>`;
+  day.exercises.forEach((ex, idx) => {
+    const prev = lastSession(curDay, ex.id, date);
+    const info = ex.desc || DESC[enOf(ex.name)];
+    html += `<div class="exercise"><div class="ex-head"><span class="ex-name">${idx + 1}. ${L(ex.name)}</span><span class="muscle">${L(ex.muscle)}</span></div>`;
+    if (info) html += `<details class="desc"><summary>ℹ ${tr("شرح التمرين", "Exercise guide")}</summary><div>${L(info)}</div></details>`;
+    if (prev) html += `<div class="last">${tr("آخر مرة", "Last")} (${prev.date}): ${prev.sets.map(s => fmtSet(ex, s.e)).join(" | ")}</div>`;
+    const prevNote = lastExNote(curDay, ex.id, date);
+    if (prevNote) html += `<div class="last">📝 ${tr("ملاحظة من", "Note from")} ${prevNote.date}: ${String(prevNote.text).replace(/</g, "&lt;")}</div>`;
+    const todayNote = String((((exNotesAll()[date] || {})[curDay]) || {})[ex.id] || "").replace(/"/g, "&quot;");
+    html += `<input type="text" class="ex-note" data-exnote="${ex.id}" value="${todayNote}" placeholder="${tr("ملاحظة على التمرين ده", "Note for this exercise")}" style="margin-top:8px;font-size:1rem;font-weight:400">`;
+    ex.weights.forEach((w, si) => {
+      const e = getEntry(data, date, curDay, day, ex.id, si);
+      totalSets++;
+      if (e.done) doneSets++;
+      html += `<div class="set-row">
+        <span class="set-label">${tr("مجموعة", "Set")} ${si + 1}</span>
+        <label>${tr("الوزن (كجم)", "Weight (kg)")}<input type="number" step="0.5" inputmode="decimal" value="${e.weight}" data-field="weight" data-ex="${ex.id}" data-si="${si}"></label>
+        <label>${ex.unit === "sec" ? tr("الثواني", "Seconds") : tr("التكرار", "Reps")}${ex.unit === "sec"
+            ? `<input type="text" inputmode="numeric" value="${e.reps ? fmtMMSS(e.reps) : ""}" list="durList" placeholder="0:30" data-field="reps" data-time="1" data-ex="${ex.id}" data-si="${si}">`
+            : `<input type="number" inputmode="numeric" value="${e.reps}" placeholder="—" data-field="reps" data-ex="${ex.id}" data-si="${si}">`}</label>
+        <button class="check ${e.done ? "on" : ""}" data-check="${ex.id}" data-si="${si}" aria-label="Done">✓</button>
+      </div>`;
+    });
+    html += `<div class="actions"><button class="btn small" data-move="${ex.id}" data-dir="-1">▲ ${tr("أعلى", "up")}</button><button class="btn small" data-move="${ex.id}" data-dir="1">▼ ${tr("أسفل", "down")}</button>${ex.weights.length < 10 ? `<button class="btn small" data-addset="${ex.id}">+ ${tr("مجموعة", "set")}</button>` : ""}${ex.weights.length > 1 ? `<button class="btn small danger" data-remset="${ex.id}">− ${tr("آخر مجموعة", "last set")}</button>` : ""}</div>`;
+    html += `</div>`;
+  });
+  html += `<div class="summary">${tr(`تم ${doneSets} من ${totalSets} مجموعة`, `${doneSets} of ${totalSets} sets done`)}</div>`;
+  html += `<div class="card"><h2>${tr("ملاحظات الجلسة", "Session notes")}</h2><textarea id="sessNote" style="min-height:90px" placeholder="${tr("نوم، إحساس، وجع...", "sleep, how you felt, pain...")}">${String(((get("wl-notes-v1", {})[date] || {})[curDay]) || "").replace(/</g, "&lt;")}</textarea></div>`;
+  html += `<button class="btn primary" data-save>${tr("💾 احفظ التمرين في السجل", "💾 Save workout to history")}</button><div class="msg" id="saveMsg"></div>`;
+  html += `<details class="add"><summary>${tr("+ إضافة تمرين لهذا اليوم", "+ Add exercise to this day")}</summary>
+    <div class="form">
+      <label>${tr("اسم التمرين", "Exercise name")}<input type="text" id="newName"></label>
+      <label>${tr("الاسم بالعربي", "Arabic name")}<input type="text" id="newNameAr"></label>
+      <label>${tr("العضلة", "Muscle")}<input type="text" id="newMuscle"></label>
+      <label>${tr("عدد المجموعات", "Number of sets")}<input type="number" id="newSets" min="1" max="10" value="2" inputmode="numeric"></label>
+      <label>${tr("الوزن (كجم) لكل مجموعة", "Weight (kg) per set")}<input type="number" id="newWeight" step="0.5" inputmode="decimal" value="0"></label>
+      <label>${tr("نوع التمرين", "Exercise type")}<select id="newUnit" style="padding:10px;border-radius:8px;background:var(--input);color:var(--text);border:1px solid var(--border)"><option value="reps">${tr("تكرارات", "Reps")}</option><option value="sec">${tr("وقت (ثواني)", "Time (seconds)")}</option></select></label>
+      <button class="btn primary" data-add>${tr("إضافة", "Add")}</button>
+      <div class="msg" id="addMsg"></div>
+    </div></details>`;
+  html += `<button class="btn muted" data-reset>${armed(`reset|${date}|${curDay}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("امسح تسجيل اليوم ده لهذا التاريخ", "Clear this day for this date")}</button>`;
+  c.innerHTML = html;
+}
+
+// Groups the saved sessions of a program into cycles.
+// A cycle starts with the first day and ends once every day of the program has been saved.
+function cycleInfo(prog) {
+  const saved = savedAll();
+  const startId = prog.startDayId || (prog.days[0] && prog.days[0].id);
+  const sessions = [];
+  Object.keys(saved).sort().forEach(date => {
+    if (prog.cycleReset && date < prog.cycleReset) return;
+    prog.days.forEach(day => { if (saved[date] && saved[date][day.id]) sessions.push({ date, day }); });
+  });
+  let active = null, lastDone = null;
+  sessions.forEach(({ date, day }) => {
+    if (!active || (day.id === startId && active.byDay[startId])) active = { byDay: {} };
+    active.byDay[day.id] = date;
+    if (prog.days.every(d => active.byDay[d.id])) { lastDone = active; active = null; }
+  });
+  return { active, lastDone, startId };
+}
+// Clear summary card for the current (or last completed) cycle.
+function cycleCard(prog) {
+  const data = logAll();
+  const { active, lastDone, startId } = cycleInfo(prog);
+  const cyc = active || lastDone;
+  const startDay = prog.days.find(d => d.id === startId) || prog.days[0];
+  const title = active ? tr("الدورة الجارية", "Current cycle")
+    : lastDone ? tr("الدورة الأخيرة اكتملت ✅", "Last cycle completed ✅")
+    : tr("مفيش دورة بدأت لسه", "No cycle started yet");
+  let html = `<div class="card"><h2>${title}</h2>`;
+  if (!cyc) {
+    html += `<div class="sub">${tr(`ابدأ بأول يوم: ${L(startDay.name)}`, `Start with the first day: ${L(startDay.name)}`)}</div></div>`;
+    return html;
+  }
+  const dates = Object.values(cyc.byDay).sort();
+  html += `<div class="sub">${tr("من", "From")} ${dates[0]} ${tr("إلى", "to")} ${dates[dates.length - 1]}</div>`;
+  let total = 0, planned = 0;
+  prog.days.forEach(day => {
+    const dd = cyc.byDay[day.id];
+    const pl = day.exercises.reduce((a, e) => a + e.weights.length, 0);
+    const done = dd ? Object.values((data[dd] && data[dd][day.id]) || {}).filter(e => e.done).length : 0;
+    total += done;
+    planned += pl;
+    html += `<div class="vol-row"><span>${dd ? "✅" : "⬜"} ${L(day.name)}</span><span>${dd ? dd + " · " : ""}${done} / ${pl} ${tr("مجموعة", "sets")}</span></div>`;
+  });
+  const pct = Math.min(100, Math.round((total / (planned || 1)) * 100));
+  html += `<div class="vol-bar"><span style="width:${pct}%"></span></div>`;
+  html += `<div class="vol-row"><strong>${tr("إجمالي الدورة", "Cycle total")}</strong><strong>${total} / ${planned}</strong></div>`;
+  if (active) html += `<div class="sub">${tr("الخطوة الجاية", "Next up")}: ${L(nextDayFor(prog).name)}</div>`;
+  else html += `<div class="sub">${tr("الدورة الجاية هتبدأ بـ", "Next cycle starts with")}: ${L(startDay.name)}</div>`;
+  return html + `</div>`;
+}
+// Every key the app stores. A backup is exactly these keys, copied as they are.
+const BACKUP_KEYS = [
+  "wl-library-v1", "workout-log-v1", "workout-saved-v1", "wl-order-v1", "wl-measures-v1",
+  "wl-ui-v1", "workout-timer-default", "workout-timer-hidden", "workout-timer-pos", "workout-cardio", "workout-lang"
+];
+function buildBackup() {
+  const data = {};
+  BACKUP_KEYS.forEach(k => { const v = localStorage.getItem(k); if (v !== null) data[k] = v; });
+  return JSON.stringify({ app: "gedo-fit", version: 1, exportedAt: new Date().toISOString(), data }, null, 2);
+}
+// The backup as a Markdown file: a short summary, then the JSON inside a code block.
+function buildBackupMarkdown() {
+  const json = buildBackup();
+  const data = JSON.parse(json).data;
+  const saved = data["workout-saved-v1"] ? JSON.parse(data["workout-saved-v1"]) : {};
+  let sessions = 0;
+  Object.values(saved).forEach(day => { sessions += Object.values(day || {}).filter(Boolean).length; });
+  const lib = data["wl-library-v1"] ? JSON.parse(data["wl-library-v1"]) : { programs: [] };
+  const measures = data["wl-measures-v1"] ? JSON.parse(data["wl-measures-v1"]).length : 0;
+  return "# GEDO FIT backup\n\n"
+    + "Exported: " + todayKey() + "\n\n"
+    + "- Programs: " + lib.programs.length + "\n"
+    + "- Saved days: " + sessions + "\n"
+    + "- Measurements: " + measures + "\n\n"
+    + "To restore: open the app, go to History, press \"Restore a backup\", and paste this whole file (or only the JSON inside the code block).\n\n"
+    + "```json\n" + json + "\n```\n";
+}
+// Takes the JSON out of a Markdown backup, or uses the text as it is.
+function extractBackupJson(text) {
+  const m = text.match(/```json\s*([\s\S]*?)```/);
+  return (m ? m[1] : text).trim();
+}
+function renderHistory() {
+  const prog = activeProg();
+  let html = `<button class="btn primary" data-go="day">🏋️ ${tr("رجوع للتمرين", "Back to workout")}</button>`;
+  if (prog) html += cycleCard(prog);
+  else html += `<div class="sub">${tr("اختار برنامج نشط عشان تشوف الدورة.", "Pick an active program to see the cycle.")}</div>`;
+  html += `<button class="btn" data-newweek>🔄 ${tr("ابدأ دورة جديدة من النهارده", "Start a new cycle from today")}</button>`;
+  const escaped = buildBackup().replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  html += `<div class="card"><h2>${tr("النسخة الاحتياطية", "Backup")}</h2>
+    <div class="sub">${tr("كل البيانات محفوظة على الموبايل ده بس. خد نسخة كل أسبوع.", "Your data lives on this phone only. Save a backup every week.")}</div>
+    <button class="btn primary" data-backup-download>📦 ${tr("تحميل النسخة (ملف .md)", "Download backup (.md file)")}</button>
+    <div class="msg" id="downloadMsg"></div>
+    <button class="btn" data-backup-export>📋 ${tr("عرض النسخة كنص", "Show backup as text")}</button>
+    ${backupOpen ? `<textarea readonly onfocus="this.select()" style="min-height:140px">${escaped}</textarea>` : ""}
+    <button class="btn" data-import-open>📥 ${tr("استيراد نسخة", "Restore a backup")}</button>
+    ${importOpen ? `<textarea id="importText" style="min-height:120px" placeholder="${tr("الصق النسخة هنا", "Paste the backup here")}"></textarea>
+      <button class="btn primary" data-backup-import>${tr("استيراد (هيستبدل البيانات الحالية)", "Restore (replaces current data)")}</button>
+      <div class="msg" id="backupMsg"></div>` : ""}
+  </div>`;
+
+  const saved = savedAll(), data = logAll();
+  const dates = Object.keys(saved).filter(d => Object.values(saved[d] || {}).some(Boolean)).sort().reverse();
+  if (!dates.length) html += `<div class="sub">${tr("مفيش تسجيلات محفوظة لسه.", "No logs saved yet.")}</div>`;
+  dates.forEach(date => {
+    html += `<div class="card"><div class="prog-row"><button class="h-date" data-open="${date}">${date}</button><button class="btn small danger" data-del-date="${date}">${armed(`deldate|${date}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("🗑️ حذف اليوم ده", "🗑️ Delete this day")}</button></div>`;
+    Object.keys(saved[date]).filter(id => saved[date][id]).forEach(dayId => {
+      const found = findDay(dayId);
+      const snap = get("wl-snap-v1", {})[date]?.[dayId];
+      const notesAll = get("wl-notes-v1", {});
+      const entries = data[date]?.[dayId] || {};
+      const exMap = snap ? Object.fromEntries(snap.exercises.map(e => [e.id, e])) : found ? Object.fromEntries(found.day.exercises.map(e => [e.id, e])) : {};
+      const groups = {};
+      Object.entries(entries).forEach(([k, e]) => {
+        if (!e.done && e.reps === "") return;
+        (groups[keyEx(k)] ||= []).push({ si: keySi(k), e });
+      });
+      html += `<div class="h-day"><strong>${snap ? `${L(snap.progName)} · ${L(snap.dayName)}` : found ? `${L(found.prog.name)} · ${L(found.day.name)}` : tr("يوم محذوف", "Deleted day")}</strong>${notesAll[date] && notesAll[date][dayId] ? `<div class="sub">📝 ${String(notesAll[date][dayId]).replace(/</g, "&lt;")}</div>` : ""}`;
+      const savedOrder = get("wl-order-v1", {})[date]?.[dayId] || [];
+      Object.entries(groups).sort((a, b) => {
+        const ia = savedOrder.indexOf(a[0]), ib = savedOrder.indexOf(b[0]);
+        return (ia < 0 ? 1e6 : ia) - (ib < 0 ? 1e6 : ib);
+      }).forEach(([exId, sets], idx) => {
+        const ex = exMap[exId];
+        html += `<div class="h-line"><span class="ex-name">${idx + 1}. ${ex ? L(ex.name) : tr("تمرين محذوف", "Deleted exercise")}</span>
+          <div class="h-detail">${sets.sort((a, b) => a.si - b.si).map(s => `${s.si + 1}: ${fmtSet(ex, s.e)}`).join(" | ")}</div>${exNotesAll()[date] && exNotesAll()[date][dayId] && exNotesAll()[date][dayId][exId] ? `<div class="sub">📝 ${String(exNotesAll()[date][dayId][exId]).replace(/</g, "&lt;")}</div>` : ""}</div>`;
+      });
+      html += `</div>`;
+    });
+    html += `</div>`;
+  });
+  $("content").innerHTML = html;
+}
+
+
+function renderGuide() {
+  const prog = activeProg();
+  if (!prog) { $("content").innerHTML = card(tr("مفيش برنامج نشط", "No active program"), "", [goBtn(tr("روح للبرامج", "Go to Programs"), 'data-go="programs"')]); return; }
+  let html = `<div class="section-title">${tr("الشرح", "Guide")} · ${L(prog.name)}</div>`;
+  prog.days.forEach(d => {
+    html += `<h2 style="margin-top:18px">${L(d.name)}</h2>`;
+    d.exercises.forEach(ex => {
+      const info = ex.desc || DESC[enOf(ex.name)];
+      html += `<div class="exercise"><div class="ex-name">${L(ex.name)}</div><div class="muscle">${L(ex.muscle)}</div>${info ? `<p class="sub" style="line-height:1.6">${L(info)}</p>` : ""}</div>`;
+    });
+  });
+  $("content").innerHTML = html;
+}
+
+function renderPrograms() {
+  const lib = loadLib();
+  let html = `<div class="section-title">${tr("البرامج", "Programs")}</div>
+    <button class="btn primary" data-newprog>+ ${tr("برنامج جديد من الصفر", "New program from scratch")}</button>
+    <h2 style="margin-top:18px">${tr("برامجي", "My programs")}</h2>`;
+  if (!lib.programs.length) html += `<div class="sub">${tr("مفيش برامج لسه.", "No programs yet.")}</div>`;
+  lib.programs.forEach(p => {
+    const active = p.id === lib.activeId;
+    html += `<div class="card"><div class="prog-row"><strong>${L(p.name)}</strong>${active ? `<span class="badge">✅ ${tr("نشط", "Active")}</span>` : ""}</div>
+      <div class="sub">${p.days.length} ${tr("أيام", "days")} · ${targetOf(p)} ${tr("مجموعة", "sets")}</div>
+      <div class="actions">
+        ${active ? "" : `<button class="btn small primary" data-activate="${p.id}">${tr("تفعيل", "Activate")}</button>`}
+        <button class="btn small" data-editprog="${p.id}">${tr("تعديل", "Edit")}</button>
+        <button class="btn small" data-dup="${p.id}">${tr("نسخ", "Copy")}</button>
+        <button class="btn small danger" data-delprog="${p.id}">${armed(`delprog|${p.id}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("حذف", "Delete")}</button>
+      </div></div>`;
+  });
+  html += `<h2 style="margin-top:18px">${tr("قوالب جاهزة (انسخها وعدّلها)", "Ready templates (copy and edit)")}</h2>`;
+  TEMPLATES.forEach(t => {
+    html += `<div class="card"><strong>${L(t.name)}</strong>
+      <div class="sub">${t.days.length} ${tr("أيام", "days")}</div>
+      <div class="actions"><button class="btn small primary" data-tpl="${t.id}">${tr("نسخ وتعديل", "Copy and edit")}</button></div></div>`;
+  });
+  $("content").innerHTML = html;
+}
+
+function renderEditor() {
+  const lib = loadLib();
+  const prog = lib.programs.find(p => p.id === editId);
+  if (!prog) { view = "programs"; renderPrograms(); return; }
+  let html = `<button class="btn" data-go="programs">← ${tr("رجوع للبرامج", "Back to programs")}</button>
+    <div class="section-title">${tr("تعديل البرنامج", "Edit program")}</div>
+    <div class="sub">${tr("أي تعديل بيتحفظ فوراً. التسجيلات القديمة مش هتتأثر.", "Changes save instantly. Past sessions are not affected.")}</div>
+    <div class="msg" id="editMsg"></div>
+    <div class="card form"><label>${tr("اسم البرنامج", "Program name")}<input type="text" value="${L(prog.name)}" data-ed="pname"></label>
+      <label>${tr("أول يوم في الدورة", "First day of the cycle")}<select data-ed="startday" style="padding:12px;border-radius:8px;background:var(--input);color:var(--text);border:1px solid var(--border);font-size:1.1rem">${prog.days.map(d => `<option value="${d.id}" ${d.id === prog.startDayId ? "selected" : ""}>${L(d.name)}</option>`).join("")}</select></label></div>`;
+  prog.days.forEach(d => {
+    html += `<div class="card"><div class="prog-row"><input type="text" value="${L(d.name)}" data-ed="dname" data-day="${d.id}" style="flex:1"><button class="btn small" data-dmove="${d.id}" data-dir="-1">▲</button><button class="btn small" data-dmove="${d.id}" data-dir="1">▼</button><button class="btn small danger" data-delday="${d.id}">${armed(`delday|${d.id}`) ? tr("اضغط تاني", "Tap again") : tr("حذف اليوم", "Delete day")}</button></div>`;
+    d.exercises.forEach(ex => {
+      html += `<div class="exercise form">
+        <label>${tr("اسم التمرين (إنجليزي)", "Exercise name (English)")}<input type="text" value="${enOf(ex.name)}" data-ed="xname" data-day="${d.id}" data-ex="${ex.id}"></label>
+        <label>${tr("اسم التمرين بالعربي", "Exercise name (Arabic)")}<input type="text" value="${typeof ex.name === "string" ? "" : (ex.name.ar || "")}" data-ed="xnamear" data-day="${d.id}" data-ex="${ex.id}"></label>
+        <label>${tr("العضلة (إنجليزي)", "Muscle (English)")}<input type="text" value="${enOf(ex.muscle || "")}" data-ed="xmuscle" data-day="${d.id}" data-ex="${ex.id}"></label>
+        <label>${tr("العضلة بالعربي", "Muscle (Arabic)")}<input type="text" value="${typeof ex.muscle === "string" ? "" : ((ex.muscle && ex.muscle.ar) || "")}" data-ed="xmusclear" data-day="${d.id}" data-ex="${ex.id}"></label>
+        <label>${tr("الوصف (إنجليزي)", "Description (English)")}<textarea style="min-height:80px" data-ed="xdescen" data-day="${d.id}" data-ex="${ex.id}">${(ex.desc && ex.desc.en) || ""}</textarea></label>
+        <label>${tr("الوصف بالعربي", "Description (Arabic)")}<textarea style="min-height:80px" data-ed="xdescar" data-day="${d.id}" data-ex="${ex.id}">${(ex.desc && ex.desc.ar) || ""}</textarea></label>
+        <label>${tr("الأوزان لكل مجموعة (كجم)", "Weights per set (kg)")}<input type="text" value="${ex.weights.join(", ")}" data-ed="xw" data-day="${d.id}" data-ex="${ex.id}"></label>
+        <label>${tr("نوع التمرين", "Exercise type")}<select data-ed="xunit" data-day="${d.id}" data-ex="${ex.id}" style="padding:10px;border-radius:8px;background:var(--input);color:var(--text);border:1px solid var(--border)"><option value="reps" ${ex.unit === "sec" ? "" : "selected"}>${tr("تكرارات", "Reps")}</option><option value="sec" ${ex.unit === "sec" ? "selected" : ""}>${tr("وقت (ثواني)", "Time (seconds)")}</option></select></label>
+        <label>${tr("وقت الراحة بعد كل مجموعة (ثواني)", "Rest after each set (seconds)")}<input type="number" min="0" max="600" value="${ex.rest || ""}" placeholder="240" data-ed="xrest" data-day="${d.id}" data-ex="${ex.id}"></label>
+        <button class="btn small danger" data-xdel="${ex.id}" data-day="${d.id}">${armed(`xdel|${ex.id}`) ? tr("اضغط تاني", "Tap again") : tr("حذف التمرين", "Delete exercise")}</button>
+      </div>`;
+    });
+    html += `<div class="exercise form">
+        <label>${tr("اسم تمرين جديد", "New exercise name")}<input type="text" id="nx-name-${d.id}"></label>
+        <label>${tr("الاسم بالعربي", "Arabic name")}<input type="text" id="nx-nameAr-${d.id}"></label>
+        <label>${tr("العضلة", "Muscle")}<input type="text" id="nx-muscle-${d.id}"></label>
+        <label>${tr("الأوزان (مثال: 55, 55)", "Weights (e.g. 55, 55)")}<input type="text" id="nx-w-${d.id}"></label>
+        <button class="btn small primary" data-xadd="${d.id}">${tr("إضافة تمرين", "Add exercise")}</button>
+      </div></div>`;
+  });
+  html += `<button class="btn primary" data-addday="${prog.id}">+ ${tr("يوم جديد", "New day")}</button>`;
+  $("content").innerHTML = html;
+}
+
+function renderDrawerStats() {
+  const prog = activeProg();
+  const box = $("drawerStats");
+  if (!prog) { box.innerHTML = `<div class="drawer-stats">${tr("مفيش برنامج نشط", "No active program")}</div>`; return; }
+  const { active, lastDone } = cycleInfo(prog);
+  const cyc = active || lastDone;
+  const done = cyc ? prog.days.filter(d => cyc.byDay[d.id]).length : 0;
+  const state = cyc ? (active ? tr("جارية", "in progress") : tr("اكتملت", "completed")) : tr("لسه ما بدأتش", "not started");
+  box.innerHTML = `<div class="drawer-stats"><div style="font-weight:800">${tr("الدورة", "Cycle")}: ${done} / ${prog.days.length} ${tr("أيام", "days")}</div><div class="sub">${state}</div></div>`;
+}
+
+// ============ Main render ============
+// ============ Body measurements ============
+const bmiOf = (w, h) => Math.round((w / ((h / 100) ** 2)) * 10) / 10;
+function bmiCat(b) {
+  if (b < 18.5) return tr("نقص وزن", "Underweight");
+  if (b < 25) return tr("وزن طبيعي", "Normal");
+  if (b < 30) return tr("زيادة وزن", "Overweight");
+  return tr("سمنة", "Obese");
+}
+// Stored on this device, newest first. The first measurement (today's) is added once.
+function loadMeasures() {
+  let list = get("wl-measures-v1", null);
+  if (!list) {
+    list = [];
+    put("wl-measures-v1", list);
+  }
+  return list;
+}
+function updateBmi() {
+  const el = $("mBmi");
+  if (!el) return;
+  const h = parseFloat($("mH").value), w = parseFloat($("mW").value);
+  el.textContent = h > 0 && w > 0 ? `BMI: ${bmiOf(w, h)} · ${bmiCat(bmiOf(w, h))}` : "";
+}
+// Line chart of weight over time (oldest on the left).
+function weightChart(list) {
+  if (list.length < 2) return `<div class="sub">${tr("محتاج قياسين على الأقل عشان يظهر الرسم.", "You need at least two measurements to show the chart.")}</div>`;
+  const pts = [...list].reverse();
+  const ws = pts.map(m => m.weight);
+  const min = Math.min(...ws), max = Math.max(...ws), span = max - min || 1;
+  const W = 300, H = 150, P = 28;
+  const x = i => P + (i * (W - 2 * P)) / (pts.length - 1);
+  const y = w => H - P - ((w - min) / span) * (H - 2 * P);
+  const line = pts.map((m, i) => `${x(i).toFixed(1)},${y(m.weight).toFixed(1)}`).join(" ");
+  const dots = pts.map((m, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(m.weight).toFixed(1)}" r="4" fill="#2563eb"/>
+    <text x="${x(i).toFixed(1)}" y="${(y(m.weight) - 9).toFixed(1)}" font-size="11" fill="#e5e7eb" text-anchor="middle">${m.weight}</text>
+    <text x="${x(i).toFixed(1)}" y="${H - 6}" font-size="9" fill="#9ca3af" text-anchor="middle">${m.date.slice(5)}</text>`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="direction:ltr"><polyline points="${line}" fill="none" stroke="#2563eb" stroke-width="2.5"/>${dots}</svg>`;
+}
+
+function renderMeasures() {
+  const list = loadMeasures();
+  const prevH = list.length ? list[0].height : "";
+  let html = `<div class="section-title">${tr("القياسات", "Measurements")}</div>
+    <div class="sub">${tr("قيس الطول والوزن كل أسبوعين. الـ BMI بيتحسب لوحده.", "Measure height and weight every two weeks. BMI is calculated automatically.")}</div>
+    <div class="card form">
+      <label>${tr("التاريخ", "Date")}<input type="date" id="mDate" value="${todayKey()}" lang="en-GB" dir="ltr"></label>
+      <label>${tr("الطول (سم)", "Height (cm)")}<input type="number" id="mH" step="0.1" inputmode="decimal" value="${prevH}"></label>
+      <label>${tr("الوزن (كجم)", "Weight (kg)")}<input type="number" id="mW" step="0.1" inputmode="decimal"></label>
+      <div class="sub" id="mBmi"></div>
+      <button class="btn primary" data-msave>${tr("💾 احفظ القياس", "💾 Save measurement")}</button>
+      <div class="msg" id="mMsg"></div>
+    </div>`;
+  if (list.length >= 2) {
+    const first = list[list.length - 1], latest = list[0];
+    const dw = latest.weight - first.weight, db = latest.bmi - first.bmi;
+    const sign = v => (v > 0 ? "+" : "") + v.toFixed(1);
+    html += `<div class="card"><h2>${tr("التغير من أول قياس", "Change since first measurement")}</h2>
+      <div class="vol-row"><span>${tr("الوزن", "Weight")}</span><span>${sign(dw)} kg</span></div>
+      <div class="vol-row"><span>BMI</span><span>${sign(db)}</span></div>
+      <div class="sub">${first.date} → ${latest.date}</div></div>`;
+  }
+  html += `<div class="card"><h2>${tr("رسم الوزن", "Weight chart")}</h2>${weightChart(list)}</div>`;
+  if (!list.length) html += `<div class="sub">${tr("مفيش قياسات لسه.", "No measurements yet.")}</div>`;
+  list.forEach((m, i) => {
+    const prev = list[i + 1];
+    const diff = prev ? m.weight - prev.weight : null;
+    const diffTxt = diff === null ? "" : ` (${diff > 0 ? "+" : ""}${diff.toFixed(1)} kg)`;
+    html += `<div class="card"><div class="prog-row"><strong>${m.date}</strong>
+      <button class="btn small danger" data-mdel="${m.id}">${armed(`mdel|${m.id}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("حذف", "Delete")}</button></div>
+      <div class="vol-row"><span>${tr("الطول", "Height")}</span><span>${m.height} cm</span></div>
+      <div class="vol-row"><span>${tr("الوزن", "Weight")}</span><span>${m.weight} kg${diffTxt}</span></div>
+      <div class="vol-row"><span>BMI</span><span>${m.bmi} · ${bmiCat(m.bmi)}</span></div></div>`;
+  });
+  $("content").innerHTML = html;
+  updateBmi();
+}
+// Reminder every two weeks.
+// Reminder to take a backup, once a week, when there is data to lose.
+function renderBackupReminder() {
+  if (!Object.keys(savedAll()).length) return;
+  const last = get("wl-backup-at", null);
+  const gap = last ? dayDiff(last.slice(0, 10), todayKey()) : 999;
+  if (gap >= 7) $("banner").innerHTML += `<div class="banner">${tr("ما خدتش نسخة احتياطية من أكتر من أسبوع. خدها من السجل.", "No backup for over a week. Take one from History.")}</div>`;
+}
+function renderMeasureReminder() {
+  const list = loadMeasures();
+  if (!list.length) return;
+  const gap = dayDiff(list[0].date, todayKey());
+  if (gap >= 14) $("banner").innerHTML += `<div class="banner">${tr(`آخر قياس كان من ${gap} يوم. وقت القياس الجاي.`, `Last measurement was ${gap} days ago. Time for the next one.`)}</div>`;
+}
+
+function renderDrawer() {
+  const items = [
+    { id: "day", icon: "🏋️", label: tr("التمرين", "Workout") },
+    { id: "history", icon: "📋", label: tr("السجل", "History") },
+    { id: "programs", icon: "📚", label: tr("البرامج", "Programs") },
+    { id: "measures", icon: "📏", label: tr("القياسات", "Measurements") },
+    { id: "guide", icon: "📖", label: tr("الشرح", "Guide") },
+    { id: "settings", icon: "⚙️", label: tr("الإعدادات", "Settings") }
+  ];
+  $("drawerItems").innerHTML = items.map(i => `<button class="drawer-item ${view === i.id || (view === "editor" && i.id === "programs") ? "active" : ""}" data-nav="${i.id}">${i.icon} ${i.label}</button>`).join("");
+  $("histBtn").textContent = "📋 " + tr("السجل", "History");
+  renderDrawerStats();
+}
+function renderBanner() {
+  const saved = savedAll();
+  const dates = Object.keys(saved).filter(d => Object.values(saved[d] || {}).some(Boolean)).sort();
+  if (!dates.length) { $("banner").innerHTML = ""; return; }
+  const gap = dayDiff(dates[dates.length - 1], todayKey());
+  $("banner").innerHTML = gap >= 4 ? `<div class="banner">${tr(`آخر تسجيل كان من ${gap} أيام. لو اتمرنت، سجّل التمرين.`, `Last logged ${gap} days ago. If you trained, log it.`)}</div>` : "";
+}
+function updateDateLabel() {
+  const v = $("dateInput").value;
+  if (!v) return;
+  const [y, m, d] = v.split("-");
+  const wd = new Date(v + "T00:00:00").toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { weekday: "long" });
+  $("dateLabel").textContent = `${wd} ${d}/${m}/${y}`;
+}
+function renderDayTabs() {
+  const prog = activeProg();
+  const bar = $("daytabs");
+  if (view !== "day" || !prog) { bar.innerHTML = ""; return; }
+  bar.innerHTML = prog.days.map(d => `<button class="tab ${d.id === curDay ? "active" : ""}" data-day="${d.id}">${L(d.name)}</button>`).join("");
+}
+function refreshAll() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  $("langBtn").textContent = tr("English", "عربي");
+  const prog = activeProg();
+  $("subtitle").textContent = prog
+    ? `${L(prog.name)} · ${targetOf(prog)} ${tr("مجموعة في الأسبوع", "sets/week")}`
+    : tr("مفيش برنامج نشط", "No active program");
+  updateDateLabel();
+  renderCardio();
+  renderTabsAndDrawer();
+}
+function renderTabsAndDrawer() {
+  renderDrawer();
+  renderDayTabs();
+  renderBanner();
+  renderMeasureReminder();
+  renderBackupReminder();
+  if (view === "day") renderDay();
+  else if (view === "history") renderHistory();
+  else if (view === "programs") renderPrograms();
+  else if (view === "editor") renderEditor();
+  else if (view === "guide") renderGuide();
+  else if (view === "settings") renderSettings();
+  else if (view === "measures") renderMeasures();
+  updateTimerUI();
+}
+function go(v) { view = v; refreshAll(); }
+
+// ============ Settings: font size and theme ============
+const UI_KEY = "wl-ui-v1";
+const THEMES = {
+  dark:  { ar: "داكن", en: "Dark",  meta: "#1e3a8a" },
+  light: { ar: "فاتح", en: "Light", meta: "#f4f5f7" },
+  navy:  { ar: "كحلي", en: "Navy",  meta: "#0a1128" }
+};
+const getUI = () => get(UI_KEY, { scale: 1, theme: "dark" });
+function applyUI() {
+  const ui = getUI();
+  document.documentElement.style.setProperty("--fs", ui.scale);
+  document.documentElement.dataset.theme = THEMES[ui.theme] ? ui.theme : "dark";
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.content = THEMES[document.documentElement.dataset.theme].meta;
+}
+function renderSettings() {
+  const ui = getUI();
+  const pct = Math.round(ui.scale * 100);
+  const themeBtns = Object.entries(THEMES).map(([k, t]) =>
+    `<button class="btn small ${ui.theme === k ? "primary" : ""}" data-theme-set="${k}">${tr(t.ar, t.en)}</button>`).join("");
+  $("content").innerHTML = `<div class="section-title">${tr("الإعدادات", "Settings")}</div>
+    <div class="card"><h2>${tr("حجم الخط", "Font size")}</h2>
+      <div class="prog-row">
+        <button class="btn small" data-fs-step="-1">A−</button>
+        <strong>${pct}%</strong>
+        <button class="btn small" data-fs-step="1">A+</button>
+        <button class="btn small" data-fs-step="0">${tr("إعادة", "Reset")}</button>
+      </div></div>
+    <div class="card"><h2>${tr("الثيم", "Theme")}</h2>
+      <div class="actions">${themeBtns}</div></div>`;
+}
+
+// ============ Drawer ============
+let drawerOpen = false;
+function setDrawer(open) {
+  drawerOpen = open;
+  $("drawer").classList.toggle("open", open);
+  $("overlay").classList.toggle("open", open);
+}
+$("menuBtn").addEventListener("click", () => setDrawer(!drawerOpen));
+$("overlay").addEventListener("click", () => setDrawer(false));
+$("langBtn").addEventListener("click", () => {
+  lang = lang === "ar" ? "en" : "ar";
+  localStorage.setItem("workout-lang", lang);
+  refreshAll();
+});
+let touchX = null, touchY = null;
+document.addEventListener("touchstart", e => { touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; }, { passive: true });
+document.addEventListener("touchend", e => {
+  if (touchX === null) return;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - touchX, dy = t.clientY - touchY, startX = touchX;
+  touchX = null;
+  if (Math.abs(dx) < 60 || Math.abs(dy) > Math.abs(dx)) return;
+  const rtl = lang === "ar";
+  const inward = rtl ? -dx : dx;
+  if (!drawerOpen) {
+    const fromEdge = rtl ? startX > window.innerWidth - 40 : startX < 40;
+    if (fromEdge && inward > 0) setDrawer(true);
+  } else if (inward < 0) setDrawer(false);
+}, { passive: true });
+
+// ============ Events ============
+$("dateInput").value = todayKey();
+$("dateInput").addEventListener("change", () => { view = "day"; refreshAll(); });
+$("histBtn").addEventListener("click", () => go("history"));
+
+$("daytabs").addEventListener("click", e => {
+  const b = e.target.closest("[data-day]");
+  if (!b) return;
+  curDay = b.dataset.day;
+  go("day");
+});
+
+$("drawerItems").addEventListener("click", e => {
+  const b = e.target.closest("[data-nav]");
+  if (!b) return;
+  setDrawer(false);
+  go(b.dataset.nav);
+});
+
+// Set fields: weight and reps save as you type.
+$("content").addEventListener("input", e => {
+  const el = e.target;
+  if (!el.dataset.field || el.dataset.time) return;
+  const date = $("dateInput").value;
+  const prog = activeProg();
+  if (!prog || date > todayKey()) return;
+  const day = prog.days.find(d => d.id === curDay);
+  if (isSaved(date, curDay)) return;
+  const data = logAll();
+  const entry = getEntry(data, date, curDay, day, el.dataset.ex, +el.dataset.si);
+  entry[el.dataset.field] = el.value;
+  logPut(data);
+  renderBanner();
+});
+
+$("content").addEventListener("input", e => {
+  if (e.target.id === "mH" || e.target.id === "mW") updateBmi();
+});
+
+// Program editor: field changes save right away.
+$("content").addEventListener("change", e => {
+  const el = e.target;
+  if (el.dataset.exnote) {
+    const all = exNotesAll(), date = $("dateInput").value;
+    ((all[date] ||= {})[curDay] ||= {})[el.dataset.exnote] = el.value;
+    put("wl-exnotes-v1", all);
+    return;
+  }
+  if (el.id === "sessNote") {
+    const notes = get("wl-notes-v1", {});
+    (notes[$("dateInput").value] ||= {})[curDay] = el.value;
+    put("wl-notes-v1", notes);
+    return;
+  }
+  if (el.dataset.time) {
+    const date = $("dateInput").value, prog = activeProg();
+    if (!prog || isSaved(date, curDay) || date > todayKey()) return;
+    const day = prog.days.find(d => d.id === curDay);
+    const data = logAll();
+    const entry = getEntry(data, date, curDay, day, el.dataset.ex, +el.dataset.si);
+    entry.reps = Math.min(Math.max(parseDuration(el.value), 0), 600);
+    logPut(data);
+    renderDay();
+    return;
+  }
+  const ed = el.dataset.ed;
+  if (!ed) return;
+  const lib = loadLib();
+  const prog = lib.programs.find(p => p.id === editId);
+  if (!prog) return;
+  const msg = m => { const x = $("editMsg"); if (x) x.textContent = m; };
+  if (ed === "pname") {
+    prog.name = el.value.trim() || prog.name;
+  } else if (ed === "startday") {
+    prog.startDayId = el.value;
+  } else if (ed === "dname") {
+    const d = prog.days.find(x => x.id === el.dataset.day);
+    if (d) d.name = el.value.trim() || d.name;
+  } else {
+    const d = prog.days.find(x => x.id === el.dataset.day);
+    const ex = d && d.exercises.find(x => x.id === el.dataset.ex);
+    if (!ex) return;
+    if (ed === "xname" || ed === "xnamear") {
+      const cur = typeof ex.name === "string" ? { en: ex.name, ar: "" } : ex.name;
+      const val = el.value.trim();
+      if (ed === "xname") {
+        if (!val) { el.value = cur.en; msg(tr("اسم التمرين مطلوب", "Exercise name is required")); return; }
+        cur.en = val;
+      } else {
+        cur.ar = val;
+      }
+      ex.name = { en: cur.en, ar: cur.ar || cur.en };
+    } else if (ed === "xmuscle" || ed === "xmusclear") {
+      const cur = typeof ex.muscle === "string" ? { en: ex.muscle, ar: "" } : (ex.muscle || { en: "", ar: "" });
+      const val = el.value.trim();
+      if (ed === "xmuscle") cur.en = val; else cur.ar = val;
+      ex.muscle = { en: cur.en, ar: cur.ar || cur.en };
+    } else if (ed === "xdescen" || ed === "xdescar") {
+      const cur = ex.desc || { en: "", ar: "" };
+      if (ed === "xdescen") cur.en = el.value.trim(); else cur.ar = el.value.trim();
+      ex.desc = cur;
+    } else if (ed === "xrest") {
+    const n = parseInt(el.value, 10);
+    ex.rest = n > 0 ? Math.min(n, 600) : undefined;
+  } else if (ed === "xunit") {
+      ex.unit = el.value === "sec" ? "sec" : undefined;
+    } else if (ed === "xw") {
+      const w = parseWeights(el.value);
+      if (!w) { el.value = ex.weights.join(", "); msg(tr("الأوزان: من 1 لـ 10 مجموعات، كل واحدة من 0 لـ 500", "Weights: 1 to 10 sets, each from 0 to 500")); return; }
+      ex.weights = w;
+    }
+  }
+  saveLib(lib);
+  renderEditor();
+});
+
+document.addEventListener("click", e => {
+  const q = s => e.target.closest(s);
+  let b;
+
+  if ((b = q("[data-go]"))) { go(b.dataset.go); return; }
+  if ((b = q("[data-fs-step]"))) {
+    const ui = getUI(), d = Number(b.dataset.fsStep);
+    ui.scale = d === 0 ? 1 : Math.min(1.5, Math.max(0.85, +(ui.scale + d * 0.15).toFixed(2)));
+    put(UI_KEY, ui); applyUI(); renderSettings(); return;
+  }
+  if ((b = q("[data-theme-set]"))) {
+    const ui = getUI();
+    ui.theme = b.dataset.themeSet;
+    put(UI_KEY, ui); applyUI(); renderSettings(); return;
+  }
+
+  if (q("[data-msave]")) {
+    const date = $("mDate").value, h = parseFloat($("mH").value), w = parseFloat($("mW").value);
+    const msg = m => { $("mMsg").textContent = m; };
+    if (!date || !(h >= 50 && h <= 250) || !(w >= 20 && w <= 400)) { msg(tr("الطول من 50 لـ 250 سم، والوزن من 20 لـ 400 كجم", "Height 50-250 cm, weight 20-400 kg")); return; }
+    if (date > todayKey()) { msg(tr("متقدرش تسجل قياس في المستقبل", "You can't record a future measurement")); return; }
+    const list = loadMeasures().filter(m => m.date !== date);   // one measurement per date
+    list.push({ id: rid("m"), date, height: h, weight: w, bmi: bmiOf(w, h) });
+    list.sort((a, b) => b.date.localeCompare(a.date));
+    put("wl-measures-v1", list);
+    renderMeasures();
+    $("mMsg").textContent = tr("تم الحفظ ✅", "Saved ✅");
+    return;
+  }
+  if ((b = q("[data-mdel]"))) {
+    const id = b.dataset.mdel;
+    if (!confirmTap(`mdel|${id}`)) { renderMeasures(); return; }
+    put("wl-measures-v1", loadMeasures().filter(m => m.id !== id));
+    renderMeasures();
+    return;
+  }
+
+  if ((b = q("[data-move]"))) {
+    const lib = loadLib();
+    const prog = lib.programs.find(p => p.id === lib.activeId);
+    const day = prog && prog.days.find(d => d.id === curDay);
+    const i = day ? day.exercises.findIndex(e => e.id === b.dataset.move) : -1;
+    const j = i + Number(b.dataset.dir);
+    if (i >= 0 && j >= 0 && j < day.exercises.length) {
+      [day.exercises[i], day.exercises[j]] = [day.exercises[j], day.exercises[i]];
+      saveLib(lib);
+      refreshAll();
+    }
+    return;
+  }
+
+  if (q("[data-backup-download]")) {
+    const md = buildBackupMarkdown();
+    const filename = "gedo-fit-backup-" + todayKey() + ".md";
+    const show = m => { const el = $("downloadMsg"); if (el) el.textContent = m; };
+    const fallback = () => { backupOpen = true; renderHistory(); $("downloadMsg").textContent = tr("التحميل مش متاح هنا. انسخ النص اللي تحت واحفظه في ملف .md.", "Download is not available here. Copy the text below into a .md file."); };
+    if (!window.claude) {
+      // Normal browser download (GitHub Pages, etc.)
+      const url = URL.createObjectURL(new Blob([md], { type: "text/markdown;charset=utf-8" }));
+      const a = document.createElement("a");
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      put("wl-backup-at", new Date().toISOString());
+      show(tr("اتحفظ الملف ✅", "File saved ✅"));
+      return;
+    }
+    window.claude.use("downloads").then(dl => {
+      if (!dl) throw { code: "unavailable" };
+      return dl.save({ filename, data: md });
+    }).then(() => {
+      put("wl-backup-at", new Date().toISOString());
+      show(tr("اتحفظ الملف ✅", "File saved ✅"));
+    }).catch(err => {
+      if (err && err.code === "declined") show(tr("إلغيت الحفظ.", "Save cancelled."));
+      else fallback();
+    });
+    return;
+  }
+  if (q("[data-backup-export]")) {
+    backupOpen = !backupOpen;
+    if (backupOpen) put("wl-backup-at", new Date().toISOString());
+    renderHistory();
+    return;
+  }
+  if (q("[data-import-open]")) { importOpen = !importOpen; renderHistory(); return; }
+  if ((b = q("[data-backup-import]"))) {
+    const msg = m => { $("backupMsg").textContent = m; };
+    let obj = null;
+    try { obj = JSON.parse(extractBackupJson($("importText").value)); } catch (e) { obj = null; }
+    if (!obj || obj.app !== "gedo-fit" || !obj.data || typeof obj.data !== "object") {
+      msg(tr("النسخة دي مش صالحة. اتأكد إنك لصقت النص كله.", "This backup is not valid. Make sure you pasted the whole text."));
+      return;
+    }
+    // First tap only asks for confirmation, so the pasted text stays in the box.
+    if (!confirmTap("import")) { b.textContent = tr("اضغط تاني للتأكيد", "Tap again to confirm"); return; }
+    BACKUP_KEYS.forEach(k => { if (typeof obj.data[k] === "string") localStorage.setItem(k, obj.data[k]); });
+    location.reload();
+    return;
+  }
+
+  if ((b = q("[data-addset]"))) { changeSets(b.dataset.addset, +1); return; }
+  if ((b = q("[data-remset]"))) { changeSets(b.dataset.remset, -1); return; }
+
+  if ((b = q("[data-check]"))) {
+    const date = $("dateInput").value, prog = activeProg();
+    if (!prog || isSaved(date, curDay) || date > todayKey()) return;
+    const day = prog.days.find(d => d.id === curDay);
+    const data = logAll();
+    const entry = getEntry(data, date, curDay, day, b.dataset.check, +b.dataset.si);
+    entry.done = !entry.done;
+    logPut(data);
+    if (entry.done) {
+      const restEx = day.exercises.find(x => x.id === b.dataset.check);
+      if (restEx && restEx.rest) { stopTimer(); timer.left = restEx.rest; updateTimerUI(); }
+    }
+    renderDay();
+    renderBanner();
+    return;
+  }
+
+  if (q("[data-save]")) {
+    const date = $("dateInput").value, prog = activeProg();
+    const msg = m => { $("saveMsg").textContent = m; };
+    if (!prog) return;
+    if (isSaved(date, curDay)) { msg(tr("التمرين ده محفوظ بالفعل.", "Already saved.")); return; }
+    if (date > todayKey()) { msg(tr("متقدرش تحفظ تاريخ في المستقبل.", "You can't save a future date.")); return; }
+    const day = prog.days.find(d => d.id === curDay);
+    const data = logAll()[date]?.[curDay] || {};
+    // Collect every problem, with the exercise name and the set number.
+    const problems = [];
+    day.exercises.forEach(ex => {
+      const isSec = ex.unit === "sec";
+      const name = L(ex.name);
+      ex.weights.forEach((_, si) => {
+        const e = data[`${ex.id}-${si}`] || {};
+        const where = `${name} - ${tr("مجموعة", "set")} ${si + 1}`;
+        const r = Number(e.reps), wt = Number(e.weight);
+        if (String(e.reps ?? "").trim() === "") {
+          problems.push(`${where}: ${isSec ? tr("اكتب المدة (مثال 1:30)", "enter the duration (e.g. 1:30)") : tr("اكتب التكرار", "enter the reps")}`);
+        } else if (!Number.isInteger(r) || r < 1 || r > (isSec ? 600 : 50)) {
+          problems.push(`${where}: ${isSec ? tr("المدة لازم تكون من 0:01 لـ 10:00", "duration must be 0:01 to 10:00") : tr("التكرار لازم يكون رقم صحيح من 1 لـ 50", "reps must be a whole number from 1 to 50")}`);
+        }
+        if (String(e.weight ?? "").trim() === "") {
+          problems.push(`${where}: ${tr("اكتب الوزن (0 لو مفيش)", "enter the weight (0 if none)")}`);
+        } else if (!(wt >= 0 && wt <= 500)) {
+          problems.push(`${where}: ${tr("الوزن لازم يكون من 0 لـ 500 كجم", "weight must be 0 to 500 kg")}`);
+        }
+        if (!e.done) problems.push(`${where}: ${tr("لسه ما علّمتهاش بـ ✓", "not ticked yet ✓")}`);
+      });
+    });
+    if (problems.length) {
+      msg(tr("قبل الحفظ لازم تصلّح دول:\n", "Fix these before saving:\n") + problems.join("\n"));
+      return;
+    }
+    const order = get("wl-order-v1", {});
+    (order[date] ||= {})[curDay] = day.exercises.map(e => e.id);
+    put("wl-order-v1", order);
+    const snaps = get("wl-snap-v1", {});
+    (snaps[date] ||= {})[curDay] = { progName: prog.name, dayName: day.name, exercises: day.exercises.map(e => ({ id: e.id, name: e.name, muscle: e.muscle, unit: e.unit, weights: e.weights })) };
+    put("wl-snap-v1", snaps);
+    setSaved(date, curDay, true);
+    curDay = nextDayFor(prog).id;
+    renderDay();
+    if ($("saveMsg")) $("saveMsg").textContent = tr("تم الحفظ في السجل ✅", "Saved to history ✅");
+    renderBanner();
+    return;
+  }
+  if ((b = q("[data-unlock]"))) {
+    const key = `unlock|${$("dateInput").value}|${curDay}`;
+    if (!confirmTap(key)) { renderDay(); return; }
+    setSaved($("dateInput").value, curDay, false);
+    renderDay();
+    renderBanner();
+    return;
+  }
+
+  if ((b = q("[data-reset]"))) {
+    const date = $("dateInput").value;
+    if (!confirmTap(`reset|${date}|${curDay}`)) { renderDay(); return; }
+    const data = logAll();
+    if (data[date]) delete data[date][curDay];
+    logPut(data);
+    setSaved(date, curDay, false);
+    renderDay();
+    renderBanner();
+    return;
+  }
+
+  if ((b = q("[data-add]"))) {
+    const lib = loadLib();
+    const prog = lib.programs.find(p => p.id === lib.activeId);
+    const day = prog.days.find(d => d.id === curDay);
+    const name = $("newName").value.trim();
+    const muscle = $("newMuscle").value.trim();
+    const sets = parseInt($("newSets").value, 10), wt = parseFloat($("newWeight").value) || 0;
+    const w = Number.isInteger(sets) && sets >= 1 && sets <= 10 && wt >= 0 && wt <= 500 ? Array(sets).fill(wt) : null;
+    if (!name) { $("addMsg").textContent = tr("اكتب اسم التمرين", "Write the exercise name"); return; }
+    if (!w) { $("addMsg").textContent = tr("الأوزان: من 1 لـ 10 مجموعات، كل واحدة من 0 لـ 500", "Weights: 1 to 10 sets, each from 0 to 500"); return; }
+    day.exercises.push({ id: rid("x"), name: { en: name, ar: $("newNameAr").value.trim() || name }, muscle, weights: w, unit: $("newUnit").value === "sec" ? "sec" : undefined });
+    saveLib(lib);
+    renderDay();
+    return;
+  }
+
+  if ((b = q("[data-open]"))) {
+    const date = b.dataset.open;
+    const saved = savedAll()[date] || {};
+    const prog = activeProg();
+    const dayId = prog?.days.find(d => saved[d.id])?.id || Object.keys(saved).find(id => saved[id]);
+    $("dateInput").value = date;
+    const found = dayId && findDay(dayId);
+    if (found && found.prog.id !== loadLib().activeId) { /* open the day in its own program's view */ }
+    if (dayId && prog?.days.some(d => d.id === dayId)) curDay = dayId;
+    go("day");
+    return;
+  }
+
+  if ((b = q("[data-del-date]"))) {
+    const date = b.dataset.delDate;
+    if (!confirmTap(`deldate|${date}`)) { renderHistory(); return; }
+    const data = logAll();
+    delete data[date];
+    logPut(data);
+    const s = savedAll();
+    delete s[date];
+    put("workout-saved-v1", s);
+    renderHistory();
+    renderBanner();
+    return;
+  }
+
+  if (q("[data-newweek]")) {
+    const lib = loadLib();
+    const prog = lib.programs.find(p => p.id === lib.activeId);
+    if (prog) { prog.cycleReset = todayKey(); saveLib(lib); }
+    renderHistory();
+    return;
+  }
+
+  // Programs page
+  if ((b = q("[data-activate]"))) {
+    const lib = loadLib();
+    lib.activeId = b.dataset.activate;
+    saveLib(lib);
+    curDay = null;
+    go("day");
+    return;
+  }
+  if ((b = q("[data-editprog]"))) { editId = b.dataset.editprog; go("editor"); return; }
+  if ((b = q("[data-dup]"))) {
+    const lib = loadLib();
+    const src = lib.programs.find(p => p.id === b.dataset.dup);
+    if (src) {
+      const copy = JSON.parse(JSON.stringify(src));
+      copy.id = rid("p");
+      copy.name = { ar: `${L(src.name)} (نسخة)`, en: `${L(src.name)} (copy)` };
+      copy.days.forEach(d => { d.id = rid("d"); d.exercises.forEach(x => { x.id = rid("x"); }); });
+      lib.programs.push(copy);
+      saveLib(lib);
+    }
+    renderPrograms();
+    return;
+  }
+  if ((b = q("[data-delprog]"))) {
+    const id = b.dataset.delprog;
+    if (!confirmTap(`delprog|${id}`)) { renderPrograms(); return; }
+    const lib = loadLib();
+    lib.programs = lib.programs.filter(p => p.id !== id);
+    if (lib.activeId === id) lib.activeId = null;
+    saveLib(lib);
+    renderPrograms();
+    return;
+  }
+  if ((b = q("[data-tpl]"))) {
+    const tpl = TEMPLATES.find(t => t.id === b.dataset.tpl);
+    const lib = loadLib();
+    const p = copyTemplate(tpl);
+    lib.programs.push(p);
+    saveLib(lib);
+    editId = p.id;
+    go("editor");
+    return;
+  }
+  if (q("[data-newprog]")) {
+    const lib = loadLib();
+    const p = { id: rid("p"), name: { ar: "برنامجي الجديد", en: "My new program" }, days: [{ id: rid("d"), name: { ar: "اليوم 1", en: "Day 1" }, exercises: [] }] };
+    lib.programs.push(p);
+    saveLib(lib);
+    editId = p.id;
+    go("editor");
+    return;
+  }
+
+  // Editor
+  if ((b = q("[data-dmove]"))) {
+    const lib = loadLib();
+    const p = lib.programs.find(x => x.id === editId);
+    const i = p.days.findIndex(d => d.id === b.dataset.dmove);
+    const j = i + Number(b.dataset.dir);
+    if (i >= 0 && j >= 0 && j < p.days.length) {
+      [p.days[i], p.days[j]] = [p.days[j], p.days[i]];
+      saveLib(lib);
+      renderEditor();
+    }
+    return;
+  }
+  if ((b = q("[data-addday]"))) {
+    const lib = loadLib();
+    const p = lib.programs.find(x => x.id === b.dataset.addday);
+    const n = p.days.length + 1;
+    p.days.push({ id: rid("d"), name: { ar: `اليوم ${n}`, en: `Day ${n}` }, exercises: [] });
+    saveLib(lib);
+    renderEditor();
+    return;
+  }
+  if ((b = q("[data-delday]"))) {
+    const id = b.dataset.delday;
+    if (!confirmTap(`delday|${id}`)) { renderEditor(); return; }
+    const lib = loadLib();
+    const p = lib.programs.find(x => x.id === editId);
+    p.days = p.days.filter(d => d.id !== id);
+    saveLib(lib);
+    renderEditor();
+    return;
+  }
+  if ((b = q("[data-xadd]"))) {
+    const day = b.dataset.xadd;
+    const name = $(`nx-name-${day}`).value.trim();
+    const nameAr = $(`nx-nameAr-${day}`).value.trim() || name;
+    const muscle = $(`nx-muscle-${day}`).value.trim();
+    const w = parseWeights($(`nx-w-${day}`).value);
+    const msg = m => { const x = $("editMsg"); if (x) x.textContent = m; };
+    if (!name) { msg(tr("اكتب اسم التمرين", "Write the exercise name")); return; }
+    if (!w) { msg(tr("الأوزان: من 1 لـ 10 مجموعات، كل واحدة من 0 لـ 500", "Weights: 1 to 10 sets, each from 0 to 500")); return; }
+    const lib = loadLib();
+    const p = lib.programs.find(x => x.id === editId);
+    p.days.find(d => d.id === day).exercises.push({ id: rid("x"), name: { en: name, ar: nameAr }, muscle, weights: w });
+    saveLib(lib);
+    renderEditor();
+    return;
+  }
+  if ((b = q("[data-xdel]"))) {
+    const id = b.dataset.xdel;
+    if (!confirmTap(`xdel|${id}`)) { renderEditor(); return; }
+    const lib = loadLib();
+    const p = lib.programs.find(x => x.id === editId);
+    const d = p.days.find(x => x.id === b.dataset.day);
+    d.exercises = d.exercises.filter(x => x.id !== id);
+    saveLib(lib);
+    renderEditor();
+    return;
+  }
+});
+
+// ============ Start ============
+applyUI();
+refreshAll();
+for (let sec = 15; sec <= 600; sec += 15) $("durList").insertAdjacentHTML("beforeend", `<option value="${fmtMMSS(sec)}">`);
+renderCardio();
+</script>
+<script>
+// Register the service worker so the app works offline and can be installed.
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch((err) => console.error("SW registration failed:", err));
+  });
+}
+</script>
+</body>
+</html>
