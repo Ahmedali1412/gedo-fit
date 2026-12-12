@@ -86,7 +86,7 @@
   .prog-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
   /* Timer */
-  .timer { position: fixed; left: 0; top: 0; width: min(640px, calc(100vw - 16px)); border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.5); direction: ltr; padding: 6px 12px 14px; background: #0f172a; border: 2px solid #334155; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: center; z-index: 10; }
+  .timer { position: fixed; left: 0; top: 0; zoom: var(--tscale, 1); width: min(640px, calc((100vw - 16px) / var(--tscale, 1))); border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.5); direction: ltr; padding: 6px 12px 14px; background: #0f172a; border: 2px solid #334155; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: center; z-index: 10; }
   .thide { position: absolute; top: 4px; right: 6px; background: none; border: none; color: #94a3b8; font-size: 1.2rem; cursor: pointer; padding: 4px 8px; }
   .timer.hidden { display: none; }
   .tshow { position: fixed; left: 12px; bottom: 12px; z-index: 11; padding: 12px 16px; border-radius: 999px; border: 1px solid #334155; background: #0f172a; color: #bfdbfe; font-size: 1.1rem; font-weight: 800; cursor: pointer; font-family: inherit; display: none; }
@@ -202,6 +202,8 @@
   <button id="tPlus">+30s</button>
   <input type="number" id="tMinutes" value="4" min="0.5" step="0.5" inputmode="decimal" aria-label="Rest minutes">
   <span class="unit" id="tUnit"></span>
+  <button id="tZoomOut" aria-label="Smaller">🔍−</button>
+  <button id="tZoomIn" aria-label="Bigger">🔍+</button>
   <button id="tToggle" class="primary"></button>
   <button id="tStopSound" class="primary" style="display:none"></button>
   <button id="tReset"></button>
@@ -439,7 +441,8 @@ let backupOpen = false, importOpen = false;
 
 // ============ Timer ============
 let timerDefault = get("workout-timer-default", 240);
-const timer = { left: timerDefault, running: false, handle: null };
+const timer = { left: timerDefault, running: false, handle: null, endAt: 0, notified: false };
+const TIMER_STATE_KEY = "workout-timer-state";
 let audioCtx = null, ringNodes = [];
 function getAudio() {
   try {
@@ -483,6 +486,8 @@ function setTimerDefault(sec) {
   $("tMinutes").value = +(timerDefault / 60).toFixed(2);
 }
 function updateTimerUI() {
+  syncTimerLeft();
+  saveTimerState();
   $("tDisplay").value = fmt(timer.left);
   if ($("tShowTime")) $("tShowTime").textContent = fmt(timer.left);
   $("tDisplay").classList.toggle("zero", timer.left === 0);
@@ -491,27 +496,96 @@ function updateTimerUI() {
   $("tUnit").textContent = tr("دقيقة", "min");
   $("tStopSound").textContent = "🔕 " + tr("إيقاف الصوت", "Stop sound");
 }
-function stopTimer() { clearInterval(timer.handle); timer.handle = null; timer.running = false; updateTimerUI(); }
+// The timer stores its END time, not a counter, so it keeps running
+// while the app is closed or the phone is off.
+function syncTimerLeft() {
+  if (timer.running) timer.left = Math.max(0, Math.ceil((timer.endAt - Date.now()) / 1000));
+}
+function saveTimerState() {
+  put(TIMER_STATE_KEY, { running: timer.running, endAt: timer.endAt, left: timer.left, notified: timer.notified });
+}
+function notifyTimerDone() {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  const title = tr("انتهت فترة الراحة ⏱", "Rest time is over ⏱");
+  const opts = { body: tr("يلا نكمل التمرين 💪", "Time for the next set 💪"), icon: "icons/icon-192.png", tag: "gedo-timer" };
+  if (navigator.serviceWorker) {
+    navigator.serviceWorker.ready
+      .then((reg) => reg.showNotification(title, opts))
+      .catch(() => new Notification(title, opts));
+  } else {
+    new Notification(title, opts);
+  }
+}
+function finishTimer(withSound) {
+  clearInterval(timer.handle); timer.handle = null;
+  timer.running = false; timer.left = 0; timer.endAt = 0;
+  if (!timer.notified) {
+    timer.notified = true;
+    notifyTimerDone();
+    if (withSound) {
+      if (navigator.vibrate) navigator.vibrate([3000, 1000, 3000, 1000, 3000]);
+      playBeep();
+    }
+  }
+  saveTimerState();
+  updateTimerUI();
+}
+function tickTimer() {
+  syncTimerLeft();
+  if (timer.left === 0) finishTimer(true);
+  else updateTimerUI();
+}
+function stopTimer() {
+  syncTimerLeft();
+  clearInterval(timer.handle); timer.handle = null;
+  timer.running = false; timer.endAt = 0;
+  updateTimerUI();
+}
 function startTimer() {
   if (timer.running) return;
   if (timer.left === 0) timer.left = timerDefault;
+  timer.notified = false;
   timer.running = true;
-  timer.handle = setInterval(() => {
-    timer.left = Math.max(0, timer.left - 1);
-    if (timer.left === 0) {
-      stopTimer();
-      if (navigator.vibrate) navigator.vibrate([3000, 1000, 3000, 1000, 3000, 1000, 3000, 1000, 3000]);
-      playBeep();
-    }
-    updateTimerUI();
-  }, 1000);
+  timer.endAt = Date.now() + timer.left * 1000;
+  clearInterval(timer.handle);
+  timer.handle = setInterval(tickTimer, 1000);
   updateTimerUI();
 }
-function resetTimer() { stopTimer(); timer.left = timerDefault; updateTimerUI(); }
-$("tToggle").addEventListener("click", () => { getAudio(); timer.running ? stopTimer() : startTimer(); });
+// Runs when the app loads or comes back to the front: finishes a timer whose time already passed.
+function resumeTimer() {
+  if (!timer.running) return;
+  if (Date.now() >= timer.endAt) { finishTimer(false); return; }
+  clearInterval(timer.handle);
+  timer.handle = setInterval(tickTimer, 1000);
+  updateTimerUI();
+}
+function restoreTimer() {
+  const s = get(TIMER_STATE_KEY, null);
+  if (!s) return;
+  timer.notified = !!s.notified;
+  if (s.running && s.endAt) {
+    timer.running = true;
+    timer.endAt = s.endAt;
+    timer.left = s.left;
+    resumeTimer();
+  } else if (typeof s.left === "number") {
+    timer.left = s.left;
+  }
+  updateTimerUI();
+}
+function resetTimer() { stopTimer(); timer.left = timerDefault; timer.notified = false; updateTimerUI(); }
+$("tToggle").addEventListener("click", () => {
+  getAudio();
+  if (!timer.running && "Notification" in window && Notification.permission === "default") Notification.requestPermission();
+  timer.running ? stopTimer() : startTimer();
+});
 $("tReset").addEventListener("click", resetTimer);
-$("tPlus").addEventListener("click", () => { timer.left += 30; updateTimerUI(); });
-$("tMinus").addEventListener("click", () => { timer.left = Math.max(0, timer.left - 30); updateTimerUI(); });
+$("tPlus").addEventListener("click", () => { if (timer.running) timer.endAt += 30000; else timer.left += 30; updateTimerUI(); });
+$("tMinus").addEventListener("click", () => {
+  if (timer.running) { timer.endAt -= 30000; syncTimerLeft(); if (timer.left === 0) { finishTimer(true); return; } }
+  else timer.left = Math.max(0, timer.left - 30);
+  updateTimerUI();
+});
 $("tStopSound").addEventListener("click", stopBeep);
 $("tDisplay").addEventListener("change", () => {
   if (timer.running) { updateTimerUI(); return; }
@@ -558,6 +632,18 @@ grip.addEventListener("pointerup", () => {
   put("workout-timer-pos", { x: parseFloat(timerEl.style.left), y: parseFloat(timerEl.style.top) });
 });
 window.addEventListener("resize", () => placeTimer(parseFloat(timerEl.style.left) || 0, parseFloat(timerEl.style.top) || 0));
+
+// ============ Timer zoom (user-controlled size) ============
+let timerZoom = get("workout-timer-zoom", 1);
+function setTimerZoom(z) {
+  timerZoom = Math.min(1.8, Math.max(0.6, +z.toFixed(2)));
+  put("workout-timer-zoom", timerZoom);
+  timerEl.style.setProperty("--tscale", timerZoom);
+  placeTimer(parseFloat(timerEl.style.left) || 0, parseFloat(timerEl.style.top) || 0);
+}
+timerEl.style.setProperty("--tscale", timerZoom);
+$("tZoomIn").addEventListener("click", () => setTimerZoom(timerZoom + 0.1));
+$("tZoomOut").addEventListener("click", () => setTimerZoom(timerZoom - 0.1));
 
 // ============ Hide / show the timer ============
 function setTimerHidden(hidden) {
@@ -774,7 +860,7 @@ function cycleCard(prog) {
 // Every key the app stores. A backup is exactly these keys, copied as they are.
 const BACKUP_KEYS = [
   "wl-library-v1", "workout-log-v1", "workout-saved-v1", "wl-order-v1", "wl-measures-v1",
-  "wl-ui-v1", "workout-timer-default", "workout-timer-hidden", "workout-timer-pos", "workout-cardio", "workout-lang"
+  "wl-ui-v1", "workout-timer-default", "workout-timer-hidden", "workout-timer-pos", "workout-timer-zoom", "workout-cardio", "workout-lang"
 ];
 function buildBackup() {
   const data = {};
@@ -1634,6 +1720,8 @@ document.addEventListener("click", e => {
 
 // ============ Start ============
 applyUI();
+restoreTimer();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) resumeTimer(); });
 refreshAll();
 for (let sec = 15; sec <= 600; sec += 15) $("durList").insertAdjacentHTML("beforeend", `<option value="${fmtMMSS(sec)}">`);
 renderCardio();

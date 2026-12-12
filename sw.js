@@ -1,6 +1,6 @@
 // Service worker for GEDO FIT: makes the app work offline.
 // Bump CACHE_VERSION whenever you change index.html so users get the update.
-const CACHE_VERSION = "gedo-fit-v1.2";
+const CACHE_VERSION = "gedo-fit-v2";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -53,6 +53,19 @@ self.addEventListener("fetch", (event) => {
         }
         return res;
       });
+    })
+  );
+});
+
+// Tapping the timer notification opens (or focuses) the app.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if ("focus" in client) return client.focus();
+      }
+      return self.clients.openWindow("./");
     })
   );
 });
