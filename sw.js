@@ -1,6 +1,6 @@
 // Service worker for GEDO FIT: makes the app work offline.
 // Bump CACHE_VERSION whenever you change index.html so users get the update.
-const CACHE_VERSION = "gedo-fit-v2";
+const CACHE_VERSION = "gedo-fit-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
