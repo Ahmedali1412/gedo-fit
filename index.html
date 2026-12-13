@@ -216,9 +216,26 @@
 let lang = localStorage.getItem("workout-lang") || "ar";
 const tr = (ar, en) => (lang === "ar" ? ar : en);
 const L = v => (typeof v === "string" ? v : (v && (v[lang] || v.en)) || "");
+// Escape untrusted/user-entered values before placing them in HTML templates.
+const escHtml = value => String(value ?? "").replace(/[&<>"\']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "\'": "&#39;" }[ch]));
 const $ = id => document.getElementById(id);
 const get = (k, f) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? f; } catch (e) { return f; } };
-const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+function showStorageError(error) {
+  console.error("GEDO FIT: local storage write failed", error);
+  let notice = document.getElementById("storageErrorNotice");
+  if (!notice) {
+    notice = document.createElement("div");
+    notice.id = "storageErrorNotice";
+    notice.setAttribute("role", "alert");
+    notice.style.cssText = "position:sticky;top:0;z-index:300;background:#8b1e1e;color:#fff;padding:12px;text-align:center;font-weight:700";
+    document.body.prepend(notice);
+  }
+  notice.textContent = tr("تعذر حفظ البيانات على الجهاز. لا تغلق التطبيق قبل تصدير نسخة احتياطية أو تفريغ مساحة.", "Could not save data on this device. Do not close the app before exporting a backup or freeing storage space.");
+}
+const put = (k, v) => {
+  try { localStorage.setItem(k, JSON.stringify(v)); return true; }
+  catch (e) { showStorageError(e); return false; }
+};
 const pad = n => String(n).padStart(2, "0");
 const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const rid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -337,7 +354,7 @@ const isSaved = (date, dayId) => !!savedAll()[date]?.[dayId];
 function setSaved(date, dayId, v) {
   const s = savedAll();
   (s[date] ||= {})[dayId] = v;
-  put("workout-saved-v1", s);
+  return put("workout-saved-v1", s);
 }
 function lastSession(dayId, exId, before) {
   const data = logAll();
@@ -688,8 +705,17 @@ function changeSets(exId, delta) {
   const day = prog && prog.days.find(d => d.id === curDay);
   const ex = day && day.exercises.find(e => e.id === exId);
   if (!ex) return;
-  if (delta > 0 && ex.weights.length < 10) ex.weights.push(ex.weights[ex.weights.length - 1] ?? 0);
-  else if (delta < 0 && ex.weights.length > 1) ex.weights.pop();
+  if (delta > 0 && ex.weights.length < 10) {
+    ex.weights.push(ex.weights[ex.weights.length - 1] ?? 0);
+  } else if (delta < 0 && ex.weights.length > 1) {
+    const removedIndex = ex.weights.length - 1;
+    // Remove only this unsaved date's orphaned set entry. Historical dates are immutable.
+    const date = $("dateInput").value;
+    const logs = logAll();
+    if (logs[date]?.[curDay]) delete logs[date][curDay][`${exId}-${removedIndex}`];
+    logPut(logs);
+    ex.weights.pop();
+  } else return;
   saveLib(lib);
   refreshAll();
 }
@@ -767,15 +793,15 @@ function renderDay() {
   }
 
   const data = logAll();
-  let totalSets = 0, doneSets = 0, html = `<div class="section-title">${L(day.name)} · ${L(prog.name)}</div>`;
+  let totalSets = 0, doneSets = 0, html = `<div class="section-title">${escHtml(L(day.name))} · ${escHtml(L(prog.name))}</div>`;
   day.exercises.forEach((ex, idx) => {
     const prev = lastSession(curDay, ex.id, date);
     const info = ex.desc || DESC[enOf(ex.name)];
-    html += `<div class="exercise"><div class="ex-head"><span class="ex-name">${idx + 1}. ${L(ex.name)}</span><span class="muscle">${L(ex.muscle)}</span></div>`;
-    if (info) html += `<details class="desc"><summary>ℹ ${tr("شرح التمرين", "Exercise guide")}</summary><div>${L(info)}</div></details>`;
+    html += `<div class="exercise"><div class="ex-head"><span class="ex-name">${idx + 1}. ${escHtml(L(ex.name))}</span><span class="muscle">${escHtml(L(ex.muscle))}</span></div>`;
+    if (info) html += `<details class="desc"><summary>ℹ ${tr("شرح التمرين", "Exercise guide")}</summary><div>${escHtml(L(info))}</div></details>`;
     if (prev) html += `<div class="last">${tr("آخر مرة", "Last")} (${prev.date}): ${prev.sets.map(s => fmtSet(ex, s.e)).join(" | ")}</div>`;
     const prevNote = lastExNote(curDay, ex.id, date);
-    if (prevNote) html += `<div class="last">📝 ${tr("ملاحظة من", "Note from")} ${prevNote.date}: ${String(prevNote.text).replace(/</g, "&lt;")}</div>`;
+    if (prevNote) html += `<div class="last">📝 ${tr("ملاحظة من", "Note from")} ${prevNote.date}: ${escHtml(prevNote.text)}</div>`;
     const todayNote = String((((exNotesAll()[date] || {})[curDay]) || {})[ex.id] || "").replace(/"/g, "&quot;");
     html += `<input type="text" class="ex-note" data-exnote="${ex.id}" value="${todayNote}" placeholder="${tr("ملاحظة على التمرين ده", "Note for this exercise")}" style="margin-top:8px;font-size:1rem;font-weight:400">`;
     ex.weights.forEach((w, si) => {
@@ -795,7 +821,7 @@ function renderDay() {
     html += `</div>`;
   });
   html += `<div class="summary">${tr(`تم ${doneSets} من ${totalSets} مجموعة`, `${doneSets} of ${totalSets} sets done`)}</div>`;
-  html += `<div class="card"><h2>${tr("ملاحظات الجلسة", "Session notes")}</h2><textarea id="sessNote" style="min-height:90px" placeholder="${tr("نوم، إحساس، وجع...", "sleep, how you felt, pain...")}">${String(((get("wl-notes-v1", {})[date] || {})[curDay]) || "").replace(/</g, "&lt;")}</textarea></div>`;
+  html += `<div class="card"><h2>${tr("ملاحظات الجلسة", "Session notes")}</h2><textarea id="sessNote" style="min-height:90px" placeholder="${tr("نوم، إحساس، وجع...", "sleep, how you felt, pain...")}">${escHtml(((get("wl-notes-v1", {})[date] || {})[curDay]) || "")}</textarea></div>`;
   html += `<button class="btn primary" data-save>${tr("💾 احفظ التمرين في السجل", "💾 Save workout to history")}</button><div class="msg" id="saveMsg"></div>`;
   html += `<details class="add"><summary>${tr("+ إضافة تمرين لهذا اليوم", "+ Add exercise to this day")}</summary>
     <div class="form">
@@ -865,7 +891,10 @@ function cycleCard(prog) {
 // Every key the app stores. A backup is exactly these keys, copied as they are.
 const BACKUP_KEYS = [
   "wl-library-v1", "workout-log-v1", "workout-saved-v1", "wl-order-v1", "wl-measures-v1",
-  "wl-ui-v1", "workout-timer-default", "workout-timer-hidden", "workout-timer-pos", "workout-timer-zoom", "workout-cardio", "workout-lang"
+  "wl-ui-v1", "wl-notes-v1", "wl-exnotes-v1", "wl-snap-v1", "wl-backup-at",
+  "wl-whatsnew-seen", "workout-timer-default", "workout-timer-hidden", "workout-timer-pos",
+  "workout-timer-zoom", "workout-cardio", "workout-lang", "workout-week-start",
+  "workout-program-v1", "workout-custom-v1"
 ];
 function buildBackup() {
   const data = {};
@@ -929,15 +958,15 @@ function renderHistory() {
         if (!e.done && e.reps === "") return;
         (groups[keyEx(k)] ||= []).push({ si: keySi(k), e });
       });
-      html += `<div class="h-day"><strong>${snap ? `${L(snap.progName)} · ${L(snap.dayName)}` : found ? `${L(found.prog.name)} · ${L(found.day.name)}` : tr("يوم محذوف", "Deleted day")}</strong>${notesAll[date] && notesAll[date][dayId] ? `<div class="sub">📝 ${String(notesAll[date][dayId]).replace(/</g, "&lt;")}</div>` : ""}`;
+      html += `<div class="h-day"><strong>${snap ? `${escHtml(L(snap.progName))} · ${escHtml(L(snap.dayName))}` : found ? `${escHtml(L(found.prog.name))} · ${escHtml(L(found.day.name))}` : tr("يوم محذوف", "Deleted day")}</strong>${notesAll[date] && notesAll[date][dayId] ? `<div class="sub">📝 ${escHtml(notesAll[date][dayId])}</div>` : ""}`;
       const savedOrder = get("wl-order-v1", {})[date]?.[dayId] || [];
       Object.entries(groups).sort((a, b) => {
         const ia = savedOrder.indexOf(a[0]), ib = savedOrder.indexOf(b[0]);
         return (ia < 0 ? 1e6 : ia) - (ib < 0 ? 1e6 : ib);
       }).forEach(([exId, sets], idx) => {
         const ex = exMap[exId];
-        html += `<div class="h-line"><span class="ex-name">${idx + 1}. ${ex ? L(ex.name) : tr("تمرين محذوف", "Deleted exercise")}</span>
-          <div class="h-detail">${sets.sort((a, b) => a.si - b.si).map(s => `${s.si + 1}: ${fmtSet(ex, s.e)}`).join(" | ")}</div>${exNotesAll()[date] && exNotesAll()[date][dayId] && exNotesAll()[date][dayId][exId] ? `<div class="sub">📝 ${String(exNotesAll()[date][dayId][exId]).replace(/</g, "&lt;")}</div>` : ""}</div>`;
+        html += `<div class="h-line"><span class="ex-name">${idx + 1}. ${ex ? escHtml(L(ex.name)) : tr("تمرين محذوف", "Deleted exercise")}</span>
+          <div class="h-detail">${sets.sort((a, b) => a.si - b.si).map(s => `${s.si + 1}: ${fmtSet(ex, s.e)}`).join(" | ")}</div>${exNotesAll()[date] && exNotesAll()[date][dayId] && exNotesAll()[date][dayId][exId] ? `<div class="sub">📝 ${escHtml(exNotesAll()[date][dayId][exId])}</div>` : ""}</div>`;
       });
       html += `</div>`;
     });
@@ -952,10 +981,10 @@ function renderGuide() {
   if (!prog) { $("content").innerHTML = card(tr("مفيش برنامج نشط", "No active program"), "", [goBtn(tr("روح للبرامج", "Go to Programs"), 'data-go="programs"')]); return; }
   let html = `<div class="section-title">${tr("الشرح", "Guide")} · ${L(prog.name)}</div>`;
   prog.days.forEach(d => {
-    html += `<h2 style="margin-top:18px">${L(d.name)}</h2>`;
+    html += `<h2 style="margin-top:18px">${escHtml(L(d.name))}</h2>`;
     d.exercises.forEach(ex => {
       const info = ex.desc || DESC[enOf(ex.name)];
-      html += `<div class="exercise"><div class="ex-name">${L(ex.name)}</div><div class="muscle">${L(ex.muscle)}</div>${info ? `<p class="sub" style="line-height:1.6">${L(info)}</p>` : ""}</div>`;
+      html += `<div class="exercise"><div class="ex-name">${escHtml(L(ex.name))}</div><div class="muscle">${escHtml(L(ex.muscle))}</div>${info ? `<p class="sub" style="line-height:1.6">${escHtml(L(info))}</p>` : ""}</div>`;
     });
   });
   $("content").innerHTML = html;
@@ -969,7 +998,7 @@ function renderPrograms() {
   if (!lib.programs.length) html += `<div class="sub">${tr("مفيش برامج لسه.", "No programs yet.")}</div>`;
   lib.programs.forEach(p => {
     const active = p.id === lib.activeId;
-    html += `<div class="card"><div class="prog-row"><strong>${L(p.name)}</strong>${active ? `<span class="badge">✅ ${tr("نشط", "Active")}</span>` : ""}</div>
+    html += `<div class="card"><div class="prog-row"><strong>${escHtml(L(p.name))}</strong>${active ? `<span class="badge">✅ ${tr("نشط", "Active")}</span>` : ""}</div>
       <div class="sub">${p.days.length} ${tr("أيام", "days")} · ${targetOf(p)} ${tr("مجموعة", "sets")}</div>
       <div class="actions">
         ${active ? "" : `<button class="btn small primary" data-activate="${p.id}">${tr("تفعيل", "Activate")}</button>`}
@@ -980,7 +1009,7 @@ function renderPrograms() {
   });
   html += `<h2 style="margin-top:18px">${tr("قوالب جاهزة (انسخها وعدّلها)", "Ready templates (copy and edit)")}</h2>`;
   TEMPLATES.forEach(t => {
-    html += `<div class="card"><strong>${L(t.name)}</strong>
+    html += `<div class="card"><strong>${escHtml(L(t.name))}</strong>
       <div class="sub">${t.days.length} ${tr("أيام", "days")}</div>
       <div class="actions"><button class="btn small primary" data-tpl="${t.id}">${tr("نسخ وتعديل", "Copy and edit")}</button></div></div>`;
   });
@@ -995,19 +1024,19 @@ function renderEditor() {
     <div class="section-title">${tr("تعديل البرنامج", "Edit program")}</div>
     <div class="sub">${tr("أي تعديل بيتحفظ فوراً. التسجيلات القديمة مش هتتأثر.", "Changes save instantly. Past sessions are not affected.")}</div>
     <div class="msg" id="editMsg"></div>
-    <div class="card form"><label>${tr("اسم البرنامج", "Program name")}<input type="text" value="${L(prog.name)}" data-ed="pname"></label>
-      <label>${tr("أول يوم في الدورة", "First day of the cycle")}<select data-ed="startday" style="padding:12px;border-radius:8px;background:var(--input);color:var(--text);border:1px solid var(--border);font-size:1.1rem">${prog.days.map(d => `<option value="${d.id}" ${d.id === prog.startDayId ? "selected" : ""}>${L(d.name)}</option>`).join("")}</select></label></div>`;
+    <div class="card form"><label>${tr("اسم البرنامج", "Program name")}<input type="text" value="${escHtml(L(prog.name))}" data-ed="pname"></label>
+      <label>${tr("أول يوم في الدورة", "First day of the cycle")}<select data-ed="startday" style="padding:12px;border-radius:8px;background:var(--input);color:var(--text);border:1px solid var(--border);font-size:1.1rem">${prog.days.map(d => `<option value="${d.id}" ${d.id === prog.startDayId ? "selected" : ""}>${escHtml(L(d.name))}</option>`).join("")}</select></label></div>`;
   prog.days.forEach(d => {
-    html += `<div class="card"><div class="prog-row"><input type="text" value="${L(d.name)}" data-ed="dname" data-day="${d.id}" style="flex:1"><button class="btn small" data-dmove="${d.id}" data-dir="-1">▲</button><button class="btn small" data-dmove="${d.id}" data-dir="1">▼</button><button class="btn small danger" data-delday="${d.id}">${armed(`delday|${d.id}`) ? tr("اضغط تاني", "Tap again") : tr("حذف اليوم", "Delete day")}</button></div>`;
+    html += `<div class="card"><div class="prog-row"><input type="text" value="${escHtml(L(d.name))}" data-ed="dname" data-day="${d.id}" style="flex:1"><button class="btn small" data-dmove="${d.id}" data-dir="-1">▲</button><button class="btn small" data-dmove="${d.id}" data-dir="1">▼</button><button class="btn small danger" data-delday="${d.id}">${armed(`delday|${d.id}`) ? tr("اضغط تاني", "Tap again") : tr("حذف اليوم", "Delete day")}</button></div>`;
     d.exercises.forEach(ex => {
       html += `<div class="exercise form">
-        <label>${tr("اسم التمرين (إنجليزي)", "Exercise name (English)")}<input type="text" value="${enOf(ex.name)}" data-ed="xname" data-day="${d.id}" data-ex="${ex.id}"></label>
-        <label>${tr("اسم التمرين بالعربي", "Exercise name (Arabic)")}<input type="text" value="${typeof ex.name === "string" ? "" : (ex.name.ar || "")}" data-ed="xnamear" data-day="${d.id}" data-ex="${ex.id}"></label>
-        <label>${tr("العضلة (إنجليزي)", "Muscle (English)")}<input type="text" value="${enOf(ex.muscle || "")}" data-ed="xmuscle" data-day="${d.id}" data-ex="${ex.id}"></label>
-        <label>${tr("العضلة بالعربي", "Muscle (Arabic)")}<input type="text" value="${typeof ex.muscle === "string" ? "" : ((ex.muscle && ex.muscle.ar) || "")}" data-ed="xmusclear" data-day="${d.id}" data-ex="${ex.id}"></label>
-        <label>${tr("الوصف (إنجليزي)", "Description (English)")}<textarea style="min-height:80px" data-ed="xdescen" data-day="${d.id}" data-ex="${ex.id}">${(ex.desc && ex.desc.en) || ""}</textarea></label>
-        <label>${tr("الوصف بالعربي", "Description (Arabic)")}<textarea style="min-height:80px" data-ed="xdescar" data-day="${d.id}" data-ex="${ex.id}">${(ex.desc && ex.desc.ar) || ""}</textarea></label>
-        <label>${tr("الأوزان لكل مجموعة (كجم)", "Weights per set (kg)")}<input type="text" value="${ex.weights.join(", ")}" data-ed="xw" data-day="${d.id}" data-ex="${ex.id}"></label>
+        <label>${tr("اسم التمرين (إنجليزي)", "Exercise name (English)")}<input type="text" value="${escHtml(enOf(ex.name))}" data-ed="xname" data-day="${d.id}" data-ex="${ex.id}"></label>
+        <label>${tr("اسم التمرين بالعربي", "Exercise name (Arabic)")}<input type="text" value="${escHtml(typeof ex.name === "string" ? "" : (ex.name.ar || ""))}" data-ed="xnamear" data-day="${d.id}" data-ex="${ex.id}"></label>
+        <label>${tr("العضلة (إنجليزي)", "Muscle (English)")}<input type="text" value="${escHtml(enOf(ex.muscle || ""))}" data-ed="xmuscle" data-day="${d.id}" data-ex="${ex.id}"></label>
+        <label>${tr("العضلة بالعربي", "Muscle (Arabic)")}<input type="text" value="${escHtml(typeof ex.muscle === "string" ? "" : ((ex.muscle && ex.muscle.ar) || ""))}" data-ed="xmusclear" data-day="${d.id}" data-ex="${ex.id}"></label>
+        <label>${tr("الوصف (إنجليزي)", "Description (English)")}<textarea style="min-height:80px" data-ed="xdescen" data-day="${d.id}" data-ex="${ex.id}">${escHtml((ex.desc && ex.desc.en) || "")}</textarea></label>
+        <label>${tr("الوصف بالعربي", "Description (Arabic)")}<textarea style="min-height:80px" data-ed="xdescar" data-day="${d.id}" data-ex="${ex.id}">${escHtml((ex.desc && ex.desc.ar) || "")}</textarea></label>
+        <label>${tr("الأوزان لكل مجموعة (كجم)", "Weights per set (kg)")}<input type="text" value="${escHtml(ex.weights.join(", "))}" data-ed="xw" data-day="${d.id}" data-ex="${ex.id}"></label>
         <label>${tr("نوع التمرين", "Exercise type")}<select data-ed="xunit" data-day="${d.id}" data-ex="${ex.id}" style="padding:10px;border-radius:8px;background:var(--input);color:var(--text);border:1px solid var(--border)"><option value="reps" ${ex.unit === "sec" ? "" : "selected"}>${tr("تكرارات", "Reps")}</option><option value="sec" ${ex.unit === "sec" ? "selected" : ""}>${tr("وقت (ثواني)", "Time (seconds)")}</option></select></label>
         <label>${tr("وقت الراحة بعد كل مجموعة (ثواني)", "Rest after each set (seconds)")}<input type="number" min="0" max="600" value="${ex.rest || ""}" placeholder="240" data-ed="xrest" data-day="${d.id}" data-ex="${ex.id}"></label>
         <button class="btn small danger" data-xdel="${ex.id}" data-day="${d.id}">${armed(`xdel|${ex.id}`) ? tr("اضغط تاني", "Tap again") : tr("حذف التمرين", "Delete exercise")}</button>
@@ -1467,7 +1496,7 @@ document.addEventListener("click", e => {
       a.href = url; a.download = filename;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      put("wl-backup-at", new Date().toISOString());
+      if (!put("wl-backup-at", new Date().toISOString())) { show(tr("تم تنزيل الملف لكن تعذر تحديث تاريخ آخر نسخة.", "Backup downloaded, but the last-backup date could not be updated.")); return; }
       show(tr("اتحفظ الملف ✅", "File saved ✅"));
       return;
     }
@@ -1475,7 +1504,7 @@ document.addEventListener("click", e => {
       if (!dl) throw { code: "unavailable" };
       return dl.save({ filename, data: md });
     }).then(() => {
-      put("wl-backup-at", new Date().toISOString());
+      if (!put("wl-backup-at", new Date().toISOString())) { show(tr("تم تنزيل الملف لكن تعذر تحديث تاريخ آخر نسخة.", "Backup downloaded, but the last-backup date could not be updated.")); return; }
       show(tr("اتحفظ الملف ✅", "File saved ✅"));
     }).catch(err => {
       if (err && err.code === "declined") show(tr("إلغيت الحفظ.", "Save cancelled."));
@@ -1498,9 +1527,35 @@ document.addEventListener("click", e => {
       msg(tr("النسخة دي مش صالحة. اتأكد إنك لصقت النص كله.", "This backup is not valid. Make sure you pasted the whole text."));
       return;
     }
+    if (obj.version !== 1 || !Object.keys(obj.data).every(k => BACKUP_KEYS.includes(k)) ||
+        !Object.values(obj.data).every(v => typeof v === "string")) {
+      msg(tr("إصدار النسخة أو محتواها غير مدعوم.", "Unsupported backup version or content."));
+      return;
+    }
+    // Validate serialized application data before touching the current storage.
+    const rawKeys = new Set(["workout-lang"]);
+    try {
+      for (const [key, value] of Object.entries(obj.data)) if (!rawKeys.has(key)) JSON.parse(value);
+    } catch (e) {
+      msg(tr("النسخة تحتوي على بيانات تالفة. لم يتم تغيير بياناتك الحالية.", "The backup contains corrupted data. Your current data was not changed."));
+      return;
+    }
     // First tap only asks for confirmation, so the pasted text stays in the box.
     if (!confirmTap("import")) { b.textContent = tr("اضغط تاني للتأكيد", "Tap again to confirm"); return; }
-    BACKUP_KEYS.forEach(k => { if (typeof obj.data[k] === "string") localStorage.setItem(k, obj.data[k]); });
+    const previous = {};
+    try {
+      BACKUP_KEYS.forEach(k => { previous[k] = localStorage.getItem(k); });
+      // Restore means replace the app's complete known state, not merge with stale local values.
+      for (const k of BACKUP_KEYS) {
+        if (Object.prototype.hasOwnProperty.call(obj.data, k)) localStorage.setItem(k, obj.data[k]);
+        else localStorage.removeItem(k);
+      }
+    } catch (e) {
+      try { BACKUP_KEYS.forEach(k => previous[k] === null ? localStorage.removeItem(k) : localStorage.setItem(k, previous[k])); } catch (_) {}
+      msg(tr("فشل الاستيراد بسبب مساحة التخزين. بياناتك الحالية لم يتم استبدالها عمدًا.", "Restore failed because storage is unavailable. Your current data was rolled back where possible."));
+      showStorageError(e);
+      return;
+    }
     location.reload();
     return;
   }
@@ -1571,11 +1626,11 @@ document.addEventListener("click", e => {
     }
     const order = get("wl-order-v1", {});
     (order[date] ||= {})[curDay] = day.exercises.map(e => e.id);
-    put("wl-order-v1", order);
+    if (!put("wl-order-v1", order)) { msg(tr("تعذر حفظ ترتيب التمارين. لم يتم اعتماد الجلسة.", "Could not save exercise order. Session was not finalized.")); return; }
     const snaps = get("wl-snap-v1", {});
     (snaps[date] ||= {})[curDay] = { progName: prog.name, dayName: day.name, exercises: day.exercises.map(e => ({ id: e.id, name: e.name, muscle: e.muscle, unit: e.unit, weights: e.weights })) };
-    put("wl-snap-v1", snaps);
-    setSaved(date, curDay, true);
+    if (!put("wl-snap-v1", snaps)) { msg(tr("تعذر حفظ لقطة البرنامج. لم يتم اعتماد الجلسة.", "Could not save the program snapshot. Session was not finalized.")); return; }
+    if (!setSaved(date, curDay, true)) { msg(tr("تعذر اعتماد الجلسة في السجل.", "Could not finalize the session in History.")); return; }
     curDay = nextDayFor(prog).id;
     renderDay();
     if ($("saveMsg")) $("saveMsg").textContent = tr("تم الحفظ في السجل ✅", "Saved to history ✅");
