@@ -1518,9 +1518,9 @@ document.addEventListener("click", e => {
     logPut(data);
     if (entry.done) {
       const restEx = day.exercises.find(x => x.id === b.dataset.check);
-      if (restEx && restEx.rest) {
+      if (restEx) {
         stopTimer(); // a new set always restarts the rest from full
-        timer.left = restEx.rest;
+        timer.left = restEx.rest || timerDefault; // fall back to the default rest when this exercise has none
         updateTimerUI();
         const autoStart = getUI().autoRest && !isDayFullyDone(data, date, curDay, day);
         if (autoStart) {
