@@ -1,39 +1,75 @@
-GEDO FIT
+# GEDO FIT
 
-عملت التطبيق ده عشان أسجل تمارين الجيم بتاعتي من غير ما أحتاج أكتبها في ورقة أو أي تطبيق تقيل. وبعدين قلت أشاركه مع الناس، فهو متاح هنا.
+GEDO FIT is a browser-based workout tracking application for managing training programs and recording workout performance.
 
-الرابط: https://ahmedali1412.github.io/gedo-fit/
+The application is designed for personal use. It stores workout data in the browser on the current device and does not require an account or a backend service.
 
-إيه اللي فيه
+## Features
 
-تقدر تسجل كل تمرين بالأوزان والعدّات لكل set، ولو تمرين كارديو تسجل المدة. فيه برنامج تمارين جاهز مقسم على أيام، والتطبيق بيعرف إنت النهارده على أنهي يوم من غير ما تفكر.
+- Create and manage training programs.
+- Organize programs into training days and exercises.
+- Add custom exercises and configure the number of sets.
+- Record weight, repetitions, and timed exercise values.
+- Track completed sets and review previous workout entries.
+- View training history and program cycle progress.
+- Add notes to individual exercises and workout sessions.
+- Record body measurements.
+- Use the built-in rest timer.
+- Reorder exercises and adjust sets during a workout.
+- Switch between Arabic and English.
+- Choose the application theme and adjust text size.
+- Export and restore application data using backup files.
 
-بين الـ sets فيه مؤقت للراحة، بيعدّ تنازلي ويرن لما الوقت يخلص. ولو محتاج وقت زيادة تقدر تضيف 30 ثانية أو تشيلها.
+## Getting Started
 
-كل تمرين بتسجله بيتحفظ بتاريخه، فتقدر ترجع تشوف أي يوم قديم. وفيه قسم للقياسات، تسجل فيه الطول والوزن، والتطبيق بيحسب الـ BMI، وبيفكرك كل أسبوعين تسجل قياس جديد عشان تشوف تقدمك.
+GEDO FIT is a static web application. No package installation or build process is required.
 
-النسخة الاحتياطية
+1. Clone or download this repository.
+2. Keep `index.html`, `manifest.json`, and the `icons` directory together.
+3. Open `index.html` in a modern browser.
 
-ده أهم جزء لازم تقراه. كل البيانات بتتحفظ على جهازك بس، مفيش حساب ومفيش سيرفر بيحفظ حاجة. يعني لو مسحت بيانات المتصفح أو غيرت الموبايل، بياناتك ممكن تضيع.
+For local development, you can also serve the project directory using any static HTTP server.
 
-عشان كده فيه زرار backup تحفظ بيه كل حاجة في ملف، وتقدر ترجعه في أي وقت من نفس المكان. والتطبيق بيفكرك بيه كل أسبوع.
+To use browser installation features, serve the application from a supported secure context (HTTPS, or localhost during development) and keep the web app manifest and icon files available at their configured paths. Installation support depends on the browser and device.
 
-إزاي تثبّته على الموبايل
+## Data Storage
 
-على Android افتح الرابط في Chrome، واضغط على النقط الثلاثة فوق، واختار Install app أو Add to Home screen.
+Workout data is stored locally in the browser using `localStorage`.
 
-على iPhone افتح الرابط في Safari، واضغط زرار Share، واختار Add to Home Screen.
+This means:
 
-بعد كده هتلاقيه على الشاشة الرئيسية زي أي تطبيق، وبيشتغل من غير نت بعد أول فتحة.
+- Data belongs to the current browser profile on the current device.
+- Data is not automatically synchronized between devices.
+- Clearing the browser's site data may permanently remove locally stored workouts.
+- Using a different browser or browser profile will not automatically provide access to the same data.
 
-على الكمبيوتر تقدر تفتحه من أي متصفح حديث، وتثبته من أيقونة التثبيت في شريط العنوان.
+## Backup and Restore
 
-الإعدادات
+Use the **History** section to export or restore application data.
 
-من قسم الإعدادات تقدر تكبر أو تصغر الخط براحتك، وتختار الثيم اللي يريحك: داكن أو فاتح أو كحلي.
+- Export a backup regularly, especially before changing devices or clearing browser data.
+- Store backup files somewhere separate from the device running the application.
+- Restoring a backup replaces the application's current stored data.
+- Only restore backup files from a trusted source.
 
-لو عندك ملاحظة
+A backup is intended to preserve the application's locally stored data. It does not synchronize data between devices.
 
-لو لقيت مشكلة أو عندك فكرة تضيفها، افتح Issue في الـ repository، أو ابعتلي مباشرة. بقرأ كل حاجة وبحاول أرد.
+## Technology
 
-صُنع بواسطة Ahmed Ali
+- HTML
+- CSS
+- Vanilla JavaScript
+- Browser `localStorage`
+- Web App Manifest
+
+The current application runs entirely in the browser. It does not currently include a server-side API, database, user authentication, or coach/client synchronization.
+
+## Project Status
+
+GEDO FIT is under active development. The current version is focused on personal workout tracking and local data management.
+
+Browser behavior and installation capabilities may vary by platform. The application should be tested on the target devices before relying on it for long-term data storage.
+
+## License
+
+No license has been specified yet. All rights are reserved unless a license is added to this repository.
