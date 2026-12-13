@@ -1197,7 +1197,7 @@ const THEMES = {
   light: { ar: "فاتح", en: "Light", meta: "#f4f5f7" },
   navy:  { ar: "كحلي", en: "Navy",  meta: "#0a1128" }
 };
-const getUI = () => get(UI_KEY, { scale: 1, theme: "dark" });
+const getUI = () => get(UI_KEY, { scale: 1, theme: "dark", autoRest: false });
 function applyUI() {
   const ui = getUI();
   document.documentElement.style.setProperty("--fs", ui.scale);
@@ -1205,6 +1205,12 @@ function applyUI() {
   const m = document.querySelector('meta[name="theme-color"]');
   if (m) m.content = THEMES[document.documentElement.dataset.theme].meta;
 }
+// True when every set of every exercise in this day is ticked (no rest needed after the last set).
+function isDayFullyDone(data, date, dayId, day) {
+  return day.exercises.every(ex =>
+    ex.weights.every((w, si) => getEntry(data, date, dayId, day, ex.id, si).done));
+}
+
 function renderSettings() {
   const ui = getUI();
   const pct = Math.round(ui.scale * 100);
@@ -1219,7 +1225,32 @@ function renderSettings() {
         <button class="btn small" data-fs-step="0">${tr("إعادة", "Reset")}</button>
       </div></div>
     <div class="card"><h2>${tr("الثيم", "Theme")}</h2>
-      <div class="actions">${themeBtns}</div></div>`;
+      <div class="actions">${themeBtns}</div></div>
+    <div class="card"><h2>${tr("الراحة بعد كل مجموعة", "Rest after each set")}</h2>
+      <div class="actions">
+        <button class="btn small ${!ui.autoRest ? "primary" : ""}" data-rest-mode="manual">${tr("يدوي", "Manual")}</button>
+        <button class="btn small ${ui.autoRest ? "primary" : ""}" data-rest-mode="auto">${tr("تلقائي بعد تعليم المجموعة", "Automatic after ticking a set")}</button>
+      </div></div>`;
+}
+
+// ============ One-time "what's new" message ============
+const WHATS_NEW_VERSION = "v3";
+function showWhatsNew() {
+  if (get("wl-whatsnew-seen", "") === WHATS_NEW_VERSION) return;
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:200;";
+  box.innerHTML = `<div class="card" style="max-width:420px;width:100%;margin:0;">
+    <h2>${tr("جديد في GEDO FIT 🎉", "What's new in GEDO FIT 🎉")}</h2>
+    <p>${tr("التايمر بقى بيفضل شغال حتى لو قفلت التطبيق، وبيبعتلك إشعار لما يخلص. اسمح بالإشعارات عشان تستلمه.", "The timer now keeps running even if you close the app, and sends a notification when it ends. Allow notifications to receive it.")}</p>
+    <p>${tr("زراير 🔍+ و 🔍− جوه التايمر عشان تكبره أو تصغره.", "🔍+ and 🔍− buttons inside the timer let you resize it.")}</p>
+    <p>${tr("وضع جديد في الإعدادات: الراحة تبدأ تلقائي بعد ما تعلّم كل مجموعة.", "New option in Settings: rest starts automatically after you tick each set.")}</p>
+    <button class="btn primary" id="whatsNewOk">${tr("تمام", "Got it")}</button>
+  </div>`;
+  document.body.appendChild(box);
+  box.querySelector("#whatsNewOk").addEventListener("click", () => {
+    put("wl-whatsnew-seen", WHATS_NEW_VERSION);
+    box.remove();
+  });
 }
 
 // ============ Drawer ============
@@ -1378,6 +1409,11 @@ document.addEventListener("click", e => {
     ui.scale = d === 0 ? 1 : Math.min(2, Math.max(0.6, +(ui.scale + d * 0.1).toFixed(2)));
     put(UI_KEY, ui); applyUI(); renderSettings(); return;
   }
+  if ((b = q("[data-rest-mode]"))) {
+    const ui = getUI();
+    ui.autoRest = b.dataset.restMode === "auto";
+    put(UI_KEY, ui); renderSettings(); return;
+  }
   if ((b = q("[data-theme-set]"))) {
     const ui = getUI();
     ui.theme = b.dataset.themeSet;
@@ -1482,7 +1518,17 @@ document.addEventListener("click", e => {
     logPut(data);
     if (entry.done) {
       const restEx = day.exercises.find(x => x.id === b.dataset.check);
-      if (restEx && restEx.rest) { stopTimer(); timer.left = restEx.rest; updateTimerUI(); }
+      if (restEx && restEx.rest) {
+        stopTimer(); // a new set always restarts the rest from full
+        timer.left = restEx.rest;
+        updateTimerUI();
+        const autoStart = getUI().autoRest && !isDayFullyDone(data, date, curDay, day);
+        if (autoStart) {
+          getAudio();
+          if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
+          startTimer();
+        }
+      }
     }
     renderDay();
     renderBanner();
@@ -1726,6 +1772,7 @@ document.addEventListener("click", e => {
 // ============ Start ============
 applyUI();
 restoreTimer();
+showWhatsNew();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) resumeTimer(); });
 refreshAll();
 for (let sec = 15; sec <= 600; sec += 15) $("durList").insertAdjacentHTML("beforeend", `<option value="${fmtMMSS(sec)}">`);
