@@ -1137,7 +1137,8 @@ function renderDrawer() {
     { id: "guide", icon: "📖", label: tr("الشرح", "Guide") },
     { id: "settings", icon: "⚙️", label: tr("الإعدادات", "Settings") }
   ];
-  $("drawerItems").innerHTML = items.map(i => `<button class="drawer-item ${view === i.id || (view === "editor" && i.id === "programs") ? "active" : ""}" data-nav="${i.id}">${i.icon} ${i.label}</button>`).join("");
+  $("drawerItems").innerHTML = items.map(i => `<button class="drawer-item ${view === i.id || (view === "editor" && i.id === "programs") ? "active" : ""}" data-nav="${i.id}">${i.icon} ${i.label}</button>`).join("")
+    + `<a class="drawer-item" href="https://github.com/Ahmedali1412/gedo-fit#readme" target="_blank" rel="noopener">📘 ${tr("دليل الاستخدام", "User guide")}</a>`;
   $("histBtn").textContent = "📋 " + tr("السجل", "History");
   renderDrawerStats();
 }
