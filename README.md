@@ -1,75 +1,146 @@
 # GEDO FIT
 
-GEDO FIT is a browser-based workout tracking application for managing training programs and recording workout performance.
+تطبيق ويب لتسجيل تمارين اللياقة البدنية ومتابعة التقدم عبر الوقت. يعمل من أي متصفح حديث، ويمكن تثبيته على الهاتف أو الكمبيوتر كتطبيق مستقل، ويستمر في العمل دون اتصال بالإنترنت بعد أول تحميل.
 
-The application is designed for personal use. It stores workout data in the browser on the current device and does not require an account or a backend service.
+**رابط التطبيق:** https://ahmedali1412.github.io/gedo-fit/
 
-## Features
+---
 
-- Create and manage training programs.
-- Organize programs into training days and exercises.
-- Add custom exercises and configure the number of sets.
-- Record weight, repetitions, and timed exercise values.
-- Track completed sets and review previous workout entries.
-- View training history and program cycle progress.
-- Add notes to individual exercises and workout sessions.
-- Record body measurements.
-- Use the built-in rest timer.
-- Reorder exercises and adjust sets during a workout.
-- Switch between Arabic and English.
-- Choose the application theme and adjust text size.
-- Export and restore application data using backup files.
+## الغرض من التطبيق
 
-## Getting Started
+يهدف GEDO FIT إلى تسجيل كل مجموعة تمرين بدقة أثناء الجلسة، ثم الرجوع إلى الأداء السابق لمعرفة التقدم وتحديد الأوزان والتكرارات للجلسة القادمة. التطبيق مناسب للأفراد الذين يتبعون برنامجاً تدريبياً منظماً، ولا يتطلب إنشاء حساب أو الاشتراك في خدمة.
 
-GEDO FIT is a static web application. No package installation or build process is required.
+---
 
-1. Clone or download this repository.
-2. Keep `index.html`, `manifest.json`, and the `icons` directory together.
-3. Open `index.html` in a modern browser.
+## الإمكانيات
 
-For local development, you can also serve the project directory using any static HTTP server.
+### إدارة البرامج التدريبية
+- برنامج تدريب جاهز مقسم على أيام تدريبية، مع إمكانية إنشاء برامج جديدة وتعديلها.
+- إضافة أو حذف أو إعادة ترتيب الأيام والتمارين داخل كل برنامج.
+- تحديد عدد المجموعات لكل تمرين، وإضافة مجموعة أو حذفها أثناء الجلسة.
+- تحديد أول يوم في دورة البرنامج، ومتابعة موقعك داخل الدورة تلقائياً.
+- شرح مختصر لكل تمرين، مع إمكانية إضافة وصف خاص بالتمارين المخصصة.
 
-To use browser installation features, serve the application from a supported secure context (HTTPS, or localhost during development) and keep the web app manifest and icon files available at their configured paths. Installation support depends on the browser and device.
+### تسجيل الجلسات
+- تسجيل الوزن والتكرارات لكل مجموعة على حدة.
+- تسجيل التمارين المعتمدة على الوقت (مثل الكارديو والتمارين الثابتة) بالدقائق والثواني.
+- عرض آخر أداء مسجل لكل تمرين، لتعرف الأوزان والتكرارات التي تبدأ بها الجلسة الحالية.
+- تعليم كل مجموعة عند إكمالها، مع احتساب عدد المجموعات المنجزة في الجلسة.
+- إضافة ملاحظات لكل جلسة، وملاحظات لكل تمرين (مثل الشعور أو الإصابات الطفيفة أو تعديلات الأداء).
 
-## Data Storage
+### مؤقت الراحة
+- مؤقت راحة بين المجموعات، مع أزرار للبدء والإيقاف والإعادة.
+- زيادة الوقت أو تقليله بمقدار 30 ثانية أثناء التشغيل.
+- تنبيه صوتي واهتزاز عند انتهاء الراحة.
+- يستمر المؤقت في العمل حتى إذا أُغلق التطبيق أو قُفل الهاتف، ويعيد حساب الوقت المتبقي عند الفتح.
+- إشعار على الجهاز عند انتهاء الراحة، بشرط السماح بالإشعارات للتطبيق.
+- وضع **تلقائي** يبدأ المؤقت فور تعليم كل مجموعة، أو وضع **يدوي** يبدأه المستخدم بنفسه.
+- إمكانية إخفاء المؤقت ونقله إلى أي مكان على الشاشة، وتكبيره أو تصغيره حسب الرغبة.
 
-Workout data is stored locally in the browser using `localStorage`.
+### السجل والمتابعة
+- سجل كامل بالجلسات السابقة مرتبة حسب التاريخ، مع التمارين والأوزان والتكرارات والملاحظات.
+- إحصائيات تبين عدد المجموعات المنجزة في الأسبوع، وتقدم الجلسة الحالية.
+- تحديد بداية الأسبوع (السبت أو الاثنين أو غيره).
 
-This means:
+### قياسات الجسم
+- تسجيل الطول والوزن بتاريخ محدد.
+- حساب مؤشر كتلة الجسم (BMI) تلقائياً مع تصنيف مبسط.
+- تذكير دوري كل أسبوعين بإعادة القياس.
 
-- Data belongs to the current browser profile on the current device.
-- Data is not automatically synchronized between devices.
-- Clearing the browser's site data may permanently remove locally stored workouts.
-- Using a different browser or browser profile will not automatically provide access to the same data.
+### تخصيص التجربة
+- ثلاثة ثيمات: داكن، وفاتح، وكحلي.
+- تكبير أو تصغير حجم الخط في كل التطبيق من 60% حتى 200%.
+- اللغة العربية والإنجليزية، مع تنسيق الاتجاه تلقائياً.
+- وضع الراحة (يدوي أو تلقائي) من الإعدادات.
 
-## Backup and Restore
+### النسخ الاحتياطي
+- تصدير كل البيانات في ملف واحد يمكن حفظه خارج الجهاز.
+- استعادة البيانات من ملف نسخة سابقة.
+- تذكير أسبوعي بإنشاء نسخة احتياطية.
+- التحقق من صحة ملف النسخة قبل الاستعادة، ولا يتم تغيير البيانات الحالية إذا كان الملف غير صالح.
 
-Use the **History** section to export or restore application data.
+---
 
-- Export a backup regularly, especially before changing devices or clearing browser data.
-- Store backup files somewhere separate from the device running the application.
-- Restoring a backup replaces the application's current stored data.
-- Only restore backup files from a trusted source.
+## ما يقدمه التطبيق وما لا يقدمه
 
-A backup is intended to preserve the application's locally stored data. It does not synchronize data between devices.
+| ✅ يدعم التطبيق | ❌ لا يدعمه حالياً |
+|---|---|
+| العمل دون اتصال بالإنترنت بعد أول تحميل | مزامنة البيانات بين الهاتف والكمبيوتر |
+| تسجيل الجلسات على الجهاز بشكل خاص | حسابات مستخدمين وتسجيل دخول |
+| تثبيت التطبيق على الشاشة الرئيسية | مشاركة البيانات مع مدرب أو صديق |
+| إشعارات انتهاء الراحة | مزامنة السجل تلقائياً على خادم |
+| نسخ احتياطي واستعادة يدوية | تطبيق أصلي من المتجر (Google Play أو App Store) |
+| برامج مخصصة وتعديلها | خطط تغذية أو نصائح طبية |
 
-## Technology
+---
 
-- HTML
-- CSS
-- Vanilla JavaScript
-- Browser `localStorage`
-- Web App Manifest
+## تخزين البيانات والخصوصية
 
-The current application runs entirely in the browser. It does not currently include a server-side API, database, user authentication, or coach/client synchronization.
+- جميع البيانات تُحفظ على الجهاز داخل المتصفح، ولا يتم إرسالها إلى أي خادم.
+- البيانات مرتبطة بالمتصفح وملف التعريف الحالي. استخدام متصفح آخر يعني بيانات مختلفة.
+- مسح بيانات الموقع من إعدادات المتصفح يحذف السجل نهائياً، لذلك يُنصح بعمل نسخة احتياطية دورياً.
 
-## Project Status
+---
 
-GEDO FIT is under active development. The current version is focused on personal workout tracking and local data management.
+## النسخ الاحتياطي والاستعادة
 
-Browser behavior and installation capabilities may vary by platform. The application should be tested on the target devices before relying on it for long-term data storage.
+**لإنشاء نسخة:** من قسم **الإعدادات** أو زر النسخ الاحتياطي، يتم تنزيل ملف بصيغة JSON.
 
-## License
+**لاستعادة نسخة:** من قسم **السجل (History)**، اختر ملف النسخة. تحذير: الاستعادة تستبدل البيانات الحالية بالكامل بمحتوى الملف.
 
-No license has been specified yet. All rights are reserved unless a license is added to this repository.
+**توصيات:**
+- احفظ الملف في مكان منفصل عن الجهاز، مثل Google Drive أو الكمبيوتر.
+- لا تستعد ملفاً من مصدر غير موثوق.
+- اعمل نسخة قبل تغيير الهاتف أو تحديث المتصفح أو مسح بيانات الموقع.
+
+---
+
+## التثبيت
+
+**على Android (Chrome):**
+1. افتح الرابط في Chrome.
+2. اختر **تثبيت التطبيق** (Install app) من القائمة.
+
+**على iPhone (Safari):**
+1. افتح الرابط في Safari.
+2. اضغط زر **مشاركة** (Share).
+3. اختر **إضافة إلى الشاشة الرئيسية** (Add to Home Screen).
+
+**على الكمبيوتر:** افتح الرابط في Chrome أو Edge، ثم اختر أيقونة التثبيت في شريط العنوان.
+
+---
+
+## ملاحظات مهمة
+
+- **الإشعارات**: تتطلب السماح للموقع بإرسال الإشعارات. وقد يختلف سلوكها حسب المتصفح ونوع الجهاز ونظام التشغيل.
+- **المؤقت والإغلاق الكامل**: إذا أُغلق التطبيق بالكامل أو طُفئ الهاتف، يعود المؤقت للعمل عند فتح التطبيق، وقد يتأخر الإشعار حتى ذلك الوقت.
+- **المحتوى الإرشادي**: شروح التمارين ونصائح المؤشرات للاستخدام العام، ولا تُغني عن استشارة مدرب أو طبيب مختص.
+- **التوافق**: التطبيق مختبر على المتصفحات الحديثة، وقد تختلف بعض التفاصيل البصرية أو سلوك التثبيت حسب الجهاز.
+
+---
+
+## المتطلبات
+
+- متصفح حديث يدعم `localStorage` وخاصية Service Worker.
+- اتصال بالإنترنت عند التحميل الأول، ثم يمكن الاستخدام دون اتصال.
+- اتصال آمن (HTTPS) لتثبيت التطبيق، وهو متوفر في الرابط الرسمي.
+
+---
+
+## البنية التقنية
+
+تطبيق ويب ثابت مبني بـ HTML وCSS وJavaScript، ويعتمد على Web App Manifest للتثبيت، وService Worker للعمل دون اتصال، وLocalStorage لحفظ البيانات.
+
+---
+
+## الدعم والملاحظات
+
+للإبلاغ عن مشكلة أو اقتراح تحسين، يُرجى فتح **Issue** في هذا المستودع.
+
+## المطوّر
+
+تم تطوير التطبيق بواسطة **Ahmed Ali**.
+
+## الترخيص
+
+لم يتم تحديد ترخيص لهذا المشروع بعد.
