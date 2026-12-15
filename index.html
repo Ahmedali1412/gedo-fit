@@ -1138,7 +1138,9 @@ function renderDrawer() {
     { id: "settings", icon: "⚙️", label: tr("الإعدادات", "Settings") }
   ];
   $("drawerItems").innerHTML = items.map(i => `<button class="drawer-item ${view === i.id || (view === "editor" && i.id === "programs") ? "active" : ""}" data-nav="${i.id}">${i.icon} ${i.label}</button>`).join("")
-    + `<a class="drawer-item" href="https://github.com/Ahmedali1412/gedo-fit#readme" target="_blank" rel="noopener">📘 ${tr("دليل الاستخدام", "User guide")}</a>`;
+    + `<a class="drawer-item" href="https://github.com/Ahmedali1412/gedo-fit#readme" target="_blank" rel="noopener">📘 ${tr("دليل الاستخدام", "User guide")}</a>`
+    + `<a class="drawer-item" href="https://coach-gedo.vercel.app/" target="_blank" rel="noopener">🏋️ ${tr("اشترك مع الكابتن جدو", "Train with Coach Gedo")}</a>`
+    + `<div class="sub" style="padding:6px 12px;">${tr("التطبيق مجاني بالكامل. الاشتراك مع الكابتن اختياري.", "The app is completely free. Coaching with the captain is optional.")}</div>`;
   $("histBtn").textContent = "📋 " + tr("السجل", "History");
   renderDrawerStats();
 }
@@ -1235,20 +1237,17 @@ function renderSettings() {
 }
 
 // ============ One-time "what's new" message ============
-const WHATS_NEW_VERSION = "v4";
+const WHATS_NEW_VERSION = "v5";
 function showWhatsNew() {
   if (get("wl-whatsnew-seen", "") === WHATS_NEW_VERSION) return;
   const box = document.createElement("div");
   box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:200;";
   box.innerHTML = `<div class="card" style="max-width:420px;width:100%;margin:0;">
-    <h2>${tr("جديد في GEDO FIT 🎉", "What's new in GEDO FIT 🎉")}</h2>
-    <p>${tr("التايمر بقى بيفضل شغال حتى لو قفلت التطبيق، وبيبعتلك إشعار لما يخلص. اسمح بالإشعارات عشان تستلمه.", "The timer now keeps running even if you close the app, and sends a notification when it ends. Allow notifications to receive it.")}</p>
-    <p>${tr("زراير 🔍+ و 🔍− جوه التايمر عشان تكبره أو تصغره.", "🔍+ and 🔍− buttons inside the timer let you resize it.")}</p>
-    <p>${tr("وضع جديد في الإعدادات: الراحة تبدأ تلقائي بعد ما تعلّم كل مجموعة.", "New option in Settings: rest starts automatically after you tick each set.")}</p>
-    <div class="actions">
-      <a class="btn small" href="https://github.com/Ahmedali1412/gedo-fit#readme" target="_blank" rel="noopener">${tr("اقرأ الدليل الكامل", "Read the full guide")}</a>
-      <button class="btn primary" id="whatsNewOk">${tr("تمام", "Got it")}</button>
-    </div>
+    <h2>${tr("GEDO FIT لسه مجاني 💪", "GEDO FIT is still free 💪")}</h2>
+    <p>${tr("استخدام التطبيق بكل مزاياه مجاني، ومش هيتغير ده.", "Using the app with all its features is free, and that will not change.")}</p>
+    <p>${tr("لو حابب تتابع مع الكابتن جدو بشكل شخصي، بنظام غذائي مخصص وجدول تمارين يناسبك، تقدر تشوف التفاصيل من القائمة ☰.", "If you want personal coaching with Coach Gedo, with a custom diet and training plan, see the menu ☰.")}</p>
+    <p>${tr("ولو مش محتاج ده دلوقتي، كمّل عادي من التطبيق، ومفيش أي التزام.", "If you don't need it now, just keep going. No commitment.")}</p>
+    <div class="actions"><button class="btn primary" id="whatsNewOk">${tr("تمام", "Got it")}</button></div>
   </div>`;
   document.body.appendChild(box);
   box.querySelector("#whatsNewOk").addEventListener("click", () => {
