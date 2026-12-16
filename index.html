@@ -273,7 +273,54 @@ const JADOO_TEMPLATE = {
     ]}
   ]
 };
+// Coach Gedo 4-day split (Push / Pull / Legs / Upper), from the Training Blueprint.
+// Weights are not in the blueprint, so every set starts at 0 for the user to fill in.
+// Where the blueprint offers a choice, the first option is used; swap it in the editor if needed.
+const GEDO4_TEMPLATE = {
+  id: "gedo4",
+  name: { ar: "برنامج كوتش جدو (4 أيام)", en: "Coach Gedo program (4 days)" },
+  days: [
+    { name: { ar: "دفع (Push)", en: "Push" }, rows: [
+      ["Incline Chest Press", "ضغط صدر مائل", "Upper chest", "الصدر العلوي", [0, 0, 0]],
+      ["Flat Chest Press", "ضغط صدر مستوي", "Mid chest", "الصدر الأوسط", [0, 0]],
+      ["Lateral Raises", "رفرفة جانبية للكتف", "Side delts", "الكتف الجانبي", [0, 0, 0]],
+      ["Single-Arm Triceps Pushdown", "تمديد الترايسبس بذراع واحدة بالكابل", "Triceps", "الترايسبس", [0, 0, 0]],
+      ["Pec Deck Chest Fly", "فراشة الصدر (Pec Deck)", "Chest", "الصدر", [0, 0]]
+    ]},
+    { name: { ar: "سحب (Pull)", en: "Pull" }, rows: [
+      ["Lat Pulldown - Wide Grip", "سحب علوي بقبضة عريضة", "Lats", "عرض الظهر", [0, 0, 0]],
+      ["Seated Row - Wide Grip", "تجديف جلوس بقبضة عريضة", "Upper / mid back", "الظهر العلوي / الأوسط", [0, 0, 0]],
+      ["Rear Delt - Reverse Grip", "رفرفة الكتف الخلفي بقبضة عكسية", "Rear delts", "الكتف الخلفي", [0, 0]],
+      ["Preacher Curl", "بايسبس على المسند", "Biceps", "البايسبس", [0, 0, 0]],
+      ["Traps", "هز الكتفين (الترابيس)", "Traps", "الترابيس", [0, 0]]
+    ]},
+    { name: { ar: "أرجل (Legs)", en: "Legs" }, rows: [
+      ["Leg Extension", "فرد الركبة على الجهاز", "Quads", "الفخذ الأمامي", [0, 0]],
+      ["Leg Press", "ضغط الأرجل على الجهاز", "Legs", "الرجلين", [0, 0]],
+      ["Adductor Machine", "ضم الفخذ الداخلي", "Adductors", "الفخذ الداخلي", [0, 0]],
+      ["Leg Curl", "ثني الفخذ الخلفي", "Hamstrings", "الفخذ الخلفي", [0, 0]],
+      ["Hip Thrust", "رفعة الحوض (Hip Thrust)", "Glutes", "الأرداف", [0, 0]],
+      ["Calves", "رفع السمانة", "Calves", "السمانة", [0, 0]],
+      ["Core Exercise 1", "تمرين كور 1", "Core", "الكور", [0]],
+      ["Core Exercise 2", "تمرين كور 2", "Core", "الكور", [0]],
+      ["Core Exercise 3", "تمرين كور 3", "Core", "الكور", [0]],
+      ["Core Exercise 4", "تمرين كور 4", "Core", "الكور", [0]],
+      ["Wrist Curl", "ثني الرسغ", "Forearms", "الساعد", [0]],
+      ["Reverse Curl", "ثني عكسي للساعد", "Forearms", "الساعد", [0]]
+    ]},
+    { name: { ar: "علوي (Upper)", en: "Upper" }, rows: [
+      ["Incline Chest Press", "ضغط صدر مائل", "Upper chest", "الصدر العلوي", [0, 0]],
+      ["Seated Row - Wide Grip", "تجديف جلوس بقبضة عريضة", "Upper / mid back", "الظهر العلوي / الأوسط", [0, 0]],
+      ["Lateral Raises", "رفرفة جانبية للكتف", "Side delts", "الكتف الجانبي", [0, 0, 0]],
+      ["Overhead Triceps Extension", "تمديد الترايسبس فوق الراس", "Triceps (long head)", "الترايسبس (Long Head)", [0, 0]],
+      ["Seated Row - Close Grip", "تجديف جلوس بقبضة ضيقة", "Back thickness", "سمك الظهر", [0, 0]],
+      ["Biceps Non-Cheat Curl", "بايسبس بدون غش (Strict)", "Biceps (long head)", "البايسبس (Long Head)", [0, 0]],
+      ["Pec Deck Chest Fly", "فراشة الصدر (Pec Deck)", "Chest", "الصدر", [0, 0]]
+    ]}
+  ]
+};
 const TEMPLATES = [
+  GEDO4_TEMPLATE,
   JADOO_TEMPLATE,
   { id: "fullbody", name: { ar: "Full Body (3 أيام)", en: "Full Body (3 days)" }, days: [
     { name: "Day A", rows: [["Squat", "القرفصاء", "Legs", "الرجلين", [40, 40, 40]], ["Bench Press", "ضغط الصدر على البنش", "Chest", "الصدر", [40, 40, 40]], ["Seated Row", "تجديف جلوس", "Back", "الظهر", [40, 40, 40]]] },
