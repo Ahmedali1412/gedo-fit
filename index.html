@@ -1440,7 +1440,7 @@ function attachExerciseAutocomplete(input, onPick) {
   const old = holder.querySelector(".ac-list"); if (old) old.remove();
   const list = document.createElement("div");
   list.className = "ac-list";
-  list.style.cssText = "position:absolute;left:0;right:0;top:100%;z-index:50;background:var(--card);border:1px solid var(--border);border-radius:8px;max-height:320px;overflow:auto;display:none;box-shadow:0 8px 24px rgba(0,0,0,.35);";
+  list.style.cssText = "position:absolute;left:0;right:0;top:100%;z-index:50;background:var(--card);border:1px solid var(--border);border-radius:8px;max-height:320px;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;display:none;box-shadow:0 8px 24px rgba(0,0,0,.35);";
   holder.appendChild(list);
   let items = [];
   const render = () => {
@@ -1459,11 +1459,11 @@ function attachExerciseAutocomplete(input, onPick) {
   };
   input.addEventListener("input", render);
   input.addEventListener("focus", render);
-  input.addEventListener("blur", () => setTimeout(() => { list.style.display = "none"; }, 150));
-  list.addEventListener("pointerdown", e => {
+  input.addEventListener("blur", () => setTimeout(() => { list.style.display = "none"; }, 300));
+  // "click" (not pointerdown + preventDefault) so a finger drag still scrolls the list.
+  list.addEventListener("click", e => {
     const row = e.target.closest(".ac-item");
     if (!row) return;
-    e.preventDefault();
     onPick(items[+row.dataset.i]);
     list.style.display = "none";
   });
