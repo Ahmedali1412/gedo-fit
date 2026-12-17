@@ -33,7 +33,9 @@
   .menu-btn { font-size: 1.8rem; line-height: 1; min-width: 56px; }
   .bar { display: flex; gap: 8px; align-items: center; margin: 12px 0; }
   .date-wrap { position: relative; flex: 1; min-width: 0; display: flex; }
-  .date-wrap input { color: transparent; width: 100%; padding: 10px; font-size: 1.1rem; background: var(--card); border: 1px solid var(--border); border-radius: 8px; direction: ltr; }
+  .date-wrap input { position: relative; color: transparent; width: 100%; padding: 10px; font-size: 1.1rem; background: var(--card); border: 1px solid var(--border); border-radius: 8px; direction: ltr; }
+  /* Hide the browser's own calendar icon (it overlapped the date text); the whole field still opens the picker when tapped */
+  .date-wrap input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
   .date-label { position: absolute; inset-inline-start: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; font-size: 1.1rem; font-weight: 700; direction: ltr; white-space: nowrap; }
   .hist-btn { padding: 10px 18px; min-height: 52px; border-radius: 12px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font-size: 1.1rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
   .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
@@ -857,6 +859,7 @@ function renderDay() {
     </div></details>`;
   html += `<button class="btn muted" data-reset>${armed(`reset|${date}|${curDay}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("امسح تسجيل اليوم ده لهذا التاريخ", "Clear this day for this date")}</button>`;
   c.innerHTML = html;
+  attachAddFormAutocomplete();
 }
 
 // Groups the saved sessions of a program into cycles.
@@ -1070,6 +1073,7 @@ function renderEditor() {
   });
   html += `<button class="btn primary" data-addday="${prog.id}">+ ${tr("يوم جديد", "New day")}</button>`;
   $("content").innerHTML = html;
+  attachEditorAutocomplete();
 }
 
 function renderDrawerStats() {
@@ -1240,6 +1244,271 @@ function renderTabsAndDrawer() {
 }
 function go(v) { view = v; refreshAll(); }
 
+// Exercise library: [English name, Arabic name, primary muscle, equipment]
+const EXERCISE_LIBRARY = [
+  ["Barbell Bench Press", "ضغط صدر بالبار", "Pectoralis Major", "Barbell"],
+  ["Incline Barbell Bench Press", "ضغط صدر مائل بالبار", "Upper Pectoralis Major", "Barbell"],
+  ["Decline Barbell Bench Press", "ضغط صدر مائل لأسفل بالبار", "Lower Pectoralis Major", "Barbell"],
+  ["Dumbbell Bench Press", "ضغط صدر بالدمبل", "Pectoralis Major", "Dumbbell"],
+  ["Incline Dumbbell Press", "ضغط صدر مائل بالدمبل", "Upper Pectoralis Major", "Dumbbell"],
+  ["Decline Dumbbell Press", "ضغط صدر منخفض بالدمبل", "Lower Pectoralis Major", "Dumbbell"],
+  ["Dumbbell Fly", "تفتيح صدر بالدمبل", "Pectoralis Major", "Dumbbell"],
+  ["Incline Dumbbell Fly", "تفتيح صدر مائل بالدمبل", "Upper Pectoralis Major", "Dumbbell"],
+  ["Cable Chest Fly", "تفتيح صدر بالكابل", "Pectoralis Major", "Cable"],
+  ["High-to-Low Cable Fly", "تفتيح كابل من أعلى لأسفل", "Lower Pectoralis Major", "Cable"],
+  ["Low-to-High Cable Fly", "تفتيح كابل من أسفل لأعلى", "Upper Pectoralis Major", "Cable"],
+  ["Pec Deck Fly", "تفتيح جهاز الفراشة", "Pectoralis Major", "Machine"],
+  ["Chest Press Machine", "ضغط صدر على الجهاز", "Pectoralis Major", "Machine"],
+  ["Incline Chest Press Machine", "ضغط صدر مائل على الجهاز", "Upper Pectoralis Major", "Machine"],
+  ["Push-Up", "ضغط أرضي", "Pectoralis Major", "Bodyweight"],
+  ["Wide-Grip Push-Up", "ضغط أرضي بقبضة واسعة", "Pectoralis Major", "Bodyweight"],
+  ["Diamond Push-Up", "ضغط أرضي دايموند", "Triceps Brachii", "Bodyweight"],
+  ["Chest Dip", "متوازي للصدر", "Pectoralis Major", "Bodyweight"],
+  ["Conventional Deadlift", "ديدليفت تقليدي", "Gluteus Maximus", "Barbell"],
+  ["Romanian Deadlift", "ديدليفت روماني", "Hamstrings", "Barbell"],
+  ["Barbell Bent-Over Row", "سحب بار منحني", "Latissimus Dorsi", "Barbell"],
+  ["Pendlay Row", "سحب بندلاي", "Latissimus Dorsi", "Barbell"],
+  ["Underhand Barbell Row", "سحب بار قبضة عكسية", "Latissimus Dorsi", "Barbell"],
+  ["One-Arm Dumbbell Row", "سحب دمبل بذراع واحدة", "Latissimus Dorsi", "Dumbbell"],
+  ["Chest-Supported Row", "سحب مع إسناد الصدر", "Rhomboids", "Dumbbell/Machine"],
+  ["Seated Cable Row", "سحب أرضي بالكابل", "Latissimus Dorsi", "Cable"],
+  ["Close-Grip Seated Row", "سحب أرضي قبضة ضيقة", "Latissimus Dorsi", "Cable"],
+  ["Wide-Grip Seated Row", "سحب أرضي قبضة واسعة", "Rhomboids", "Cable"],
+  ["Lat Pulldown", "سحب علوي", "Latissimus Dorsi", "Cable/Machine"],
+  ["Wide-Grip Lat Pulldown", "سحب علوي قبضة واسعة", "Latissimus Dorsi", "Cable/Machine"],
+  ["Close-Grip Lat Pulldown", "سحب علوي قبضة ضيقة", "Latissimus Dorsi", "Cable/Machine"],
+  ["Underhand Lat Pulldown", "سحب علوي قبضة عكسية", "Latissimus Dorsi", "Cable/Machine"],
+  ["Pull-Up", "عقلة قبضة علوية", "Latissimus Dorsi", "Bodyweight"],
+  ["Chin-Up", "عقلة قبضة سفلية", "Latissimus Dorsi", "Bodyweight"],
+  ["Neutral-Grip Pull-Up", "عقلة قبضة محايدة", "Latissimus Dorsi", "Bodyweight"],
+  ["Assisted Pull-Up", "عقلة بمساعدة الجهاز", "Latissimus Dorsi", "Machine"],
+  ["Straight-Arm Pulldown", "سحب كابل بذراع مستقيمة", "Latissimus Dorsi", "Cable"],
+  ["Machine Row", "سحب ظهر على الجهاز", "Latissimus Dorsi", "Machine"],
+  ["T-Bar Row", "سحب تي بار", "Latissimus Dorsi", "Barbell/Machine"],
+  ["Back Extension", "تمديد الظهر", "Erector Spinae", "Bodyweight/Bench"],
+  ["Reverse Hyperextension", "تمديد الورك العكسي", "Gluteus Maximus", "Machine"],
+  ["Dumbbell Pullover", "بول أوفر بالدمبل", "Latissimus Dorsi", "Dumbbell"],
+  ["Overhead Barbell Press", "ضغط كتف بالبار", "Anterior Deltoid", "Barbell"],
+  ["Seated Dumbbell Shoulder Press", "ضغط كتف جالس بالدمبل", "Anterior Deltoid", "Dumbbell"],
+  ["Arnold Press", "ضغط أرنولد", "Anterior Deltoid", "Dumbbell"],
+  ["Machine Shoulder Press", "ضغط كتف على الجهاز", "Anterior Deltoid", "Machine"],
+  ["Dumbbell Lateral Raise", "رفرفة جانبي بالدمبل", "Lateral Deltoid", "Dumbbell"],
+  ["Cable Lateral Raise", "رفرفة جانبي بالكابل", "Lateral Deltoid", "Cable"],
+  ["Machine Lateral Raise", "رفرفة جانبي على الجهاز", "Lateral Deltoid", "Machine"],
+  ["Front Dumbbell Raise", "رفرفة أمامي بالدمبل", "Anterior Deltoid", "Dumbbell"],
+  ["Cable Front Raise", "رفرفة أمامي بالكابل", "Anterior Deltoid", "Cable"],
+  ["Reverse Dumbbell Fly", "رفرفة خلفي بالدمبل", "Posterior Deltoid", "Dumbbell"],
+  ["Reverse Pec Deck", "رفرفة خلفي على الجهاز", "Posterior Deltoid", "Machine"],
+  ["Face Pull", "سحب الوجه بالكابل", "Posterior Deltoid", "Cable"],
+  ["Upright Row", "سحب رأسي", "Lateral Deltoid", "Barbell/Cable"],
+  ["Barbell Shrug", "هز الكتفين بالبار", "Upper Trapezius", "Barbell"],
+  ["Dumbbell Shrug", "هز الكتفين بالدمبل", "Upper Trapezius", "Dumbbell"],
+  ["Cable Shrug", "هز الكتفين بالكابل", "Upper Trapezius", "Cable"],
+  ["Barbell Curl", "بايسبس بالبار", "Biceps Brachii", "Barbell"],
+  ["EZ-Bar Curl", "بايسبس ببار EZ", "Biceps Brachii", "EZ Bar"],
+  ["Dumbbell Curl", "بايسبس بالدمبل", "Biceps Brachii", "Dumbbell"],
+  ["Alternating Dumbbell Curl", "بايسبس دمبل بالتبادل", "Biceps Brachii", "Dumbbell"],
+  ["Hammer Curl", "هامر كيرل", "Brachialis", "Dumbbell"],
+  ["Cross-Body Hammer Curl", "هامر كيرل متقاطع", "Brachialis", "Dumbbell"],
+  ["Preacher Curl", "بريشر كيرل", "Biceps Brachii", "EZ Bar/Dumbbell/Machine"],
+  ["Concentration Curl", "تركيز بايسبس", "Biceps Brachii", "Dumbbell"],
+  ["Incline Dumbbell Curl", "بايسبس دمبل على بنش مائل", "Biceps Brachii", "Dumbbell"],
+  ["Cable Biceps Curl", "بايسبس بالكابل", "Biceps Brachii", "Cable"],
+  ["Bayesian Cable Curl", "بايسبس كابل من خلف الجسم", "Biceps Brachii", "Cable"],
+  ["Spider Curl", "سبايدر كيرل", "Biceps Brachii", "EZ Bar/Dumbbell"],
+  ["Reverse Curl", "كيرل قبضة عكسية", "Brachioradialis", "EZ Bar/Barbell"],
+  ["Wrist Curl", "ثني الرسغ", "Wrist Flexors", "Barbell/Dumbbell"],
+  ["Reverse Wrist Curl", "ثني الرسغ العكسي", "Wrist Extensors", "Barbell/Dumbbell"],
+  ["Close-Grip Bench Press", "بنش قبضة ضيقة", "Triceps Brachii", "Barbell"],
+  ["Skull Crusher", "سكَل كراشر", "Triceps Brachii", "EZ Bar/Dumbbell"],
+  ["Lying Triceps Extension", "تمديد ترايسبس مستلقي", "Triceps Brachii", "EZ Bar/Dumbbell"],
+  ["Overhead Dumbbell Triceps Extension", "تمديد ترايسبس فوق الرأس بالدمبل", "Triceps Long Head", "Dumbbell"],
+  ["Cable Triceps Pushdown", "دفع ترايسبس بالكابل", "Triceps Brachii", "Cable"],
+  ["Rope Triceps Pushdown", "دفع ترايسبس بالحبل", "Triceps Brachii", "Cable"],
+  ["Reverse-Grip Triceps Pushdown", "دفع ترايسبس قبضة عكسية", "Triceps Brachii", "Cable"],
+  ["Single-Arm Cable Pushdown", "دفع ترايسبس بذراع واحدة", "Triceps Brachii", "Cable"],
+  ["Triceps Kickback", "ركلة ترايسبس", "Triceps Brachii", "Dumbbell/Cable"],
+  ["Bench Dip", "متوازي على البنش", "Triceps Brachii", "Bodyweight/Bench"],
+  ["Parallel Bar Dip", "متوازي", "Triceps Brachii", "Bodyweight"],
+  ["Barbell Back Squat", "سكوات بالبار خلفي", "Quadriceps", "Barbell"],
+  ["Barbell Front Squat", "سكوات أمامي بالبار", "Quadriceps", "Barbell"],
+  ["Goblet Squat", "سكوات جولبت", "Quadriceps", "Dumbbell/Kettlebell"],
+  ["Hack Squat", "هاك سكوات", "Quadriceps", "Machine"],
+  ["Smith Machine Squat", "سكوات جهاز سميث", "Quadriceps", "Smith Machine"],
+  ["Leg Press", "ضغط الأرجل", "Quadriceps", "Machine"],
+  ["Single-Leg Leg Press", "ضغط رجل واحدة", "Quadriceps", "Machine"],
+  ["Leg Extension", "فرد الأرجل", "Quadriceps", "Machine"],
+  ["Seated Leg Curl", "ثني الأرجل جالس", "Hamstrings", "Machine"],
+  ["Lying Leg Curl", "ثني الأرجل مستلقي", "Hamstrings", "Machine"],
+  ["Standing Leg Curl", "ثني الأرجل واقف", "Hamstrings", "Machine"],
+  ["Bulgarian Split Squat", "سكوات بلغاري", "Quadriceps", "Dumbbell/Bodyweight"],
+  ["Walking Lunge", "اندفاع أثناء المشي", "Quadriceps", "Dumbbell/Bodyweight"],
+  ["Reverse Lunge", "اندفاع خلفي", "Gluteus Maximus", "Dumbbell/Bodyweight"],
+  ["Forward Lunge", "اندفاع أمامي", "Quadriceps", "Dumbbell/Bodyweight"],
+  ["Step-Up", "صعود على صندوق", "Quadriceps", "Box/Dumbbell"],
+  ["Barbell Hip Thrust", "دفع الورك بالبار", "Gluteus Maximus", "Barbell"],
+  ["Glute Bridge", "جسر الأرداف", "Gluteus Maximus", "Bodyweight/Barbell"],
+  ["Cable Glute Kickback", "ركلة أرداف بالكابل", "Gluteus Maximus", "Cable"],
+  ["Hip Abduction Machine", "فتح الفخذين على الجهاز", "Gluteus Medius", "Machine"],
+  ["Cable Hip Abduction", "فتح الورك بالكابل", "Gluteus Medius", "Cable"],
+  ["Hip Adduction Machine", "ضم الفخذين على الجهاز", "Hip Adductors", "Machine"],
+  ["Cable Hip Adduction", "ضم الورك بالكابل", "Hip Adductors", "Cable"],
+  ["Sumo Deadlift", "ديدليفت سومو", "Gluteus Maximus", "Barbell"],
+  ["Good Morning", "تمرين جود مورنينج", "Hamstrings", "Barbell"],
+  ["Single-Leg Romanian Deadlift", "ديدليفت روماني رجل واحدة", "Hamstrings", "Dumbbell/Barbell"],
+  ["Standing Calf Raise", "رفع السمانة واقف", "Gastrocnemius", "Machine/Bodyweight"],
+  ["Seated Calf Raise", "رفع السمانة جالس", "Soleus", "Machine"],
+  ["Leg Press Calf Raise", "رفع السمانة على جهاز ضغط الأرجل", "Gastrocnemius", "Machine"],
+  ["Tibialis Raise", "رفع مشط القدم", "Tibialis Anterior", "Bodyweight/Machine"],
+  ["Crunch", "كرنش", "Rectus Abdominis", "Bodyweight"],
+  ["Cable Crunch", "كرنش بالكابل", "Rectus Abdominis", "Cable"],
+  ["Decline Sit-Up", "تمرين بطن على بنش مائل", "Rectus Abdominis", "Bench/Bodyweight"],
+  ["Reverse Crunch", "كرنش عكسي", "Rectus Abdominis", "Bodyweight"],
+  ["Hanging Knee Raise", "رفع الركبتين معلقاً", "Rectus Abdominis", "Pull-Up Bar"],
+  ["Hanging Leg Raise", "رفع الرجلين معلقاً", "Rectus Abdominis", "Pull-Up Bar"],
+  ["Captain's Chair Knee Raise", "رفع الركبتين على كرسي البطن", "Rectus Abdominis", "Captain's Chair"],
+  ["Plank", "بلانك", "Transverse Abdominis", "Bodyweight"],
+  ["Side Plank", "بلانك جانبي", "Obliques", "Bodyweight"],
+  ["Ab Wheel Rollout", "رول أوت بالعجلة", "Rectus Abdominis", "Ab Wheel"],
+  ["Pallof Press", "بالوف برس", "Obliques", "Cable/Band"],
+  ["Russian Twist", "لف روسي", "Obliques", "Bodyweight/Plate"],
+  ["Bicycle Crunch", "كرنش الدراجة", "Rectus Abdominis", "Bodyweight"],
+  ["Mountain Climber", "متسلق الجبل", "Core", "Bodyweight"],
+  ["Bird Dog", "بيرد دوج", "Erector Spinae", "Bodyweight"],
+  ["Dead Bug", "ديد بج", "Transverse Abdominis", "Bodyweight"],
+  ["Treadmill Walking", "مشي على السير", "Cardiovascular System", "Treadmill"],
+  ["Treadmill Running", "جري على السير", "Cardiovascular System", "Treadmill"],
+  ["Stationary Bike", "دراجة ثابتة", "Cardiovascular System", "Exercise Bike"],
+  ["Elliptical Trainer", "جهاز إليبتيكال", "Cardiovascular System", "Elliptical"],
+  ["Rowing Machine", "جهاز التجديف", "Cardiovascular System", "Rowing Machine"],
+  ["Stair Climber", "جهاز صعود السلم", "Cardiovascular System", "Stair Climber"]
+];
+const MUSCLE_AR = {"Adductors": "المقربات", "Anterior Deltoid": "الكتف الأمامي", "Biceps Brachii": "البايسبس", "Brachialis": "العضلة العضدية", "Brachioradialis": "عضلة العضد الكعبرية", "Cardiovascular System": "الكارديو", "Core": "الكور", "Erector Spinae": "عضلات الظهر المستقيمة", "External Rotators": "عضلات الكتف الخارجية", "Gastrocnemius": "عضلة السمانة", "Gluteus Maximus": "الأرداف", "Gluteus Medius": "الأرداف الوسطى", "Gluteus Minimus": "الأرداف الصغرى", "Hamstrings": "الفخذ الخلفي", "Hip Adductors": "المقربات", "Lateral Deltoid": "الكتف الجانبي", "Latissimus Dorsi": "عرض الظهر", "Lower Pectoralis Major": "الصدر السفلي", "Middle Trapezius": "الترابيس الأوسط", "Multifidus": "عضلات الظهر العميقة", "Obliques": "عضلات البطن الجانبية", "Pectoralis Major": "الصدر", "Posterior Deltoid": "الكتف الخلفي", "Quadriceps": "الفخذ الأمامي", "Rectus Abdominis": "البطن", "Rhomboids": "المعينات", "Soleus": "عضلة السمانة السفلية", "Tibialis Anterior": "الساق الأمامية", "Transverse Abdominis": "البطن العميقة", "Triceps Brachii": "الترايسبس", "Triceps Long Head": "الترايسبس (Long Head)", "Upper Pectoralis Major": "الصدر العلوي", "Upper Trapezius": "الترابيس العلوي", "Wrist Extensors": "باسطات الرسغ", "Wrist Flexors": "قابضات الرسغ"};
+
+// ============ Exercise autocomplete ============
+const normQ = s => String(s).toLowerCase().replace(/[\u064B-\u0652]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, " ").trim();
+const LIB_ITEMS = EXERCISE_LIBRARY.map(([en, ar, mEn, eq]) => {
+  const muscle = { en: mEn, ar: MUSCLE_AR[mEn] || mEn };
+  return { en, ar, muscle, equipment: eq, hay: normQ([en, ar, mEn, muscle.ar, eq].join(" ")) };
+});
+// Dice similarity on letter pairs, used to suggest close names when nothing matches exactly.
+function nameSimilarity(a, b) {
+  if (a.length < 2 || b.length < 2) return 0;
+  const pairs = s => { const m = new Map(); for (let i = 0; i < s.length - 1; i++) { const g = s.slice(i, i + 2); m.set(g, (m.get(g) || 0) + 1); } return m; };
+  const A = pairs(a), B = pairs(b);
+  let common = 0;
+  for (const [g, c] of A) common += Math.min(c, B.get(g) || 0);
+  return (2 * common) / ((a.length - 1) + (b.length - 1));
+}
+// Matches any part of the name (Arabic or English) or the muscle. Returns { items, approx }.
+function searchLibrary(query) {
+  const q = normQ(query);
+  if (!q) return { items: [], approx: false };
+  const tokens = q.split(" ");
+  const exact = LIB_ITEMS.filter(it => tokens.every(t => it.hay.includes(t)))
+    .sort((x, y) => (normQ(y.en).startsWith(q) - normQ(x.en).startsWith(q)) || x.en.localeCompare(y.en));
+  if (exact.length) return { items: exact.slice(0, 8), approx: false };
+  const close = LIB_ITEMS
+    .map(it => ({ it, score: Math.max(nameSimilarity(q, normQ(it.en)), nameSimilarity(q, normQ(it.ar))) }))
+    .filter(x => x.score >= 0.35).sort((a, b) => b.score - a.score).slice(0, 5).map(x => x.it);
+  return { items: close, approx: close.length > 0 };
+}
+// Latest saved performance of an exercise, looked up by its standard English name.
+function lastPerfForName(en) {
+  const data = logAll(), snaps = get("wl-snap-v1", {});
+  for (const d of Object.keys(data).sort().reverse()) {
+    for (const dayId of Object.keys(data[d] || {})) {
+      const ex = (((snaps[d] || {})[dayId] || {}).exercises || []).find(x => enOf(x.name) === en);
+      if (!ex) continue;
+      const sets = Object.entries(data[d][dayId])
+        .filter(([k, e]) => keyEx(k) === ex.id && (e.reps !== "" || e.done))
+        .map(([k, e]) => ({ si: keySi(k), e })).sort((a, b) => a.si - b.si);
+      if (sets.length) return { date: d, sets, ex };
+    }
+  }
+  return null;
+}
+// Shows a suggestion list under an input. onPick receives the chosen library item.
+function attachExerciseAutocomplete(input, onPick) {
+  if (!input) return;
+  const holder = input.parentElement;
+  holder.style.position = "relative";
+  const old = holder.querySelector(".ac-list"); if (old) old.remove();
+  const list = document.createElement("div");
+  list.className = "ac-list";
+  list.style.cssText = "position:absolute;left:0;right:0;top:100%;z-index:50;background:var(--card);border:1px solid var(--border);border-radius:8px;max-height:320px;overflow:auto;display:none;box-shadow:0 8px 24px rgba(0,0,0,.35);";
+  holder.appendChild(list);
+  let items = [];
+  const render = () => {
+    const res = searchLibrary(input.value);
+    items = res.items;
+    if (!input.value.trim() || !items.length) { list.style.display = "none"; return; }
+    list.innerHTML = (res.approx ? `<div class="sub" style="padding:8px 12px;">${tr("ما لقيناش الاسم ده بالظبط، أقرب الأسماء:", "No exact match. Closest names:")}</div>` : "")
+      + items.map((it, i) => {
+        const perf = lastPerfForName(it.en);
+        const perfTxt = perf ? `<div class="sub">${tr("آخر أداء", "Last")}: ${perf.sets.map(s => fmtSet(perf.ex, s.e)).join(" | ")} (${perf.date})</div>` : "";
+        return `<div class="ac-item" data-i="${i}" style="padding:10px 12px;cursor:pointer;border-top:1px solid var(--border);">
+          <div style="font-weight:700;">${L({ en: it.en, ar: it.ar })}</div>
+          <div class="sub">${L(it.muscle)} · ${it.equipment}</div>${perfTxt}</div>`;
+      }).join("");
+    list.style.display = "block";
+  };
+  input.addEventListener("input", render);
+  input.addEventListener("focus", render);
+  input.addEventListener("blur", () => setTimeout(() => { list.style.display = "none"; }, 150));
+  list.addEventListener("pointerdown", e => {
+    const row = e.target.closest(".ac-item");
+    if (!row) return;
+    e.preventDefault();
+    onPick(items[+row.dataset.i]);
+    list.style.display = "none";
+  });
+}
+// Sets a field and fires change, so the editor's own save handler runs.
+function setAndSave(el, value) {
+  if (!el) return;
+  el.value = value;
+  el.dispatchEvent(new Event("change", { bubbles: true }));
+}
+// Add-exercise form inside a day.
+function attachAddFormAutocomplete() {
+  const nameEl = $("newName"), muscleEl = $("newMuscle");
+  if (!nameEl || !muscleEl) return;
+  muscleEl.addEventListener("input", () => { delete muscleEl.dataset.en; delete muscleEl.dataset.ar; });
+  attachExerciseAutocomplete(nameEl, it => {
+    nameEl.value = it.en;
+    $("newNameAr").value = it.ar;
+    muscleEl.value = L(it.muscle);
+    muscleEl.dataset.en = it.muscle.en;
+    muscleEl.dataset.ar = it.muscle.ar;
+  });
+}
+// Program editor: new-exercise rows and existing exercise rows.
+function attachEditorAutocomplete() {
+  document.querySelectorAll('[id^="nx-name-"]').forEach(nameEl => {
+    const day = nameEl.id.replace("nx-name-", "");
+    const muscleEl = $(`nx-muscle-${day}`);
+    if (!muscleEl) return;
+    muscleEl.addEventListener("input", () => { delete muscleEl.dataset.en; delete muscleEl.dataset.ar; });
+    attachExerciseAutocomplete(nameEl, it => {
+      nameEl.value = it.en;
+      $(`nx-nameAr-${day}`).value = it.ar;
+      muscleEl.value = L(it.muscle);
+      muscleEl.dataset.en = it.muscle.en;
+      muscleEl.dataset.ar = it.muscle.ar;
+    });
+  });
+  document.querySelectorAll('[data-ed="xname"]').forEach(nameEl => {
+    const row = nameEl.closest(".card") || document;
+    attachExerciseAutocomplete(nameEl, it => {
+      setAndSave(nameEl, it.en);
+      setAndSave(row.querySelector('[data-ed="xnamear"]'), it.ar);
+      setAndSave(row.querySelector('[data-ed="xmuscle"]'), it.muscle.en);
+      setAndSave(row.querySelector('[data-ed="xmusclear"]'), it.muscle.ar);
+    });
+  });
+}
+
 // ============ Settings: font size and theme ============
 const UI_KEY = "wl-ui-v1";
 const THEMES = {
@@ -1284,16 +1553,16 @@ function renderSettings() {
 }
 
 // ============ One-time "what's new" message ============
-const WHATS_NEW_VERSION = "v5";
+const WHATS_NEW_VERSION = "v6";
 function showWhatsNew() {
   if (get("wl-whatsnew-seen", "") === WHATS_NEW_VERSION) return;
   const box = document.createElement("div");
   box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:200;";
   box.innerHTML = `<div class="card" style="max-width:420px;width:100%;margin:0;">
-    <h2>${tr("GEDO FIT لسه مجاني 💪", "GEDO FIT is still free 💪")}</h2>
-    <p>${tr("استخدام التطبيق بكل مزاياه مجاني، ومش هيتغير ده.", "Using the app with all its features is free, and that will not change.")}</p>
-    <p>${tr("لو حابب تتابع مع الكابتن جدو بشكل شخصي، بنظام غذائي مخصص وجدول تمارين يناسبك، تقدر تشوف التفاصيل من القائمة ☰.", "If you want personal coaching with Coach Gedo, with a custom diet and training plan, see the menu ☰.")}</p>
-    <p>${tr("ولو مش محتاج ده دلوقتي، كمّل عادي من التطبيق، ومفيش أي التزام.", "If you don't need it now, just keep going. No commitment.")}</p>
+    <h2>${tr("جديد في GEDO FIT 🎉", "What's new in GEDO FIT 🎉")}</h2>
+    <p>${tr("بحث ذكي عن التمارين: اكتب جزء من الاسم بالعربي أو الإنجليزي، أو اسم العضلة، واختار من القائمة. العضلة بتتكتب لوحدها، والاسم بيتسجل موحد.", "Smart exercise search: type part of the name in Arabic or English, or a muscle name, and pick from the list. The muscle fills in automatically and the name is saved in one standard form.")}</p>
+    <p>${tr("كل تمرين في القائمة بيوضح آخر أداء سجلته فيه.", "Each exercise in the list shows your last recorded performance.")}</p>
+    <p>${tr("تقدر تصغّر الخط لحد 40% من الإعدادات.", "You can now reduce the font size down to 40% in Settings.")}</p>
     <div class="actions"><button class="btn primary" id="whatsNewOk">${tr("تمام", "Got it")}</button></div>
   </div>`;
   document.body.appendChild(box);
@@ -1658,7 +1927,8 @@ document.addEventListener("click", e => {
     const prog = lib.programs.find(p => p.id === lib.activeId);
     const day = prog.days.find(d => d.id === curDay);
     const name = $("newName").value.trim();
-    const muscle = $("newMuscle").value.trim();
+    const mEl = $("newMuscle");
+    const muscle = mEl.dataset.en ? { en: mEl.dataset.en, ar: mEl.dataset.ar } : mEl.value.trim();
     const sets = parseInt($("newSets").value, 10), wt = parseFloat($("newWeight").value) || 0;
     const w = Number.isInteger(sets) && sets >= 1 && sets <= 10 && wt >= 0 && wt <= 500 ? Array(sets).fill(wt) : null;
     if (!name) { $("addMsg").textContent = tr("اكتب اسم التمرين", "Write the exercise name"); return; }
@@ -1794,7 +2064,8 @@ document.addEventListener("click", e => {
     const day = b.dataset.xadd;
     const name = $(`nx-name-${day}`).value.trim();
     const nameAr = $(`nx-nameAr-${day}`).value.trim() || name;
-    const muscle = $(`nx-muscle-${day}`).value.trim();
+    const mEl = $(`nx-muscle-${day}`);
+    const muscle = mEl.dataset.en ? { en: mEl.dataset.en, ar: mEl.dataset.ar } : mEl.value.trim();
     const w = parseWeights($(`nx-w-${day}`).value);
     const msg = m => { const x = $("editMsg"); if (x) x.textContent = m; };
     if (!name) { msg(tr("اكتب اسم التمرين", "Write the exercise name")); return; }
