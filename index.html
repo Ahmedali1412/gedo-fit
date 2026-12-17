@@ -986,7 +986,10 @@ function renderHistory() {
         return (ia < 0 ? 1e6 : ia) - (ib < 0 ? 1e6 : ib);
       }).forEach(([exId, sets], idx) => {
         const ex = exMap[exId];
-        html += `<div class="h-line"><span class="ex-name">${idx + 1}. ${ex ? L(ex.name) : tr("تمرين محذوف", "Deleted exercise")}</span>
+        // Show the name the exercise had when the workout was saved; renames apply from then on.
+        const snapEx = (((get("wl-snap-v1", {})[date] || {})[dayId] || {}).exercises || []).find(x => x.id === exId);
+        const shown = snapEx || ex;
+        html += `<div class="h-line"><span class="ex-name">${idx + 1}. ${shown ? L(shown.name) : tr("تمرين محذوف", "Deleted exercise")}</span>
           <div class="h-detail">${sets.sort((a, b) => a.si - b.si).map(s => `${s.si + 1}: ${fmtSet(ex, s.e)}`).join(" | ")}</div>${exNotesAll()[date] && exNotesAll()[date][dayId] && exNotesAll()[date][dayId][exId] ? `<div class="sub">📝 ${String(exNotesAll()[date][dayId][exId]).replace(/</g, "&lt;")}</div>` : ""}</div>`;
       });
       html += `</div>`;
