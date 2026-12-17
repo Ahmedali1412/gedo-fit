@@ -1456,7 +1456,7 @@ document.addEventListener("click", e => {
   if ((b = q("[data-go]"))) { go(b.dataset.go); return; }
   if ((b = q("[data-fs-step]"))) {
     const ui = getUI(), d = Number(b.dataset.fsStep);
-    ui.scale = d === 0 ? 1 : Math.min(2, Math.max(0.6, +(ui.scale + d * 0.1).toFixed(2)));
+    ui.scale = d === 0 ? 1 : Math.min(2, Math.max(0.4, +(ui.scale + d * 0.1).toFixed(2)));
     put(UI_KEY, ui); applyUI(); renderSettings(); return;
   }
   if ((b = q("[data-rest-mode]"))) {
