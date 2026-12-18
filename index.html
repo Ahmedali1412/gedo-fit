@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#1e3a8a">
 <meta name="description" content="سجل تمارينك وتابع تقدمك">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192-v2.png">
+<link rel="apple-touch-icon" href="icons/icon-192-v2.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="GEDO FIT">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -545,7 +545,7 @@ function saveTimerState() {
 function notifyTimerDone() {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
   const title = tr("انتهت فترة الراحة ⏱", "Rest time is over ⏱");
-  const opts = { body: tr("يلا نكمل التمرين 💪", "Time for the next set 💪"), icon: "icons/icon-192.png", tag: "gedo-timer" };
+  const opts = { body: tr("يلا نكمل التمرين 💪", "Time for the next set 💪"), icon: "icons/icon-192-v2.png", tag: "gedo-timer" };
   if (navigator.serviceWorker) {
     navigator.serviceWorker.ready
       .then((reg) => reg.showNotification(title, opts))
@@ -1652,17 +1652,14 @@ function renderSettings() {
 }
 
 // ============ One-time "what's new" message ============
-const WHATS_NEW_VERSION = "v7";
+const WHATS_NEW_VERSION = "v8";
 function showWhatsNew() {
   if (get("wl-whatsnew-seen", "") === WHATS_NEW_VERSION) return;
   const box = document.createElement("div");
   box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:200;";
   box.innerHTML = `<div class="card" style="max-width:420px;width:100%;margin:0;">
-    <h2>${tr("جديد في GEDO FIT 🎉", "What's new in GEDO FIT 🎉")}</h2>
-    <p>${tr("تخطي مجموعة: اضغط على رقم المجموعة لو مش هتعملها، والحفظ مش هيطلب منك تكمّلها.", "Skip a set: tap the set number if you won't do it, and saving won't require it.")}</p>
-    <p>${tr("الحذف في السجل بيمسح اليوم الواحد بس، مش كامل التاريخ.", "Deleting in History now removes only that one day, not the whole date.")}</p>
-    <p>${tr("لو فتحت جلسة قديمة من برنامج تاني، التطبيق بيسألك قبل ما يبدّل ليه.", "Opening an old session from another program now asks before switching to it.")}</p>
-    <p>${tr("إصلاح: اختيار تمرين من الاقتراحات في التحرير كان بيضيّع الاسم العربي والعضلة.", "Fixed: picking an exercise from suggestions in the editor lost the Arabic name and muscle.")}</p>
+    <h2>${tr("أيقونة جديدة لـ GEDO FIT 🎉", "New GEDO FIT icon 🎉")}</h2>
+    <p>${tr("اتغيرت أيقونة التطبيق. عشان تظهر على شاشتك، امسح التطبيق من الشاشة الرئيسية، وافتح الرابط تاني واضغط \"إضافة للشاشة الرئيسية\" أو \"تثبيت التطبيق\".", "The app icon has changed. To see it on your home screen, remove the app from the home screen, open the link again, and tap \"Add to Home Screen\" or \"Install app\".")}</p>
     <div class="actions"><button class="btn primary" id="whatsNewOk">${tr("تمام", "Got it")}</button></div>
   </div>`;
   document.body.appendChild(box);

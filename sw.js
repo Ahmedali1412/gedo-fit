@@ -1,12 +1,12 @@
 // Service worker for GEDO FIT: makes the app work offline.
 // Bump CACHE_VERSION whenever you change index.html so users get the update.
-const CACHE_VERSION = "gedo-fit-v4";
+const CACHE_VERSION = "gedo-fit-v5";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png"
+  "./icons/icon-192-v2.png",
+  "./icons/icon-512-v2.png"
 ];
 
 self.addEventListener("install", (event) => {
