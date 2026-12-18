@@ -52,6 +52,9 @@
   .desc div { color: var(--muted); font-size: 0.9rem; margin-top: 6px; line-height: 1.5; }
   .set-row { display: grid; grid-template-columns: 62px 1fr 1fr 54px; gap: 6px; align-items: center; margin-top: 8px; }
   .set-label { color: var(--muted); font-size: 0.85rem; }
+  button.set-label { width: 100%; background: none; border: 1px dashed var(--border); border-radius: 8px; font-family: inherit; cursor: pointer; padding: 8px 2px; }
+  button.set-label.skip-on { color: var(--danger); border-color: var(--danger); text-decoration: line-through; }
+  .set-row.skipped input, .set-row.skipped .check { opacity: .4; }
   .set-row label, .form label { font-size: 0.78rem; color: var(--muted); display: grid; gap: 4px; }
   input[type=number], input[type=text] { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--input); color: var(--text); font-size: 1.1rem; text-align: center; font-family: inherit; }
   input[type=text] { text-align: start; }
@@ -165,6 +168,7 @@
     --input: #0a1128; --accent: #3b82f6;
   }
 </style>
+<base target="_blank">
 </head>
 <body>
 
@@ -221,7 +225,19 @@ const tr = (ar, en) => (lang === "ar" ? ar : en);
 const L = v => (typeof v === "string" ? v : (v && (v[lang] || v.en)) || "");
 const $ = id => document.getElementById(id);
 const get = (k, f) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? f; } catch (e) { return f; } };
-const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+let storageWarned = false;
+const put = (k, v) => {
+  try { localStorage.setItem(k, JSON.stringify(v)); return true; }
+  catch (e) {
+    // Quota full: warn loudly, silently losing data is the worst outcome here.
+    if (!storageWarned) {
+      storageWarned = true;
+      const b = $("banner");
+      if (b) b.innerHTML += `<div class="banner" style="border-color:var(--danger);color:var(--danger)">${tr("⚠️ مساحة التخزين ممتلئة! اعمل نسخة احتياطية من السجل وامسح سجلات قديمة، وإلا البيانات مش هتتحفظ.", "⚠️ Storage is full! Take a backup from History and delete old logs, or your data will not be saved.")}</div>`;
+    }
+    return false;
+  }
+};
 const pad = n => String(n).padStart(2, "0");
 const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const rid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -229,6 +245,7 @@ const enOf = n => (typeof n === "string" ? n : n.en);
 const keyEx = k => k.slice(0, k.lastIndexOf("-"));
 const keySi = k => +k.slice(k.lastIndexOf("-") + 1);
 const dayDiff = (a, b) => Math.round((Date.parse(b + "T00:00:00") - Date.parse(a + "T00:00:00")) / 86400000);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pend = { k: null };
 // First tap arms the action, second tap confirms it.
 function confirmTap(key) { if (pend.k !== key) { pend.k = key; return false; } pend.k = null; return true; }
@@ -396,7 +413,7 @@ function lastSession(dayId, exId, before) {
     const entries = data[d]?.[dayId];
     if (!entries) continue;
     const sets = Object.entries(entries)
-      .filter(([k, e]) => keyEx(k) === exId && (e.reps !== "" || e.done))
+      .filter(([k, e]) => keyEx(k) === exId && !e.skip && (e.reps !== "" || e.done))
       .map(([k, e]) => ({ si: keySi(k), e }))
       .sort((a, b) => a.si - b.si);
     if (sets.length) return { date: d, sets };
@@ -415,13 +432,6 @@ function getEntry(data, date, dayId, day, exId, si) {
   }
   return dd[key];
 }
-function weekStart() {
-  const s = get("workout-week-start", null);
-  if (s) return s;
-  const d = new Date();
-  d.setDate(d.getDate() - ((d.getDay() - 4 + 7) % 7));
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
 // Where the current cycle of a program starts: the latest saved first day of that program,
 // or the date chosen with "Start a new cycle" if that is newer.
 function cycleStart(prog) {
@@ -434,28 +444,6 @@ function cycleStart(prog) {
   const manual = prog.manualStart || null;
   if (latest && manual) return latest > manual ? latest : manual;
   return latest || manual || todayKey();
-}
-function weekStats(prog) {
-  const data = logAll(), ws = cycleStart(prog), today = todayKey();
-  const perDay = {}, perMuscle = {};
-  let total = 0;
-  Object.entries(data).forEach(([date, dm]) => {
-    if (date < ws || date > today) return;
-    prog.days.forEach(day => {
-      const entries = dm[day.id];
-      if (!entries) return;
-      const exMap = Object.fromEntries(day.exercises.map(e => [e.id, e]));
-      Object.entries(entries).forEach(([k, e]) => {
-        if (!e.done) return;
-        const ex = exMap[keyEx(k)];
-        perDay[day.id] = (perDay[day.id] || 0) + 1;
-        const m = ex ? (L(ex.muscle) || "—") : "—";
-        perMuscle[m] = (perMuscle[m] || 0) + 1;
-        total++;
-      });
-    });
-  });
-  return { perDay, perMuscle, total };
 }
 
 // ============ Guide texts (Coach Gedo exercises) ============
@@ -538,7 +526,6 @@ function setTimerDefault(sec) {
 }
 function updateTimerUI() {
   syncTimerLeft();
-  saveTimerState();
   $("tDisplay").value = fmt(timer.left);
   if ($("tShowTime")) $("tShowTime").textContent = fmt(timer.left);
   $("tDisplay").classList.toggle("zero", timer.left === 0);
@@ -581,8 +568,11 @@ function finishTimer(withSound) {
   saveTimerState();
   updateTimerUI();
 }
+let timerSaveTick = 0;
 function tickTimer() {
   syncTimerLeft();
+  // Persist state every 5s instead of every tick (localStorage writes are synchronous).
+  if (++timerSaveTick >= 5) { timerSaveTick = 0; saveTimerState(); }
   if (timer.left === 0) finishTimer(true);
   else updateTimerUI();
 }
@@ -686,6 +676,7 @@ grip.addEventListener("pointerup", () => {
   dragOffset = null;
   put("workout-timer-pos", timerScreenPos());
 });
+grip.addEventListener("pointercancel", () => { dragOffset = null; });
 window.addEventListener("resize", () => { const p = timerScreenPos(); placeTimer(p.x, p.y); });
 
 // ============ Timer zoom (user-controlled size) ============
@@ -803,12 +794,12 @@ function renderDay() {
   }
   const other = prog.days.find(d => d.id !== curDay && isSaved(date, d.id));
   if (other) {
-    c.innerHTML = card(L(other.name), tr(`التاريخ ${date} فيه تمرين متسجل خلاص. كل تاريخ ليه تمرين واحد بس.`, `${date} already has a saved workout. Each date holds one workout.`),
+    c.innerHTML = card(esc(L(other.name)), tr(`التاريخ ${date} فيه تمرين متسجل خلاص. كل تاريخ ليه تمرين واحد بس.`, `${date} already has a saved workout. Each date holds one workout.`),
       [goBtn(tr("روح للسجل", "Go to History"), 'data-go="history"')]);
     return;
   }
   if (isSaved(date, curDay)) {
-    c.innerHTML = card(`🔒 ${L(day.name)}`,
+    c.innerHTML = card(`🔒 ${esc(L(day.name))}`,
       tr(`اليوم ده (${date}) اتسجل وتم حفظه في السجل.`, `This day (${date}) was saved to history.`) + "<br>" +
       tr("لو عايز تسجله من تاني، امسحه من السجل الأول، أو اسمح بالتعديل.", "To record it again, delete it from History first, or allow editing."),
       [goBtn(tr("روح للسجل", "Go to History"), 'data-go="history"'),
@@ -817,23 +808,23 @@ function renderDay() {
   }
 
   const data = logAll();
-  let totalSets = 0, doneSets = 0, html = `<div class="section-title">${L(day.name)} · ${L(prog.name)}</div>`;
+  let totalSets = 0, doneSets = 0, skippedSets = 0, html = `<div class="section-title">${esc(L(day.name))} · ${esc(L(prog.name))}</div>`;
   day.exercises.forEach((ex, idx) => {
     const prev = lastSession(curDay, ex.id, date);
     const info = ex.desc || DESC[enOf(ex.name)];
-    html += `<div class="exercise"><div class="ex-head"><span class="ex-name">${idx + 1}. ${L(ex.name)}</span><span class="muscle">${L(ex.muscle)}</span></div>`;
-    if (info) html += `<details class="desc"><summary>ℹ ${tr("شرح التمرين", "Exercise guide")}</summary><div>${L(info)}</div></details>`;
+    html += `<div class="exercise"><div class="ex-head"><span class="ex-name">${idx + 1}. ${esc(L(ex.name))}</span><span class="muscle">${esc(L(ex.muscle))}</span></div>`;
+    if (info) html += `<details class="desc"><summary>ℹ ${tr("شرح التمرين", "Exercise guide")}</summary><div>${esc(L(info))}</div></details>`;
     if (prev) html += `<div class="last">${tr("آخر مرة", "Last")} (${prev.date}): ${prev.sets.map(s => fmtSet(ex, s.e)).join(" | ")}</div>`;
     const prevNote = lastExNote(curDay, ex.id, date);
-    if (prevNote) html += `<div class="last">📝 ${tr("ملاحظة من", "Note from")} ${prevNote.date}: ${String(prevNote.text).replace(/</g, "&lt;")}</div>`;
-    const todayNote = String((((exNotesAll()[date] || {})[curDay]) || {})[ex.id] || "").replace(/"/g, "&quot;");
+    if (prevNote) html += `<div class="last">📝 ${tr("ملاحظة من", "Note from")} ${prevNote.date}: ${esc(prevNote.text)}</div>`;
+    const todayNote = esc((((exNotesAll()[date] || {})[curDay]) || {})[ex.id] || "");
     html += `<input type="text" class="ex-note" data-exnote="${ex.id}" value="${todayNote}" placeholder="${tr("ملاحظة على التمرين ده", "Note for this exercise")}" style="margin-top:8px;font-size:1rem;font-weight:400">`;
     ex.weights.forEach((w, si) => {
       const e = getEntry(data, date, curDay, day, ex.id, si);
-      totalSets++;
+      if (e.skip) skippedSets++; else totalSets++;
       if (e.done) doneSets++;
-      html += `<div class="set-row">
-        <span class="set-label">${tr("مجموعة", "Set")} ${si + 1}</span>
+      html += `<div class="set-row ${e.skip ? "skipped" : ""}">
+        <button type="button" class="set-label ${e.skip ? "skip-on" : ""}" data-skip="${ex.id}" data-si="${si}" title="${tr("اضغط للتخطي لو مش هتعمل المجموعة دي", "Tap to skip if you won't do this set")}">${tr("مجموعة", "Set")} ${si + 1}</button>
         <label>${tr("الوزن (كجم)", "Weight (kg)")}<input type="number" step="0.5" inputmode="decimal" value="${e.weight}" data-field="weight" data-ex="${ex.id}" data-si="${si}"></label>
         <label>${ex.unit === "sec" ? tr("الثواني", "Seconds") : tr("التكرار", "Reps")}${ex.unit === "sec"
             ? `<input type="text" inputmode="numeric" value="${e.reps ? fmtMMSS(e.reps) : ""}" list="durList" placeholder="0:30" data-field="reps" data-time="1" data-ex="${ex.id}" data-si="${si}">`
@@ -844,7 +835,7 @@ function renderDay() {
     html += `<div class="actions"><button class="btn small" data-move="${ex.id}" data-dir="-1">▲ ${tr("أعلى", "up")}</button><button class="btn small" data-move="${ex.id}" data-dir="1">▼ ${tr("أسفل", "down")}</button>${ex.weights.length < 10 ? `<button class="btn small" data-addset="${ex.id}">+ ${tr("مجموعة", "set")}</button>` : ""}${ex.weights.length > 1 ? `<button class="btn small danger" data-remset="${ex.id}">− ${tr("آخر مجموعة", "last set")}</button>` : ""}</div>`;
     html += `</div>`;
   });
-  html += `<div class="summary">${tr(`تم ${doneSets} من ${totalSets} مجموعة`, `${doneSets} of ${totalSets} sets done`)}</div>`;
+  html += `<div class="summary">${tr(`تم ${doneSets} من ${totalSets} مجموعة`, `${doneSets} of ${totalSets} sets done`)}${skippedSets ? ` · ${tr(`متخطاة ${skippedSets}`, `${skippedSets} skipped`)}` : ""}</div>`;
   html += `<div class="card"><h2>${tr("ملاحظات الجلسة", "Session notes")}</h2><textarea id="sessNote" style="min-height:90px" placeholder="${tr("نوم، إحساس، وجع...", "sleep, how you felt, pain...")}">${String(((get("wl-notes-v1", {})[date] || {})[curDay]) || "").replace(/</g, "&lt;")}</textarea></div>`;
   html += `<button class="btn primary" data-save>${tr("💾 احفظ التمرين في السجل", "💾 Save workout to history")}</button><div class="msg" id="saveMsg"></div>`;
   html += `<details class="add"><summary>${tr("+ إضافة تمرين لهذا اليوم", "+ Add exercise to this day")}</summary>
@@ -916,7 +907,8 @@ function cycleCard(prog) {
 // Every key the app stores. A backup is exactly these keys, copied as they are.
 const BACKUP_KEYS = [
   "wl-library-v1", "workout-log-v1", "workout-saved-v1", "wl-order-v1", "wl-measures-v1",
-  "wl-ui-v1", "workout-timer-default", "workout-timer-hidden", "workout-timer-pos", "workout-timer-zoom", "workout-cardio", "workout-lang"
+  "wl-ui-v1", "wl-snap-v1", "wl-exnotes-v1", "wl-notes-v1", "wl-custom-exercises-v1",
+  "workout-timer-default", "workout-timer-hidden", "workout-timer-pos", "workout-timer-zoom", "workout-cardio", "workout-lang"
 ];
 function buildBackup() {
   const data = {};
@@ -968,7 +960,7 @@ function renderHistory() {
   const dates = Object.keys(saved).filter(d => Object.values(saved[d] || {}).some(Boolean)).sort().reverse();
   if (!dates.length) html += `<div class="sub">${tr("مفيش تسجيلات محفوظة لسه.", "No logs saved yet.")}</div>`;
   dates.forEach(date => {
-    html += `<div class="card"><div class="prog-row"><button class="h-date" data-open="${date}">${date}</button><button class="btn small danger" data-del-date="${date}">${armed(`deldate|${date}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("🗑️ حذف اليوم ده", "🗑️ Delete this day")}</button></div>`;
+    html += `<div class="card"><div class="prog-row"><button class="h-date" data-open="${date}">${date}</button></div>`;
     Object.keys(saved[date]).filter(id => saved[date][id]).forEach(dayId => {
       const found = findDay(dayId);
       const snap = get("wl-snap-v1", {})[date]?.[dayId];
@@ -977,10 +969,12 @@ function renderHistory() {
       const exMap = snap ? Object.fromEntries(snap.exercises.map(e => [e.id, e])) : found ? Object.fromEntries(found.day.exercises.map(e => [e.id, e])) : {};
       const groups = {};
       Object.entries(entries).forEach(([k, e]) => {
+        if (e.skip) return;
         if (!e.done && e.reps === "") return;
         (groups[keyEx(k)] ||= []).push({ si: keySi(k), e });
       });
-      html += `<div class="h-day"><strong>${snap ? `${L(snap.progName)} · ${L(snap.dayName)}` : found ? `${L(found.prog.name)} · ${L(found.day.name)}` : tr("يوم محذوف", "Deleted day")}</strong>${notesAll[date] && notesAll[date][dayId] ? `<div class="sub">📝 ${String(notesAll[date][dayId]).replace(/</g, "&lt;")}</div>` : ""}`;
+      const dayTitle = snap ? `${esc(L(snap.progName))} · ${esc(L(snap.dayName))}` : found ? `${esc(L(found.prog.name))} · ${esc(L(found.day.name))}` : tr("يوم محذوف", "Deleted day");
+      html += `<div class="h-day"><div class="prog-row"><strong>${dayTitle}</strong><button class="btn small danger" data-del-date="${date}" data-del-day="${dayId}">${armed(`deldate|${date}|${dayId}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("🗑️ حذف", "🗑️ Delete")}</button></div>${notesAll[date] && notesAll[date][dayId] ? `<div class="sub">📝 ${esc(String(notesAll[date][dayId]))}</div>` : ""}`;
       const savedOrder = get("wl-order-v1", {})[date]?.[dayId] || [];
       Object.entries(groups).sort((a, b) => {
         const ia = savedOrder.indexOf(a[0]), ib = savedOrder.indexOf(b[0]);
@@ -990,8 +984,8 @@ function renderHistory() {
         // Show the name the exercise had when the workout was saved; renames apply from then on.
         const snapEx = (((get("wl-snap-v1", {})[date] || {})[dayId] || {}).exercises || []).find(x => x.id === exId);
         const shown = snapEx || ex;
-        html += `<div class="h-line"><span class="ex-name">${idx + 1}. ${shown ? L(shown.name) : tr("تمرين محذوف", "Deleted exercise")}</span>
-          <div class="h-detail">${sets.sort((a, b) => a.si - b.si).map(s => `${s.si + 1}: ${fmtSet(ex, s.e)}`).join(" | ")}</div>${exNotesAll()[date] && exNotesAll()[date][dayId] && exNotesAll()[date][dayId][exId] ? `<div class="sub">📝 ${String(exNotesAll()[date][dayId][exId]).replace(/</g, "&lt;")}</div>` : ""}</div>`;
+        html += `<div class="h-line"><span class="ex-name">${idx + 1}. ${shown ? esc(L(shown.name)) : tr("تمرين محذوف", "Deleted exercise")}</span>
+          <div class="h-detail">${sets.sort((a, b) => a.si - b.si).map(s => `${s.si + 1}: ${fmtSet(ex, s.e)}`).join(" | ")}</div>${exNotesAll()[date] && exNotesAll()[date][dayId] && exNotesAll()[date][dayId][exId] ? `<div class="sub">📝 ${esc(String(exNotesAll()[date][dayId][exId]))}</div>` : ""}</div>`;
       });
       html += `</div>`;
     });
@@ -1009,7 +1003,7 @@ function renderGuide() {
     html += `<h2 style="margin-top:18px">${L(d.name)}</h2>`;
     d.exercises.forEach(ex => {
       const info = ex.desc || DESC[enOf(ex.name)];
-      html += `<div class="exercise"><div class="ex-name">${L(ex.name)}</div><div class="muscle">${L(ex.muscle)}</div>${info ? `<p class="sub" style="line-height:1.6">${L(info)}</p>` : ""}</div>`;
+      html += `<div class="exercise"><div class="ex-name">${esc(L(ex.name))}</div><div class="muscle">${esc(L(ex.muscle))}</div>${info ? `<p class="sub" style="line-height:1.6">${esc(L(info))}</p>` : ""}</div>`;
     });
   });
   $("content").innerHTML = html;
@@ -1023,7 +1017,7 @@ function renderPrograms() {
   if (!lib.programs.length) html += `<div class="sub">${tr("مفيش برامج لسه.", "No programs yet.")}</div>`;
   lib.programs.forEach(p => {
     const active = p.id === lib.activeId;
-    html += `<div class="card"><div class="prog-row"><strong>${L(p.name)}</strong>${active ? `<span class="badge">✅ ${tr("نشط", "Active")}</span>` : ""}</div>
+    html += `<div class="card"><div class="prog-row"><strong>${esc(L(p.name))}</strong>${active ? `<span class="badge">✅ ${tr("نشط", "Active")}</span>` : ""}</div>
       <div class="sub">${p.days.length} ${tr("أيام", "days")} · ${targetOf(p)} ${tr("مجموعة", "sets")}</div>
       <div class="actions">
         ${active ? "" : `<button class="btn small primary" data-activate="${p.id}">${tr("تفعيل", "Activate")}</button>`}
@@ -1049,18 +1043,18 @@ function renderEditor() {
     <div class="section-title">${tr("تعديل البرنامج", "Edit program")}</div>
     <div class="sub">${tr("أي تعديل بيتحفظ فوراً. التسجيلات القديمة مش هتتأثر.", "Changes save instantly. Past sessions are not affected.")}</div>
     <div class="msg" id="editMsg"></div>
-    <div class="card form"><label>${tr("اسم البرنامج", "Program name")}<input type="text" value="${L(prog.name)}" data-ed="pname"></label>
-      <label>${tr("أول يوم في الدورة", "First day of the cycle")}<select data-ed="startday" style="padding:12px;border-radius:8px;background:var(--input);color:var(--text);border:1px solid var(--border);font-size:1.1rem">${prog.days.map(d => `<option value="${d.id}" ${d.id === prog.startDayId ? "selected" : ""}>${L(d.name)}</option>`).join("")}</select></label></div>`;
+    <div class="card form"><label>${tr("اسم البرنامج", "Program name")}<input type="text" value="${esc(L(prog.name))}" data-ed="pname"></label>
+      <label>${tr("أول يوم في الدورة", "First day of the cycle")}<select data-ed="startday" style="padding:12px;border-radius:8px;background:var(--input);color:var(--text);border:1px solid var(--border);font-size:1.1rem">${prog.days.map(d => `<option value="${d.id}" ${d.id === prog.startDayId ? "selected" : ""}>${esc(L(d.name))}</option>`).join("")}</select></label></div>`;
   prog.days.forEach(d => {
-    html += `<div class="card"><div class="prog-row"><input type="text" value="${L(d.name)}" data-ed="dname" data-day="${d.id}" style="flex:1"><button class="btn small" data-dmove="${d.id}" data-dir="-1">▲</button><button class="btn small" data-dmove="${d.id}" data-dir="1">▼</button><button class="btn small danger" data-delday="${d.id}">${armed(`delday|${d.id}`) ? tr("اضغط تاني", "Tap again") : tr("حذف اليوم", "Delete day")}</button></div>`;
+    html += `<div class="card"><div class="prog-row"><input type="text" value="${esc(L(d.name))}" data-ed="dname" data-day="${d.id}" style="flex:1"><button class="btn small" data-dmove="${d.id}" data-dir="-1">▲</button><button class="btn small" data-dmove="${d.id}" data-dir="1">▼</button><button class="btn small danger" data-delday="${d.id}">${armed(`delday|${d.id}`) ? tr("اضغط تاني", "Tap again") : tr("حذف اليوم", "Delete day")}</button></div>`;
     d.exercises.forEach(ex => {
       html += `<div class="exercise form">
-        <label>${tr("اسم التمرين (إنجليزي)", "Exercise name (English)")}<input type="text" value="${enOf(ex.name)}" data-ed="xname" data-day="${d.id}" data-ex="${ex.id}"></label>
-        <label>${tr("اسم التمرين بالعربي", "Exercise name (Arabic)")}<input type="text" value="${typeof ex.name === "string" ? "" : (ex.name.ar || "")}" data-ed="xnamear" data-day="${d.id}" data-ex="${ex.id}"></label>
-        <label>${tr("العضلة (إنجليزي)", "Muscle (English)")}<input type="text" value="${enOf(ex.muscle || "")}" data-ed="xmuscle" data-day="${d.id}" data-ex="${ex.id}"></label>
-        <label>${tr("العضلة بالعربي", "Muscle (Arabic)")}<input type="text" value="${typeof ex.muscle === "string" ? "" : ((ex.muscle && ex.muscle.ar) || "")}" data-ed="xmusclear" data-day="${d.id}" data-ex="${ex.id}"></label>
-        <label>${tr("الوصف (إنجليزي)", "Description (English)")}<textarea style="min-height:80px" data-ed="xdescen" data-day="${d.id}" data-ex="${ex.id}">${(ex.desc && ex.desc.en) || ""}</textarea></label>
-        <label>${tr("الوصف بالعربي", "Description (Arabic)")}<textarea style="min-height:80px" data-ed="xdescar" data-day="${d.id}" data-ex="${ex.id}">${(ex.desc && ex.desc.ar) || ""}</textarea></label>
+        <label>${tr("اسم التمرين (إنجليزي)", "Exercise name (English)")}<input type="text" value="${esc(enOf(ex.name))}" data-ed="xname" data-day="${d.id}" data-ex="${ex.id}"></label>
+        <label>${tr("اسم التمرين بالعربي", "Exercise name (Arabic)")}<input type="text" value="${esc(typeof ex.name === "string" ? "" : (ex.name.ar || ""))}" data-ed="xnamear" data-day="${d.id}" data-ex="${ex.id}"></label>
+        <label>${tr("العضلة (إنجليزي)", "Muscle (English)")}<input type="text" value="${esc(enOf(ex.muscle || ""))}" data-ed="xmuscle" data-day="${d.id}" data-ex="${ex.id}"></label>
+        <label>${tr("العضلة بالعربي", "Muscle (Arabic)")}<input type="text" value="${esc(typeof ex.muscle === "string" ? "" : ((ex.muscle && ex.muscle.ar) || ""))}" data-ed="xmusclear" data-day="${d.id}" data-ex="${ex.id}"></label>
+        <label>${tr("الوصف (إنجليزي)", "Description (English)")}<textarea style="min-height:80px" data-ed="xdescen" data-day="${d.id}" data-ex="${ex.id}">${esc((ex.desc && ex.desc.en) || "")}</textarea></label>
+        <label>${tr("الوصف بالعربي", "Description (Arabic)")}<textarea style="min-height:80px" data-ed="xdescar" data-day="${d.id}" data-ex="${ex.id}">${esc((ex.desc && ex.desc.ar) || "")}</textarea></label>
         <label>${tr("الأوزان لكل مجموعة (كجم)", "Weights per set (kg)")}<input type="text" value="${ex.weights.join(", ")}" data-ed="xw" data-day="${d.id}" data-ex="${ex.id}"></label>
         <label>${tr("نوع التمرين", "Exercise type")}<select data-ed="xunit" data-day="${d.id}" data-ex="${ex.id}" style="padding:10px;border-radius:8px;background:var(--input);color:var(--text);border:1px solid var(--border)"><option value="reps" ${ex.unit === "sec" ? "" : "selected"}>${tr("تكرارات", "Reps")}</option><option value="sec" ${ex.unit === "sec" ? "selected" : ""}>${tr("وقت (ثواني)", "Time (seconds)")}</option></select></label>
         <label>${tr("وقت الراحة بعد كل مجموعة (ثواني)", "Rest after each set (seconds)")}<input type="number" min="0" max="600" value="${ex.rest || ""}" placeholder="240" data-ed="xrest" data-day="${d.id}" data-ex="${ex.id}"></label>
@@ -1076,7 +1070,9 @@ function renderEditor() {
       </div></div>`;
   });
   html += `<button class="btn primary" data-addday="${prog.id}">+ ${tr("يوم جديد", "New day")}</button>`;
+  const keepScroll = window.scrollY;
   $("content").innerHTML = html;
+  window.scrollTo(0, keepScroll);
   attachEditorAutocomplete();
 }
 
@@ -1091,7 +1087,6 @@ function renderDrawerStats() {
   box.innerHTML = `<div class="drawer-stats"><div style="font-weight:800">${tr("الدورة", "Cycle")}: ${done} / ${prog.days.length} ${tr("أيام", "days")}</div><div class="sub">${state}</div></div>`;
 }
 
-// ============ Main render ============
 // ============ Body measurements ============
 const bmiOf = (w, h) => Math.round((w / ((h / 100) ** 2)) * 10) / 10;
 function bmiCat(b) {
@@ -1168,7 +1163,6 @@ function renderMeasures() {
   $("content").innerHTML = html;
   updateBmi();
 }
-// Reminder every two weeks.
 // Reminder to take a backup, once a week, when there is data to lose.
 function renderBackupReminder() {
   if (!Object.keys(savedAll()).length) return;
@@ -1176,6 +1170,7 @@ function renderBackupReminder() {
   const gap = last ? dayDiff(last.slice(0, 10), todayKey()) : 999;
   if (gap >= 7) $("banner").innerHTML += `<div class="banner">${tr("ما خدتش نسخة احتياطية من أكتر من أسبوع. خدها من السجل.", "No backup for over a week. Take one from History.")}</div>`;
 }
+// Reminder every two weeks.
 function renderMeasureReminder() {
   const list = loadMeasures();
   if (!list.length) return;
@@ -1248,6 +1243,7 @@ function renderTabsAndDrawer() {
 }
 function go(v) { view = v; refreshAll(); }
 
+// Exercise library: [English name, Arabic name, primary muscle, equipment]
 // Exercise library: [English name, Arabic name, primary muscle, equipment]
 const EXERCISE_LIBRARY = [
   ["Barbell Bench Press", "ضغط صدر بالبار", "Pectoralis Major", "Barbell"],
@@ -1562,10 +1558,17 @@ function attachEditorAutocomplete() {
     const mArEl = row.querySelector('[data-ed="xmusclear"]');
     attachExerciseAutocomplete(nameEl, {
       onPick: it => {
-        setAndSave(nameEl, it.en);
-        setAndSave(arEl, it.ar);
-        setAndSave(mEl, it.muscle.en);
-        setAndSave(mArEl, it.muscle.ar);
+        // Save the object directly: dispatching change events re-renders the editor
+        // and the later fields would be written to detached DOM nodes (lost).
+        const lib = loadLib();
+        const p = lib.programs.find(x => x.id === editId);
+        const d = p && p.days.find(x => x.id === nameEl.dataset.day);
+        const ex = d && d.exercises.find(x => x.id === nameEl.dataset.ex);
+        if (!ex) return;
+        ex.name = { en: it.en, ar: it.ar };
+        ex.muscle = { en: it.muscle.en, ar: it.muscle.ar };
+        saveLib(lib);
+        renderEditor();
       },
       onCustom: typed => {
         const m = mEl && mEl.value.trim() ? { en: mEl.value.trim(), ar: (mArEl && mArEl.value.trim()) || mEl.value.trim() } : null;
@@ -1598,7 +1601,7 @@ function applyUI() {
 // True when every set of every exercise in this day is ticked (no rest needed after the last set).
 function isDayFullyDone(data, date, dayId, day) {
   return day.exercises.every(ex =>
-    ex.weights.every((w, si) => getEntry(data, date, dayId, day, ex.id, si).done));
+    ex.weights.every((w, si) => { const s = getEntry(data, date, dayId, day, ex.id, si); return s.done || s.skip; }));
 }
 
 function renderSettings() {
@@ -1624,16 +1627,17 @@ function renderSettings() {
 }
 
 // ============ One-time "what's new" message ============
-const WHATS_NEW_VERSION = "v6";
+const WHATS_NEW_VERSION = "v7";
 function showWhatsNew() {
   if (get("wl-whatsnew-seen", "") === WHATS_NEW_VERSION) return;
   const box = document.createElement("div");
   box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:200;";
   box.innerHTML = `<div class="card" style="max-width:420px;width:100%;margin:0;">
     <h2>${tr("جديد في GEDO FIT 🎉", "What's new in GEDO FIT 🎉")}</h2>
-    <p>${tr("بحث ذكي عن التمارين: اكتب جزء من الاسم بالعربي أو الإنجليزي، أو اسم العضلة، واختار من القائمة. العضلة بتتكتب لوحدها، والاسم بيتسجل موحد.", "Smart exercise search: type part of the name in Arabic or English, or a muscle name, and pick from the list. The muscle fills in automatically and the name is saved in one standard form.")}</p>
-    <p>${tr("كل تمرين في القائمة بيوضح آخر أداء سجلته فيه.", "Each exercise in the list shows your last recorded performance.")}</p>
-    <p>${tr("تقدر تصغّر الخط لحد 40% من الإعدادات.", "You can now reduce the font size down to 40% in Settings.")}</p>
+    <p>${tr("تخطي مجموعة: اضغط على رقم المجموعة لو مش هتعملها، والحفظ مش هيطلب منك تكمّلها.", "Skip a set: tap the set number if you won't do it, and saving won't require it.")}</p>
+    <p>${tr("الحذف في السجل بيمسح اليوم الواحد بس، مش كامل التاريخ.", "Deleting in History now removes only that one day, not the whole date.")}</p>
+    <p>${tr("لو فتحت جلسة قديمة من برنامج تاني، التطبيق بيسألك قبل ما يبدّل ليه.", "Opening an old session from another program now asks before switching to it.")}</p>
+    <p>${tr("إصلاح: اختيار تمرين من الاقتراحات في التحرير كان بيضيّع الاسم العربي والعضلة.", "Fixed: picking an exercise from suggestions in the editor lost the Arabic name and muscle.")}</p>
     <div class="actions"><button class="btn primary" id="whatsNewOk">${tr("تمام", "Got it")}</button></div>
   </div>`;
   document.body.appendChild(box);
@@ -1735,7 +1739,7 @@ $("content").addEventListener("change", e => {
     const entry = getEntry(data, date, curDay, day, el.dataset.ex, +el.dataset.si);
     entry.reps = Math.min(Math.max(parseDuration(el.value), 0), 600);
     logPut(data);
-    renderDay();
+    el.value = entry.reps ? fmtMMSS(entry.reps) : "";
     return;
   }
   const ed = el.dataset.ed;
@@ -1775,9 +1779,9 @@ $("content").addEventListener("change", e => {
       if (ed === "xdescen") cur.en = el.value.trim(); else cur.ar = el.value.trim();
       ex.desc = cur;
     } else if (ed === "xrest") {
-    const n = parseInt(el.value, 10);
-    ex.rest = n > 0 ? Math.min(n, 600) : undefined;
-  } else if (ed === "xunit") {
+      const n = parseInt(el.value, 10);
+      ex.rest = n > 0 ? Math.min(n, 600) : undefined;
+    } else if (ed === "xunit") {
       ex.unit = el.value === "sec" ? "sec" : undefined;
     } else if (ed === "xw") {
       const w = parseWeights(el.value);
@@ -1898,6 +1902,19 @@ document.addEventListener("click", e => {
   if ((b = q("[data-addset]"))) { changeSets(b.dataset.addset, +1); return; }
   if ((b = q("[data-remset]"))) { changeSets(b.dataset.remset, -1); return; }
 
+  if ((b = q("[data-skip]"))) {
+    const date = $("dateInput").value, prog = activeProg();
+    if (!prog || isSaved(date, curDay) || date > todayKey()) return;
+    const day = prog.days.find(d => d.id === curDay);
+    const data = logAll();
+    const entry = getEntry(data, date, curDay, day, b.dataset.skip, +b.dataset.si);
+    entry.skip = !entry.skip;
+    if (entry.skip) entry.done = false;
+    logPut(data);
+    renderDay();
+    return;
+  }
+
   if ((b = q("[data-check]"))) {
     const date = $("dateInput").value, prog = activeProg();
     if (!prog || isSaved(date, curDay) || date > todayKey()) return;
@@ -1940,6 +1957,7 @@ document.addEventListener("click", e => {
       const name = L(ex.name);
       ex.weights.forEach((_, si) => {
         const e = data[`${ex.id}-${si}`] || {};
+        if (e.skip) return;   // skipped sets are not required for saving
         const where = `${name} - ${tr("مجموعة", "set")} ${si + 1}`;
         const r = Number(e.reps), wt = Number(e.weight);
         if (String(e.reps ?? "").trim() === "") {
@@ -2017,20 +2035,32 @@ document.addEventListener("click", e => {
     const dayId = prog?.days.find(d => saved[d.id])?.id || Object.keys(saved).find(id => saved[id]);
     $("dateInput").value = date;
     const found = dayId && findDay(dayId);
-    if (found && found.prog.id !== loadLib().activeId) { /* open the day in its own program's view */ }
-    if (dayId && prog?.days.some(d => d.id === dayId)) curDay = dayId;
+    if (found && found.prog.id !== loadLib().activeId) {
+      // The session belongs to another program: first tap asks, second tap switches to it.
+      if (!confirmTap(`open|${date}|${dayId}`)) {
+        b.textContent = `${date} · ${tr("اضغط تاني للتبديل لبرنامج", "tap again to switch to")} ${L(found.prog.name)}`;
+        return;
+      }
+      const lib = loadLib();
+      lib.activeId = found.prog.id;
+      saveLib(lib);
+      curDay = dayId;
+    } else if (dayId && prog?.days.some(d => d.id === dayId)) {
+      curDay = dayId;
+    }
     go("day");
     return;
   }
 
   if ((b = q("[data-del-date]"))) {
-    const date = b.dataset.delDate;
-    if (!confirmTap(`deldate|${date}`)) { renderHistory(); return; }
+    // Deletes only THIS day of the date, not the whole date.
+    const date = b.dataset.delDate, dayId = b.dataset.delDay;
+    if (!confirmTap(`deldate|${date}|${dayId}`)) { renderHistory(); return; }
     const data = logAll();
-    delete data[date];
+    if (data[date]) { delete data[date][dayId]; if (!Object.keys(data[date]).length) delete data[date]; }
     logPut(data);
     const s = savedAll();
-    delete s[date];
+    if (s[date]) { delete s[date][dayId]; if (!Object.values(s[date]).some(Boolean)) delete s[date]; }
     put("workout-saved-v1", s);
     renderHistory();
     renderBanner();
@@ -2165,10 +2195,9 @@ document.addEventListener("click", e => {
 applyUI();
 restoreTimer();
 showWhatsNew();
-document.addEventListener("visibilitychange", () => { if (!document.hidden) resumeTimer(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) saveTimerState(); else resumeTimer(); });
 refreshAll();
 for (let sec = 15; sec <= 600; sec += 15) $("durList").insertAdjacentHTML("beforeend", `<option value="${fmtMMSS(sec)}">`);
-renderCardio();
 </script>
 <script>
 // Register the service worker so the app works offline and can be installed.
