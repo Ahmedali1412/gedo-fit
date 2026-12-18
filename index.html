@@ -1391,10 +1391,15 @@ const MUSCLE_AR = {"Adductors": "المقربات", "Anterior Deltoid": "الك�
 
 // ============ Exercise autocomplete ============
 const normQ = s => String(s).toLowerCase().replace(/[\u064B-\u0652]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, " ").trim();
-const LIB_ITEMS = EXERCISE_LIBRARY.map(([en, ar, mEn, eq]) => {
-  const muscle = { en: mEn, ar: MUSCLE_AR[mEn] || mEn };
-  return { en, ar, muscle, equipment: eq, hay: normQ([en, ar, mEn, muscle.ar, eq].join(" ")) };
+const CUSTOM_KEY = "wl-custom-exercises-v1";
+const makeItem = (en, ar, muscle, equipment, custom) => ({
+  en, ar: ar || en, muscle, equipment: equipment || "", custom: !!custom,
+  hay: normQ([en, ar || "", muscle.en || "", muscle.ar || "", equipment || ""].join(" "))
 });
+const LIB_ITEMS = EXERCISE_LIBRARY.map(([en, ar, mEn, eq]) =>
+  makeItem(en, ar, { en: mEn, ar: MUSCLE_AR[mEn] || mEn }, eq, false));
+// Library + the exercises this user added themselves.
+const allItems = () => [...LIB_ITEMS, ...get(CUSTOM_KEY, []).map(c => makeItem(c.en, c.ar, c.muscle, "", true))];
 // Dice similarity on letter pairs, used to suggest close names when nothing matches exactly.
 function nameSimilarity(a, b) {
   if (a.length < 2 || b.length < 2) return 0;
@@ -1408,11 +1413,12 @@ function nameSimilarity(a, b) {
 function searchLibrary(query) {
   const q = normQ(query);
   if (!q) return { items: [], approx: false };
+  const items = allItems();
   const tokens = q.split(" ");
-  const exact = LIB_ITEMS.filter(it => tokens.every(t => it.hay.includes(t)))
+  const exact = items.filter(it => tokens.every(t => it.hay.includes(t)))
     .sort((x, y) => (normQ(y.en).startsWith(q) - normQ(x.en).startsWith(q)) || x.en.localeCompare(y.en));
   if (exact.length) return { items: exact.slice(0, 8), approx: false };
-  const close = LIB_ITEMS
+  const close = items
     .map(it => ({ it, score: Math.max(nameSimilarity(q, normQ(it.en)), nameSimilarity(q, normQ(it.ar))) }))
     .filter(x => x.score >= 0.35).sort((a, b) => b.score - a.score).slice(0, 5).map(x => x.it);
   return { items: close, approx: close.length > 0 };
@@ -1432,8 +1438,24 @@ function lastPerfForName(en) {
   }
   return null;
 }
-// Shows a suggestion list under an input. onPick receives the chosen library item.
-function attachExerciseAutocomplete(input, onPick) {
+// Reads the muscle typed or picked in a field: { en, ar } or null when empty.
+function muscleFromEl(el) {
+  if (!el) return null;
+  if (el.dataset.en) return { en: el.dataset.en, ar: el.dataset.ar || el.dataset.en };
+  const v = el.value.trim();
+  return v ? { en: v, ar: v } : null;
+}
+// Saves a user-added exercise so it shows in the suggestions from now on.
+function saveCustomExercise(en, ar, muscle) {
+  const list = get(CUSTOM_KEY, []);
+  if (!list.some(c => normQ(c.en) === normQ(en))) {
+    list.push({ en, ar: ar || en, muscle });
+    put(CUSTOM_KEY, list);
+  }
+}
+// Shows a suggestion list under an input.
+// handlers: onPick(item) for a library/custom item, onCustom(name) for "add as new exercise", getMuscle() for the muscle field.
+function attachExerciseAutocomplete(input, handlers) {
   if (!input) return;
   const holder = input.parentElement;
   holder.style.position = "relative";
@@ -1444,17 +1466,24 @@ function attachExerciseAutocomplete(input, onPick) {
   holder.appendChild(list);
   let items = [];
   const render = () => {
-    const res = searchLibrary(input.value);
+    const typed = input.value.trim();
+    if (!typed) { list.style.display = "none"; return; }
+    const res = searchLibrary(typed);
     items = res.items;
-    if (!input.value.trim() || !items.length) { list.style.display = "none"; return; }
-    list.innerHTML = (res.approx ? `<div class="sub" style="padding:8px 12px;">${tr("ما لقيناش الاسم ده بالظبط، أقرب الأسماء:", "No exact match. Closest names:")}</div>` : "")
-      + items.map((it, i) => {
-        const perf = lastPerfForName(it.en);
-        const perfTxt = perf ? `<div class="sub">${tr("آخر أداء", "Last")}: ${perf.sets.map(s => fmtSet(perf.ex, s.e)).join(" | ")} (${perf.date})</div>` : "";
-        return `<div class="ac-item" data-i="${i}" style="padding:10px 12px;cursor:pointer;border-top:1px solid var(--border);">
-          <div style="font-weight:700;">${L({ en: it.en, ar: it.ar })}</div>
-          <div class="sub">${L(it.muscle)} · ${it.equipment}</div>${perfTxt}</div>`;
-      }).join("");
+    const exactName = allItems().some(it => normQ(it.en) === normQ(typed) || normQ(it.ar) === normQ(typed));
+    const addRow = !exactName && handlers.onCustom
+      ? `<div class="ac-add" style="padding:12px;cursor:pointer;border-top:1px solid var(--border);color:var(--accent);font-weight:700;">+ ${tr(`أضف "${typed}" كتمرين جديد`, `Add "${typed}" as a new exercise`)}</div>`
+      : "";
+    const head = res.approx ? `<div class="sub" style="padding:8px 12px;">${tr("ما لقيناش الاسم ده بالظبط، أقرب الأسماء:", "No exact match. Closest names:")}</div>` : "";
+    const rows = items.map((it, i) => {
+      const perf = lastPerfForName(it.en);
+      const perfTxt = perf ? `<div class="sub">${tr("آخر أداء", "Last")}: ${perf.sets.map(s => fmtSet(perf.ex, s.e)).join(" | ")} (${perf.date})</div>` : "";
+      const meta = [L(it.muscle), it.equipment].filter(Boolean).join(" · ");
+      return `<div class="ac-item" data-i="${i}" style="padding:10px 12px;cursor:pointer;border-top:1px solid var(--border);">
+        <div style="font-weight:700;">${L({ en: it.en, ar: it.ar })}${it.custom ? ` <span class="sub">(${tr("أضفته", "added by you")})</span>` : ""}</div>
+        <div class="sub">${meta}</div>${perfTxt}</div>`;
+    }).join("");
+    list.innerHTML = head + rows + addRow;
     list.style.display = "block";
   };
   input.addEventListener("input", render);
@@ -1462,9 +1491,11 @@ function attachExerciseAutocomplete(input, onPick) {
   input.addEventListener("blur", () => setTimeout(() => { list.style.display = "none"; }, 300));
   // "click" (not pointerdown + preventDefault) so a finger drag still scrolls the list.
   list.addEventListener("click", e => {
+    const add = e.target.closest(".ac-add");
+    if (add) { handlers.onCustom(input.value.trim()); list.style.display = "none"; return; }
     const row = e.target.closest(".ac-item");
     if (!row) return;
-    onPick(items[+row.dataset.i]);
+    handlers.onPick(items[+row.dataset.i]);
     list.style.display = "none";
   });
 }
@@ -1476,39 +1507,75 @@ function setAndSave(el, value) {
 }
 // Add-exercise form inside a day.
 function attachAddFormAutocomplete() {
-  const nameEl = $("newName"), muscleEl = $("newMuscle");
+  const nameEl = $("newName"), muscleEl = $("newMuscle"), nameArEl = $("newNameAr");
   if (!nameEl || !muscleEl) return;
   muscleEl.addEventListener("input", () => { delete muscleEl.dataset.en; delete muscleEl.dataset.ar; });
-  attachExerciseAutocomplete(nameEl, it => {
-    nameEl.value = it.en;
-    $("newNameAr").value = it.ar;
-    muscleEl.value = L(it.muscle);
-    muscleEl.dataset.en = it.muscle.en;
-    muscleEl.dataset.ar = it.muscle.ar;
+  attachExerciseAutocomplete(nameEl, {
+    onPick: it => {
+      nameEl.value = it.en;
+      nameArEl.value = it.ar;
+      muscleEl.value = L(it.muscle);
+      muscleEl.dataset.en = it.muscle.en;
+      muscleEl.dataset.ar = it.muscle.ar;
+    },
+    onCustom: typed => {
+      const m = muscleFromEl(muscleEl);
+      if (!m) { muscleEl.focus(); muscleEl.placeholder = tr("اكتب العضلة الأول", "Enter the muscle first"); return; }
+      const ar = nameArEl.value.trim() || typed;
+      saveCustomExercise(typed, ar, m);
+      nameEl.value = typed;
+      nameArEl.value = ar;
+    },
+    getMuscle: () => muscleFromEl(muscleEl)
   });
 }
 // Program editor: new-exercise rows and existing exercise rows.
 function attachEditorAutocomplete() {
   document.querySelectorAll('[id^="nx-name-"]').forEach(nameEl => {
     const day = nameEl.id.replace("nx-name-", "");
-    const muscleEl = $(`nx-muscle-${day}`);
-    if (!muscleEl) return;
+    const muscleEl = $(`nx-muscle-${day}`), nameArEl = $(`nx-nameAr-${day}`);
+    if (!muscleEl || !nameArEl) return;
     muscleEl.addEventListener("input", () => { delete muscleEl.dataset.en; delete muscleEl.dataset.ar; });
-    attachExerciseAutocomplete(nameEl, it => {
-      nameEl.value = it.en;
-      $(`nx-nameAr-${day}`).value = it.ar;
-      muscleEl.value = L(it.muscle);
-      muscleEl.dataset.en = it.muscle.en;
-      muscleEl.dataset.ar = it.muscle.ar;
+    attachExerciseAutocomplete(nameEl, {
+      onPick: it => {
+        nameEl.value = it.en;
+        nameArEl.value = it.ar;
+        muscleEl.value = L(it.muscle);
+        muscleEl.dataset.en = it.muscle.en;
+        muscleEl.dataset.ar = it.muscle.ar;
+      },
+      onCustom: typed => {
+        const m = muscleFromEl(muscleEl);
+        if (!m) { muscleEl.focus(); muscleEl.placeholder = tr("اكتب العضلة الأول", "Enter the muscle first"); return; }
+        const ar = nameArEl.value.trim() || typed;
+        saveCustomExercise(typed, ar, m);
+        nameEl.value = typed;
+        nameArEl.value = ar;
+      },
+      getMuscle: () => muscleFromEl(muscleEl)
     });
   });
   document.querySelectorAll('[data-ed="xname"]').forEach(nameEl => {
     const row = nameEl.closest(".card") || document;
-    attachExerciseAutocomplete(nameEl, it => {
-      setAndSave(nameEl, it.en);
-      setAndSave(row.querySelector('[data-ed="xnamear"]'), it.ar);
-      setAndSave(row.querySelector('[data-ed="xmuscle"]'), it.muscle.en);
-      setAndSave(row.querySelector('[data-ed="xmusclear"]'), it.muscle.ar);
+    const arEl = row.querySelector('[data-ed="xnamear"]');
+    const mEl = row.querySelector('[data-ed="xmuscle"]');
+    const mArEl = row.querySelector('[data-ed="xmusclear"]');
+    attachExerciseAutocomplete(nameEl, {
+      onPick: it => {
+        setAndSave(nameEl, it.en);
+        setAndSave(arEl, it.ar);
+        setAndSave(mEl, it.muscle.en);
+        setAndSave(mArEl, it.muscle.ar);
+      },
+      onCustom: typed => {
+        const m = mEl && mEl.value.trim() ? { en: mEl.value.trim(), ar: (mArEl && mArEl.value.trim()) || mEl.value.trim() } : null;
+        if (!m) { if (mEl) mEl.focus(); return; }
+        const ar = (arEl && arEl.value.trim()) || typed;
+        saveCustomExercise(typed, ar, m);
+        setAndSave(nameEl, typed);
+        setAndSave(arEl, ar);
+      },
+      getMuscle: () => null
     });
   });
 }
