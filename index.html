@@ -1454,8 +1454,10 @@ function saveCustomExercise(en, ar, muscle) {
 function attachExerciseAutocomplete(input, handlers) {
   if (!input) return;
   // The list lives on <body> with fixed positioning, so no parent card can clip it or block its scroll.
-  document.querySelectorAll(".ac-list").forEach(el => el.remove());
+  // Remove only this input's old list. (Removing every .ac-list broke the other fields on the same page.)
+  if (input._acList) input._acList.remove();
   const list = document.createElement("div");
+  input._acList = list;
   list.className = "ac-list";
   list.style.cssText = "position:fixed;z-index:500;background:var(--card);border:1px solid var(--border);border-radius:8px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;display:none;box-shadow:0 8px 24px rgba(0,0,0,.35);";
   document.body.appendChild(list);
