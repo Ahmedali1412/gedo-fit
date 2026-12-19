@@ -190,6 +190,35 @@
   html[data-theme="gedo"] .tshow { background: #0d0d0d; border-color: #7f1d1d; color: #f5f5f5; }
   html[data-theme="gedo"] .banner { border-color: #e11d1d; color: #fca5a5; }
 
+  /* Gold: ivory background with gold accents and deep-brown text (matches the Fatma website) */
+  html[data-theme="gold"] {
+    color-scheme: light;
+    --bg: #fdf6ea; --card: #fffaf0; --text: #3a2a1a; --muted: #7a6248; --border: #e8d3a8;
+    --input: #fffaf0; --accent: #b8862e; --red: #c8963e; --green: #4d7c3a; --amber: #9a6b1f;
+  }
+  html[data-theme="gold"] h1, html[data-theme="gold"] .drawer-title {
+    background: linear-gradient(90deg, #8a5a12, #d4a24c, #f5d68a);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  html[data-theme="gold"] .btn.primary, html[data-theme="gold"] .tab.active, html[data-theme="gold"] .drawer-item.active {
+    background: linear-gradient(90deg, #f5d68a, #c8963e); border-color: #c8963e; color: #2a1d0e;
+    box-shadow: 0 6px 18px rgba(200, 150, 62, .35);
+  }
+  html[data-theme="gold"] .section-title, html[data-theme="gold"] h2, html[data-theme="gold"] .exercise, html[data-theme="gold"] .section-title { border-color: #c8963e; }
+  html[data-theme="gold"] h2, html[data-theme="gold"] .card h2 { border-inline-start-color: #c8963e; }
+  html[data-theme="gold"] .exercise { border-inline-start-color: #c8963e; }
+  html[data-theme="gold"] .muscle { color: #8a5a12; background: rgba(200, 150, 62, .18); }
+  html[data-theme="gold"] .check.on { background: #4d7c3a; border-color: #4d7c3a; }
+  html[data-theme="gold"] .timer { background: #fffaf0; border-color: #c8963e; }
+  html[data-theme="gold"] .timer #tDisplay { color: #3a2a1a; }
+  html[data-theme="gold"] .timer button { background: #fffaf0; border-color: #e8d3a8; color: #3a2a1a; }
+  html[data-theme="gold"] .timer button.primary { background: linear-gradient(90deg, #f5d68a, #c8963e); color: #2a1d0e; border-color: #c8963e; }
+  html[data-theme="gold"] .tshow { background: #fffaf0; border-color: #c8963e; color: #3a2a1a; }
+  html[data-theme="gold"] .hist-btn { background: #fffaf0; border-color: #e8d3a8; color: #3a2a1a; }
+  html[data-theme="gold"] .banner { border-color: #c8963e; color: #7a4f10; }
+  html[data-theme="gold"] .drawer-item { background: #fffaf0; color: #3a2a1a; }
+  html[data-theme="gold"] .btn.small.danger, html[data-theme="gold"] .danger { color: #b3261e; }
+
   html[data-theme="navy"] {
     color-scheme: dark;
     --bg: #0a1128; --card: #121d3a; --text: #f1f5f9; --muted: #94a3b8; --border: #24345e;
@@ -1642,7 +1671,8 @@ const THEMES = {
   dark:  { ar: "داكن", en: "Dark",  meta: "#1e3a8a" },
   light: { ar: "فاتح", en: "Light", meta: "#f4f5f7" },
   navy:  { ar: "كحلي", en: "Navy",  meta: "#0a1128" },
-  gedo:  { ar: "كوتش جدو", en: "Coach Gedo", meta: "#0a0a0a" }
+  gedo:  { ar: "كوتش جدو", en: "Coach Gedo", meta: "#0a0a0a" },
+  gold:  { ar: "ذهبي", en: "Gold", meta: "#fdf6ea" }
 };
 const getUI = () => get(UI_KEY, { scale: 1, theme: "dark", autoRest: false });
 function applyUI() {
@@ -1681,14 +1711,14 @@ function renderSettings() {
 }
 
 // ============ One-time "what's new" message ============
-const WHATS_NEW_VERSION = "v9";
+const WHATS_NEW_VERSION = "v10";
 function showWhatsNew() {
   if (get("wl-whatsnew-seen", "") === WHATS_NEW_VERSION) return;
   const box = document.createElement("div");
   box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:200;";
   box.innerHTML = `<div class="card" style="max-width:420px;width:100%;margin:0;">
-    <h2>${tr("ثيم جديد: كوتش جدو 🎨", "New theme: Coach Gedo 🎨")}</h2>
-    <p>${tr("ضفنا ثيم بنفس ألوان موقع الكابتن: خلفية سودا وأحمر. تقدر تختاره من الإعدادات.", "A new theme matching the coach's website: black background with red accents. Pick it in Settings.")}</p>
+    <h2>${tr("ثيم ذهبي جديد ✨", "New Gold theme ✨")}</h2>
+    <p>${tr("ضفنا ثيم ذهبي بنفس ألوان موقع فاطمة: خلفية كريمي وتفاصيل ذهبي. اختاره من الإعدادات.", "A new Gold theme matching the Fatma website: cream background with gold details. Pick it in Settings.")}</p>
     <div class="actions"><button class="btn primary" id="whatsNewOk">${tr("تمام", "Got it")}</button></div>
   </div>`;
   document.body.appendChild(box);
