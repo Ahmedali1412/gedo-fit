@@ -162,6 +162,7 @@
   }
   html[data-theme="light"] .muscle { color: #0e7490; background: rgba(14, 116, 144, 0.12); }
   html[data-theme="light"] .drawer-item { background: #f3f4f6; }
+  html[data-theme="light"] .drawer-item.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
   /* Coach Gedo: black background, red accents, white text (matches the coaching website) */
   html[data-theme="gedo"] {
     color-scheme: dark;
@@ -1711,14 +1712,14 @@ function renderSettings() {
 }
 
 // ============ One-time "what's new" message ============
-const WHATS_NEW_VERSION = "v10";
+const WHATS_NEW_VERSION = "v11";
 function showWhatsNew() {
   if (get("wl-whatsnew-seen", "") === WHATS_NEW_VERSION) return;
   const box = document.createElement("div");
   box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:200;";
   box.innerHTML = `<div class="card" style="max-width:420px;width:100%;margin:0;">
-    <h2>${tr("ثيم ذهبي جديد ✨", "New Gold theme ✨")}</h2>
-    <p>${tr("ضفنا ثيم ذهبي بنفس ألوان موقع فاطمة: خلفية كريمي وتفاصيل ذهبي. اختاره من الإعدادات.", "A new Gold theme matching the Fatma website: cream background with gold details. Pick it in Settings.")}</p>
+    <h2>${tr("ثيمات جديدة 🎨", "New themes 🎨")}</h2>
+    <p>${tr("ضفنا ثيمات جديدة: كوتش جدو (أسود وأحمر) والذهبي. اختار الثيم اللي يريحك من الإعدادات وجربه!", "New themes are here: Coach Gedo (black and red) and Gold. Pick the one you like in Settings and try it!")}</p>
     <div class="actions"><button class="btn primary" id="whatsNewOk">${tr("تمام", "Got it")}</button></div>
   </div>`;
   document.body.appendChild(box);
