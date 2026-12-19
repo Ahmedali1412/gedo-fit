@@ -162,6 +162,34 @@
   }
   html[data-theme="light"] .muscle { color: #0e7490; background: rgba(14, 116, 144, 0.12); }
   html[data-theme="light"] .drawer-item { background: #f3f4f6; }
+  /* Coach Gedo: black background, red accents, white text (matches the coaching website) */
+  html[data-theme="gedo"] {
+    color-scheme: dark;
+    --bg: #070707; --card: #121212; --text: #f5f5f5; --muted: #a3a3a3; --border: #3b1212;
+    --input: #0c0c0c; --accent: #e11d1d; --red: #b91c1c; --green: #22c55e; --amber: #f87171;
+  }
+  html[data-theme="gedo"] body { background: radial-gradient(ellipse at top, #1a0505 0%, #070707 55%); }
+  html[data-theme="gedo"] h1, html[data-theme="gedo"] .drawer-title {
+    background: linear-gradient(90deg, #ffffff, #e11d1d);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  html[data-theme="gedo"] .btn.primary, html[data-theme="gedo"] .hist-btn.primary {
+    background: #b91c1c; border-color: #e11d1d; box-shadow: 0 6px 18px rgba(225, 29, 29, .45);
+  }
+  html[data-theme="gedo"] .tab.active { background: #b91c1c; border-color: #e11d1d; box-shadow: 0 6px 18px rgba(225, 29, 29, .4); }
+  html[data-theme="gedo"] .section-title, html[data-theme="gedo"] h2 { border-color: #e11d1d; }
+  html[data-theme="gedo"] h2, html[data-theme="gedo"] .card h2 { border-inline-start-color: #e11d1d; }
+  html[data-theme="gedo"] .exercise { border-inline-start-color: #e11d1d; }
+  html[data-theme="gedo"] .muscle { color: #fca5a5; background: rgba(225, 29, 29, .18); }
+  html[data-theme="gedo"] .drawer-item.active { background: #b91c1c; border-color: #e11d1d; }
+  html[data-theme="gedo"] .hist-btn { background: #161616; border-color: #3b1212; color: #f5f5f5; }
+  html[data-theme="gedo"] .timer { background: #0d0d0d; border-color: #7f1d1d; }
+  html[data-theme="gedo"] .timer #tDisplay { color: #f5f5f5; }
+  html[data-theme="gedo"] .timer button { background: #1a1a1a; border-color: #3b1212; color: #f5f5f5; }
+  html[data-theme="gedo"] .timer button.primary { background: #b91c1c; border-color: #e11d1d; }
+  html[data-theme="gedo"] .tshow { background: #0d0d0d; border-color: #7f1d1d; color: #f5f5f5; }
+  html[data-theme="gedo"] .banner { border-color: #e11d1d; color: #fca5a5; }
+
   html[data-theme="navy"] {
     color-scheme: dark;
     --bg: #0a1128; --card: #121d3a; --text: #f1f5f9; --muted: #94a3b8; --border: #24345e;
@@ -1613,7 +1641,8 @@ const UI_KEY = "wl-ui-v1";
 const THEMES = {
   dark:  { ar: "داكن", en: "Dark",  meta: "#1e3a8a" },
   light: { ar: "فاتح", en: "Light", meta: "#f4f5f7" },
-  navy:  { ar: "كحلي", en: "Navy",  meta: "#0a1128" }
+  navy:  { ar: "كحلي", en: "Navy",  meta: "#0a1128" },
+  gedo:  { ar: "كوتش جدو", en: "Coach Gedo", meta: "#0a0a0a" }
 };
 const getUI = () => get(UI_KEY, { scale: 1, theme: "dark", autoRest: false });
 function applyUI() {
@@ -1652,14 +1681,14 @@ function renderSettings() {
 }
 
 // ============ One-time "what's new" message ============
-const WHATS_NEW_VERSION = "v8";
+const WHATS_NEW_VERSION = "v9";
 function showWhatsNew() {
   if (get("wl-whatsnew-seen", "") === WHATS_NEW_VERSION) return;
   const box = document.createElement("div");
   box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:200;";
   box.innerHTML = `<div class="card" style="max-width:420px;width:100%;margin:0;">
-    <h2>${tr("أيقونة جديدة لـ GEDO FIT 🎉", "New GEDO FIT icon 🎉")}</h2>
-    <p>${tr("اتغيرت أيقونة التطبيق. عشان تظهر على شاشتك، امسح التطبيق من الشاشة الرئيسية، وافتح الرابط تاني واضغط \"إضافة للشاشة الرئيسية\" أو \"تثبيت التطبيق\".", "The app icon has changed. To see it on your home screen, remove the app from the home screen, open the link again, and tap \"Add to Home Screen\" or \"Install app\".")}</p>
+    <h2>${tr("ثيم جديد: كوتش جدو 🎨", "New theme: Coach Gedo 🎨")}</h2>
+    <p>${tr("ضفنا ثيم بنفس ألوان موقع الكابتن: خلفية سودا وأحمر. تقدر تختاره من الإعدادات.", "A new theme matching the coach's website: black background with red accents. Pick it in Settings.")}</p>
     <div class="actions"><button class="btn primary" id="whatsNewOk">${tr("تمام", "Got it")}</button></div>
   </div>`;
   document.body.appendChild(box);
