@@ -177,8 +177,11 @@
   html[data-theme="gold"] .dash-start { background: #fffaf0; color: #3a2a1a; border-color: #fffaf0; }
 
   /* ===== Wow touches: greeting, rings, achievements, celebration ===== */
+  .hint { color: var(--muted); font-size: .75rem; margin-top: 6px; line-height: 1.4; }
   .dash-motive { color: var(--muted); font-size: .95rem; margin: -6px 0 12px; }
-  .rings-card { display: flex; justify-content: space-around; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .rings-card { display: flex; justify-content: space-around; align-items: flex-start; flex-wrap: wrap; gap: 12px 8px; }
+  .ring-col { flex: 1 1 45%; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .rings-card .hint { margin-top: 8px; max-width: 170px; }
   .ring { position: relative; width: 110px; height: 110px; }
   .ring svg { transform: rotate(-90deg); }
   .ring-bg { fill: none; stroke: var(--border); stroke-width: 10; }
@@ -186,7 +189,7 @@
   .ring-txt { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; direction: ltr; }
   .ring-txt b { font-size: 1.2rem; }
   .ring-txt span { color: var(--muted); font-size: .72rem; }
-  .streak-line { width: 100%; text-align: center; font-weight: 800; color: var(--amber); }
+  .streak-line { flex-basis: 100%; text-align: center; font-weight: 800; color: var(--amber); padding-top: 4px; }
   .badges { display: flex; flex-wrap: wrap; gap: 8px; }
   .badge-chip { border: 1px dashed var(--border); border-radius: 999px; padding: 6px 12px; font-size: .9rem; color: var(--muted); }
   .badge-chip.on { border: 1px solid var(--green); color: var(--text); background: rgba(34, 197, 94, .12); }
@@ -1210,12 +1213,12 @@ function achievementsFor(savedDates, data, saved) {
     { ok: streak >= 4, ico: "🔥", t: tr("4 أسابيع متتالية", "4-week streak") }
   ];
 }
-function ringSvg(pct, big, label) {
+function ringSvg(pct, big, label, hint = "") {
   const r = 44, c = 2 * Math.PI * r, off = c * (1 - Math.min(100, Math.max(0, pct)) / 100);
-  return `<div class="ring"><svg viewBox="0 0 110 110" width="110" height="110">
+  return `<div class="ring-col"><div class="ring"><svg viewBox="0 0 110 110" width="110" height="110">
       <circle cx="55" cy="55" r="${r}" class="ring-bg"/>
       <circle cx="55" cy="55" r="${r}" class="ring-fg" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>
-    </svg><div class="ring-txt"><b>${big}</b><span>${label}</span></div></div>`;
+    </svg><div class="ring-txt"><b>${big}</b><span>${label}</span></div></div>${hint ? `<div class="hint">${hint}</div>` : ""}</div>`;
 }
 // Share card: a PNG summary of the last 7 days (no data is sent anywhere).
 function shareWeekImage() {
@@ -1286,8 +1289,12 @@ function renderDashboard() {
   const ms = loadMeasures();
   const latest = ms[0];
   const streak = weekStreak(savedDates, today);
-  const dashStat = (icon, value, label) =>
-    `<div class="stat"><div class="stat-ico">${icon}</div><div class="stat-val">${value}</div><div class="stat-lbl">${label}</div></div>`;
+  const dashStat = (icon, value, label, hint = "") =>
+    `<div class="stat"><div class="stat-ico">${icon}</div><div class="stat-val">${value}</div><div class="stat-lbl">${label}</div>${hint ? `<div class="hint">${hint}</div>` : ""}</div>`;
+  const dayName = d => new Date(d + "T00:00:00").toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { weekday: "long" });
+  const lastHint = savedDates.length
+    ? tr(`آخر تمرين كان ${dayName(savedDates[0])} ${savedDates[0]}`, `Last workout: ${dayName(savedDates[0])} ${savedDates[0]}`)
+    : tr("لسه ما سجلتش تمرين", "No workout logged yet");
 
   let html = `<div class="dash-hello">${greetingLine()}</div>
     <div class="dash-motive">${motivationLine()}</div>`;
@@ -1310,15 +1317,17 @@ function renderDashboard() {
       <button class="btn dash-start" data-start>▶ ${tr("ابدأ التمرين", "Start workout")}</button>
     </div>`;
     html += `<div class="card rings-card">
-      ${ringSvg(pct, `${pct}%`, tr("الدورة", "cycle"))}
-      ${ringSvg((weekDates.length / 7) * 100, `${weekDates.length}/7`, tr("الأسبوع", "this week"))}
-      <div class="streak-line">🔥 ${tr(`سلسلة: ${streak} ${streak === 1 ? "أسبوع" : "أسابيع"}`, `Streak: ${streak} ${streak === 1 ? "week" : "weeks"}`)}</div>
+      ${ringSvg(pct, `${pct}%`, tr("الدورة", "cycle"), tr(`${doneDays} من ${prog.days.length} أيام خلصوا`, `${doneDays} of ${prog.days.length} days done`))}
+      ${ringSvg((weekDates.length / 7) * 100, `${weekDates.length}/7`, tr("آخر 7 أيام", "last 7 days"), tr("أيام فيها تمرين", "days with a workout"))}
+      <div class="streak-line">🔥 ${streak === 0
+        ? tr("ابدأ سلسلتك هذا الأسبوع 💪", "Start your streak this week 💪")
+        : tr(`${streak} ${streak === 1 ? "أسبوع متتالي" : "أسابيع متتالية"} بتتمرّن فيهم`, `${streak} ${streak === 1 ? "week" : "weeks"} in a row with training`)}</div>
     </div>`;
     html += `<div class="dash-grid">
-      ${dashStat("🔥", daysSince === null ? "—" : daysSince === 0 ? tr("النهارده", "Today") : tr(`${daysSince} يوم`, `${daysSince} days`), tr("من آخر تمرين", "since last workout"))}
-      ${dashStat("💪", weekSets, tr("مجموعات منجزة هذا الأسبوع", "sets done this week"))}
-      ${dashStat("⚖️", latest ? `${latest.weight} kg` : "—", latest ? `BMI ${latest.bmi}` : tr("سجّل قياسك الأول", "Log your first measurement"))}
-      ${dashStat("📋", `${doneDays}/${prog.days.length}`, tr("أيام الدورة المنجزة", "cycle days done"))}
+      ${dashStat("🔥", daysSince === null ? "—" : daysSince === 0 ? tr("النهارده", "Today") : tr(`${daysSince} يوم`, `${daysSince} days`), tr("من آخر تمرين", "since last workout"), lastHint)}
+      ${dashStat("💪", weekSets, tr("مجموعة منجزة", "sets done"), tr("المجموعات اللي علّمتها ✓ في آخر 7 أيام", "ticked sets in the last 7 days"))}
+      ${dashStat("⚖️", latest ? `${latest.weight} kg` : "—", latest ? `BMI ${latest.bmi}` : tr("سجّل قياسك الأول", "Log your first measurement"), latest ? tr(`آخر وزن مسجّل بتاريخ ${latest.date}`, `Latest weight logged on ${latest.date}`) : "")}
+      ${dashStat("📋", `${doneDays}/${prog.days.length}`, tr("أيام الدورة", "cycle days"), tr("الأيام اللي خلصتها في الدورة الحالية", "days completed in the current cycle"))}
     </div>`;
     html += `<div class="card"><h2>${tr("دورة البرنامج", "Program cycle")}</h2>
       <div class="dash-days">${prog.days.map(d => `<span class="dash-day ${cyc && cyc.byDay[d.id] ? "done" : ""}">${cyc && cyc.byDay[d.id] ? "✅" : "⬜"} ${esc(L(d.name))}</span>`).join("")}</div>
