@@ -1,7 +1,6 @@
-// Service worker for GEDO FIT: makes the app work offline.
-// Bump CACHE_VERSION whenever you change index.html so users get the update.
-const CACHE_VERSION = "gedo-fit-v5";
-const APP_SHELL = [
+// GEDO FIT service worker: offline app shell, network-first pages, cache-first assets.
+const CACHE = "gedo-fit-v13";
+const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
@@ -9,47 +8,44 @@ const APP_SHELL = [
   "./icons/icon-512-v2.png"
 ];
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_VERSION).then((cache) => cache.addAll(APP_SHELL))
-  );
-  self.skipWaiting();
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
 
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_VERSION).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
+self.addEventListener("activate", (e) => {
+  e.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
-self.addEventListener("fetch", (event) => {
-  const req = event.request;
+self.addEventListener("fetch", (e) => {
+  const req = e.request;
   if (req.method !== "GET") return;
 
-  // Network first for the page so updates show up; fall back to cache offline.
+  // Pages: network first, so new versions of index.html reach users; fall back to cache offline.
   if (req.mode === "navigate") {
-    event.respondWith(
+    e.respondWith(
       fetch(req)
         .then((res) => {
           const copy = res.clone();
-          caches.open(CACHE_VERSION).then((c) => c.put("./index.html", copy));
+          caches.open(CACHE).then((c) => c.put("./index.html", copy));
           return res;
         })
-        .catch(() => caches.match("./index.html"))
+        .catch(() => caches.match("./index.html", { ignoreSearch: true }))
     );
     return;
   }
 
-  // Cache first for everything else (icons, Google Fonts, etc.).
-  event.respondWith(
-    caches.match(req).then((cached) => {
-      if (cached) return cached;
+  // Everything else (icons, fonts, scripts): cache first, then network.
+  e.respondWith(
+    caches.match(req, { ignoreSearch: true }).then((hit) => {
+      if (hit) return hit;
       return fetch(req).then((res) => {
-        if (res && (res.ok || res.type === "opaque")) {
+        if (res.ok && new URL(req.url).origin === self.location.origin) {
           const copy = res.clone();
-          caches.open(CACHE_VERSION).then((c) => c.put(req, copy));
+          caches.open(CACHE).then((c) => c.put(req, copy));
         }
         return res;
       });

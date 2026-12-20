@@ -226,7 +226,6 @@
     --input: #0a1128; --accent: #3b82f6;
   }
 </style>
-<base target="_blank">
 </head>
 <body>
 
@@ -291,7 +290,7 @@ const put = (k, v) => {
     if (!storageWarned) {
       storageWarned = true;
       const b = $("banner");
-      if (b) b.innerHTML += `<div class="banner" style="border-color:var(--danger);color:var(--danger)">${tr("⚠️ مساحة التخزين ممتلئة! اعمل نسخة احتياطية من السجل وامسح سجلات قديمة، وإلا البيانات مش هتتحفظ.", "⚠️ Storage is full! Take a backup from History and delete old logs, or your data will not be saved.")}</div>`;
+      if (b) b.innerHTML += storageWarnHtml();
     }
     return false;
   }
@@ -828,6 +827,7 @@ const fmtSet = (ex, e) => ex && ex.unit === "sec"
   : `${e.weight}kg × ${e.reps || "—"}`;
 
 function renderDay() {
+  closeAcLists();
   const c = $("content");
   const prog = activeProg();
   if (!prog) {
@@ -941,7 +941,7 @@ function cycleCard(prog) {
     : tr("مفيش دورة بدأت لسه", "No cycle started yet");
   let html = `<div class="card"><h2>${title}</h2>`;
   if (!cyc) {
-    html += `<div class="sub">${tr(`ابدأ بأول يوم: ${L(startDay.name)}`, `Start with the first day: ${L(startDay.name)}`)}</div></div>`;
+    html += `<div class="sub">${tr(`ابدأ بأول يوم: ${esc(L(startDay.name))}`, `Start with the first day: ${esc(L(startDay.name))}`)}</div></div>`;
     return html;
   }
   const dates = Object.values(cyc.byDay).sort();
@@ -953,13 +953,13 @@ function cycleCard(prog) {
     const done = dd ? Object.values((data[dd] && data[dd][day.id]) || {}).filter(e => e.done).length : 0;
     total += done;
     planned += pl;
-    html += `<div class="vol-row"><span>${dd ? "✅" : "⬜"} ${L(day.name)}</span><span>${dd ? dd + " · " : ""}${done} / ${pl} ${tr("مجموعة", "sets")}</span></div>`;
+    html += `<div class="vol-row"><span>${dd ? "✅" : "⬜"} ${esc(L(day.name))}</span><span>${dd ? dd + " · " : ""}${done} / ${pl} ${tr("مجموعة", "sets")}</span></div>`;
   });
   const pct = Math.min(100, Math.round((total / (planned || 1)) * 100));
   html += `<div class="vol-bar"><span style="width:${pct}%"></span></div>`;
   html += `<div class="vol-row"><strong>${tr("إجمالي الدورة", "Cycle total")}</strong><strong>${total} / ${planned}</strong></div>`;
-  if (active) html += `<div class="sub">${tr("الخطوة الجاية", "Next up")}: ${L(nextDayFor(prog).name)}</div>`;
-  else html += `<div class="sub">${tr("الدورة الجاية هتبدأ بـ", "Next cycle starts with")}: ${L(startDay.name)}</div>`;
+  if (active) html += `<div class="sub">${tr("الخطوة الجاية", "Next up")}: ${esc(L(nextDayFor(prog).name))}</div>`;
+  else html += `<div class="sub">${tr("الدورة الجاية هتبدأ بـ", "Next cycle starts with")}: ${esc(L(startDay.name))}</div>`;
   return html + `</div>`;
 }
 // Every key the app stores. A backup is exactly these keys, copied as they are.
@@ -1056,9 +1056,9 @@ function renderHistory() {
 function renderGuide() {
   const prog = activeProg();
   if (!prog) { $("content").innerHTML = card(tr("مفيش برنامج نشط", "No active program"), "", [goBtn(tr("روح للبرامج", "Go to Programs"), 'data-go="programs"')]); return; }
-  let html = `<div class="section-title">${tr("الشرح", "Guide")} · ${L(prog.name)}</div>`;
+  let html = `<div class="section-title">${tr("الشرح", "Guide")} · ${esc(L(prog.name))}</div>`;
   prog.days.forEach(d => {
-    html += `<h2 style="margin-top:18px">${L(d.name)}</h2>`;
+    html += `<h2 style="margin-top:18px">${esc(L(d.name))}</h2>`;
     d.exercises.forEach(ex => {
       const info = ex.desc || DESC[enOf(ex.name)];
       html += `<div class="exercise"><div class="ex-name">${esc(L(ex.name))}</div><div class="muscle">${esc(L(ex.muscle))}</div>${info ? `<p class="sub" style="line-height:1.6">${esc(L(info))}</p>` : ""}</div>`;
@@ -1094,6 +1094,7 @@ function renderPrograms() {
 }
 
 function renderEditor() {
+  closeAcLists();
   const lib = loadLib();
   const prog = lib.programs.find(p => p.id === editId);
   if (!prog) { view = "programs"; renderPrograms(); return; }
@@ -1252,12 +1253,14 @@ function renderDrawer() {
   $("histBtn").textContent = "📋 " + tr("السجل", "History");
   renderDrawerStats();
 }
+const storageWarnHtml = () => `<div class="banner" style="border-color:var(--danger);color:var(--danger)">${tr("⚠️ مساحة التخزين ممتلئة! اعمل نسخة احتياطية من السجل وامسح سجلات قديمة، وإلا البيانات مش هتتحفظ.", "⚠️ Storage is full! Take a backup from History and delete old logs, or your data will not be saved.")}</div>`;
 function renderBanner() {
   const saved = savedAll();
   const dates = Object.keys(saved).filter(d => Object.values(saved[d] || {}).some(Boolean)).sort();
-  if (!dates.length) { $("banner").innerHTML = ""; return; }
-  const gap = dayDiff(dates[dates.length - 1], todayKey());
-  $("banner").innerHTML = gap >= 4 ? `<div class="banner">${tr(`آخر تسجيل كان من ${gap} أيام. لو اتمرنت، سجّل التمرين.`, `Last logged ${gap} days ago. If you trained, log it.`)}</div>` : "";
+  const gap = dates.length ? dayDiff(dates[dates.length - 1], todayKey()) : 0;
+  let html = gap >= 4 ? `<div class="banner">${tr(`آخر تسجيل كان من ${gap} أيام. لو اتمرنت، سجّل التمرين.`, `Last logged ${gap} days ago. If you trained, log it.`)}</div>` : "";
+  if (storageWarned) html += storageWarnHtml();
+  $("banner").innerHTML = html;
 }
 function updateDateLabel() {
   const v = $("dateInput").value;
@@ -1270,7 +1273,7 @@ function renderDayTabs() {
   const prog = activeProg();
   const bar = $("daytabs");
   if (view !== "day" || !prog) { bar.innerHTML = ""; return; }
-  bar.innerHTML = prog.days.map(d => `<button class="tab ${d.id === curDay ? "active" : ""}" data-day="${d.id}">${L(d.name)}</button>`).join("");
+  bar.innerHTML = prog.days.map(d => `<button class="tab ${d.id === curDay ? "active" : ""}" data-day="${d.id}">${esc(L(d.name))}</button>`).join("");
 }
 function refreshAll() {
   document.documentElement.lang = lang;
@@ -1301,7 +1304,6 @@ function renderTabsAndDrawer() {
 }
 function go(v) { view = v; refreshAll(); }
 
-// Exercise library: [English name, Arabic name, primary muscle, equipment]
 // Exercise library: [English name, Arabic name, primary muscle, equipment]
 const EXERCISE_LIBRARY = [
   ["Barbell Bench Press", "ضغط صدر بالبار", "Pectoralis Major", "Barbell"],
@@ -1446,6 +1448,15 @@ const MUSCLE_AR = {"Adductors": "المقربات", "Anterior Deltoid": "الك�
 // ============ Exercise autocomplete ============
 const normQ = s => String(s).toLowerCase().replace(/[\u064B-\u0652]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, " ").trim();
 const CUSTOM_KEY = "wl-custom-exercises-v1";
+// Suggestion lists live on <body>. Track them (and their reposition handlers) globally so a
+// re-render never leaves an orphaned list behind, and listeners never pile up on window.
+const acRepositioners = new Set();
+window.addEventListener("scroll", () => { acRepositioners.forEach(fn => fn()); }, { capture: true, passive: true });
+window.addEventListener("resize", () => { acRepositioners.forEach(fn => fn()); });
+function closeAcLists() {
+  acRepositioners.clear();
+  document.querySelectorAll(".ac-list").forEach(l => l.remove());
+}
 const makeItem = (en, ar, muscle, equipment, custom) => ({
   en, ar: ar || en, muscle, equipment: equipment || "", custom: !!custom,
   hay: normQ([en, ar || "", muscle.en || "", muscle.ar || "", equipment || ""].join(" "))
@@ -1542,7 +1553,7 @@ function attachExerciseAutocomplete(input, handlers) {
     items = res.items;
     const exactName = allItems().some(it => normQ(it.en) === normQ(typed) || normQ(it.ar) === normQ(typed));
     const addRow = !exactName && handlers.onCustom
-      ? `<div class="ac-add" style="padding:12px;cursor:pointer;border-top:1px solid var(--border);color:var(--accent);font-weight:700;">+ ${tr(`أضف "${typed}" كتمرين جديد`, `Add "${typed}" as a new exercise`)}</div>`
+      ? `<div class="ac-add" style="padding:12px;cursor:pointer;border-top:1px solid var(--border);color:var(--accent);font-weight:700;">+ ${tr(`أضف "${esc(typed)}" كتمرين جديد`, `Add "${esc(typed)}" as a new exercise`)}</div>`
       : "";
     const head = res.approx ? `<div class="sub" style="padding:8px 12px;">${tr("ما لقيناش الاسم ده بالظبط، أقرب الأسماء:", "No exact match. Closest names:")}</div>` : "";
     const rows = items.map((it, i) => {
@@ -1560,8 +1571,7 @@ function attachExerciseAutocomplete(input, handlers) {
   input.addEventListener("input", render);
   input.addEventListener("focus", render);
   input.addEventListener("blur", () => setTimeout(hide, 400));
-  window.addEventListener("scroll", () => { if (list.style.display === "block") place(); }, true);
-  window.addEventListener("resize", () => { if (list.style.display === "block") place(); });
+  acRepositioners.add(() => { if (list.style.display === "block") place(); });
   // Pick on tap (pointer up without a drag). This runs on the first tap, even though the input loses focus on touch.
   let down = null;
   list.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY }; });
@@ -1577,12 +1587,6 @@ function attachExerciseAutocomplete(input, handlers) {
     hide();
     handlers.onPick(items[+row.dataset.i]);
   });
-}
-// Sets a field and fires change, so the editor's own save handler runs.
-function setAndSave(el, value) {
-  if (!el) return;
-  el.value = value;
-  el.dispatchEvent(new Event("change", { bubbles: true }));
 }
 // Add-exercise form inside a day.
 function attachAddFormAutocomplete() {
@@ -1658,8 +1662,18 @@ function attachEditorAutocomplete() {
         if (!m) { if (mEl) mEl.focus(); return; }
         const ar = (arEl && arEl.value.trim()) || typed;
         saveCustomExercise(typed, ar, m);
-        setAndSave(nameEl, typed);
-        setAndSave(arEl, ar);
+        // Save the object directly: firing change on nameEl re-renders the editor and
+        // arEl would detach, losing the Arabic name.
+        const lib = loadLib();
+        const p = lib.programs.find(x => x.id === editId);
+        const d = p && p.days.find(x => x.id === nameEl.dataset.day);
+        const ex = d && d.exercises.find(x => x.id === nameEl.dataset.ex);
+        if (ex) {
+          ex.name = { en: typed, ar };
+          if (!ex.muscle || typeof ex.muscle === "string") ex.muscle = { en: m.en, ar: m.ar };
+          saveLib(lib);
+        }
+        renderEditor();
       },
       getMuscle: () => null
     });
