@@ -2811,54 +2811,64 @@ function closeExitConfirm() {
   const box = document.getElementById("exitConfirm");
   if (box) box.remove();
 }
-function showBackConfirm() {
+function showExitConfirm() {
   if (document.getElementById("exitConfirm")) return;
-
-  const isHome = view === "dashboard";
   confirmOpen = true;
-
   const box = document.createElement("div");
   box.id = "exitConfirm";
   box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:350;";
   box.innerHTML = `<div class="card" style="max-width:380px;width:100%;margin:0;text-align:center;">
-    <h2>${isHome ? tr("تخرج من GEDO FIT؟", "Exit GEDO FIT?") : tr("ترجع للرئيسية؟", "Return to Home?")}</h2>
-    <p class="sub">${isHome
-      ? tr("تقدر ترجع في أي وقت، وبياناتك محفوظة على الجهاز.", "You can come back anytime. Your data stays saved on this device.")
-      : tr("هل تريد الرجوع إلى الشاشة الرئيسية؟", "Do you want to return to the Home screen?")}</p>
+    <h2>${tr("تخرج من GEDO FIT؟", "Exit GEDO FIT?")}</h2>
+    <p class="sub">${tr("تقدر ترجع في أي وقت، وبياناتك محفوظة على الجهاز.", "You can come back anytime. Your data stays saved on this device.")}</p>
     <div class="actions" style="justify-content:center">
       <button class="btn" id="exitStay">${tr("لا، ابقى", "No, stay")}</button>
-      <button class="btn primary" id="exitYes">${isHome ? tr("نعم، اخرج", "Yes, exit") : tr("نعم، ارجع", "Yes, go Home")}</button>
+      <button class="btn primary" id="exitYes">${tr("نعم، اخرج", "Yes, exit")}</button>
     </div></div>`;
-
   document.body.appendChild(box);
-  box.querySelector("#exitStay").addEventListener("click", () => {
-    closeExitConfirm();
-    pushGuard();
-  });
-
+  box.querySelector("#exitStay").addEventListener("click", () => { closeExitConfirm(); pushGuard(); });
   box.querySelector("#exitYes").addEventListener("click", () => {
-    closeExitConfirm();
-
-    if (!isHome) {
-      go("dashboard");
-      pushGuard();
-      return;
-    }
-
     leaving = true;
-    history.go(-GUARDS); // Drop the guard entries after the user confirms exit.
+    closeExitConfirm();
+    history.go(-GUARDS);   // drop every guard; the popstate below then steps out of the app
   });
 }
-
 window.addEventListener("popstate", () => {
-  if (leaving) { history.back(); return; }
-  if (drawerOpen) { setDrawer(false); pushGuard(); return; }
-  if (confirmOpen) { closeExitConfirm(); pushGuard(); return; }
-
-  // Phone Back always asks before leaving the current screen or exiting from Home.
-  showBackConfirm();
-  pushGuard();
+  if (leaving) { history.back(); return; }                        // finish leaving the app
+  if (drawerOpen) { setDrawer(false); pushGuard(); return; }      // 1) menu open: back closes it
+  if (confirmOpen) { closeExitConfirm(); pushGuard(); return; }   // 2) dialog open: back = stay
+  if (view !== "dashboard") { go("dashboard"); pushGuard(); return; } // 3) other screen: back goes Home
+  showExitConfirm(); pushGuard();                                  // 4) Home: always ask first
 });
+
+let pendingRestore = null;
+function handleRestoreFile(input) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  const show = (html) => { const x = $("restoreMsg"); if (x) x.innerHTML = html; };
+  const reader = new FileReader();
+  reader.onload = () => {
+    let obj = null;
+    try { obj = JSON.parse(extractBackupJson(String(reader.result))); } catch (err) { obj = null; }
+    if (!obj || obj.app !== "gedo-fit" || !obj.data || typeof obj.data !== "object") {
+      pendingRestore = null;
+      show(tr("الملف ده مش نسخة صالحة من GEDO FIT.", "This file is not a valid GEDO FIT backup."));
+      return;
+    }
+    pendingRestore = obj;
+    show(`<div style="margin-bottom:8px">${tr("الاستعادة هتستبدل كل بياناتك الحالية. متأكد؟", "Restoring replaces all your current data. Are you sure?")}</div>
+      <button class="btn danger" data-restore-confirm>${tr("نعم، استعيد النسخة", "Yes, restore it")}</button>`);
+  };
+  reader.onerror = () => show(tr("ما قدرتش أقرأ الملف. جرّب تاني.", "Could not read the file. Try again."));
+  reader.readAsText(f);
+  input.value = ""; // allow picking the same file again later
+}
+function showToast(text) {
+  const t = document.createElement("div");
+  t.textContent = text;
+  t.style.cssText = "position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 18px;border-radius:999px;font-size:.95rem;z-index:400;max-width:90%;text-align:center;";
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2200);
+}
 
 // ============ Start ============
 applyUI();
