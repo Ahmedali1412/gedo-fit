@@ -421,7 +421,7 @@ html[data-theme="gold"] .banner { background: #fffaf0; }
 let lang = localStorage.getItem("workout-lang") || "ar";
 const tr = (ar, en) => (lang === "ar" ? ar : en);
 const L = v => (typeof v === "string" ? v : (v && (v[lang] || v.en)) || "");
-const $ = id => document.getElementById(id);
+const $ = id => document.getElementById(id); // may be null if DOM not ready
 const get = (k, f) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? f; } catch (e) { return f; } };
 let storageWarned = false;
 const put = (k, v) => {
@@ -702,13 +702,17 @@ function playBeep() {
     osc.start(start); osc.stop(start + 3);
     ringNodes.push(osc);
   }
-  $("tStopSound").style.display = "inline-block";
-  setTimeout(() => { $("tStopSound").style.display = "none"; }, 20000);
+  const stopBtn = $("tStopSound");
+  if (stopBtn) {
+    stopBtn.style.display = "inline-block";
+    setTimeout(() => { if (stopBtn) stopBtn.style.display = "none"; }, 20000);
+  }
 }
 function stopBeep() {
   ringNodes.forEach(o => { try { o.stop(); } catch (e) {} });
   ringNodes = [];
-  $("tStopSound").style.display = "none";
+  const stopBtn = $("tStopSound");
+  if (stopBtn) stopBtn.style.display = "none";
   if (navigator.vibrate) navigator.vibrate(0);
 }
 const fmt = s => `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
@@ -724,13 +728,15 @@ function setTimerDefault(sec) {
 }
 function updateTimerUI() {
   syncTimerLeft();
-  $("tDisplay").value = fmt(timer.left);
+  const disp = $("tDisplay"), tog = $("tToggle"), rst = $("tReset"), unit = $("tUnit"), stop = $("tStopSound");
+  if (!disp || !tog || !rst || !unit || !stop) return;
+  disp.value = fmt(timer.left);
   if ($("tShowTime")) $("tShowTime").textContent = fmt(timer.left);
-  $("tDisplay").classList.toggle("zero", timer.left === 0);
-  $("tToggle").textContent = timer.running ? tr("إيقاف", "Pause") : tr("ابدأ", "Start");
-  $("tReset").textContent = tr("إعادة", "Reset");
-  $("tUnit").textContent = tr("دقيقة", "min");
-  $("tStopSound").textContent = "🔕 " + tr("إيقاف الصوت", "Stop sound");
+  disp.classList.toggle("zero", timer.left === 0);
+  tog.textContent = timer.running ? tr("إيقاف", "Pause") : tr("ابدأ", "Start");
+  rst.textContent = tr("إعادة", "Reset");
+  unit.textContent = tr("دقيقة", "min");
+  stop.textContent = "🔕 " + tr("إيقاف الصوت", "Stop sound");
 }
 // The timer stores its END time, not a counter, so it keeps running
 // while the app is closed or the phone is off.
@@ -1106,7 +1112,8 @@ function cycleCard(prog) {
 const BACKUP_KEYS = [
   "wl-library-v1", "workout-log-v1", "workout-saved-v1", "wl-order-v1", "wl-measures-v1",
   "wl-ui-v1", "wl-snap-v1", "wl-exnotes-v1", "wl-notes-v1", "wl-custom-exercises-v1", "wl-pr-v1",
-  "workout-timer-default", "workout-timer-hidden", "workout-timer-pos", "workout-timer-zoom", "workout-cardio", "workout-lang"
+  "workout-timer-default", "workout-timer-hidden", "workout-timer-pos", "workout-timer-zoom",
+  "workout-timer-state", "workout-cardio", "workout-lang", "wl-backup-at", "wl-whatsnew-seen"
 ];
 function buildBackup() {
   const data = {};
@@ -1239,7 +1246,7 @@ function sessionSummary(date, dayId, day) {
         if (w > 0 && (prev === null || w > prev)) prev = w;
       }));
     });
-    if (prev !== null && best.w > prev) prs.push({ name: best.name, weight: best.w });
+    if (prev === null || best.w > prev) prs.push({ name: best.name, weight: best.w });
   });
   if (prs.length) {
     const rec = get("wl-pr-v1", []);
