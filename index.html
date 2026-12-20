@@ -245,6 +245,24 @@
   .guide-card { padding: 14px; }
   .guide-text { color: var(--muted); line-height: 1.7; margin: 8px 0 0; font-size: .95rem; }
 
+  /* ===== Cycle report, backup, and readable text in every theme ===== */
+  .report-card h2 { margin-bottom: 4px; }
+  .report-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+  .report-stats > div { background: var(--input); border: 1px solid var(--border); border-radius: 12px; padding: 10px 4px; text-align: center; }
+  .report-stats b { display: block; font-size: 1.05rem; direction: ltr; color: var(--accent); }
+  .report-stats span { color: var(--muted); font-size: .72rem; }
+  .rline { padding: 6px 0; line-height: 1.6; border-bottom: 1px dashed var(--border); color: var(--text); }
+  .rline:last-of-type { border-bottom: none; }
+  .report-meta { margin-top: 10px; }
+  .file-btn { display: block; text-align: center; cursor: pointer; }
+  .btn { color: var(--text); }
+  .btn.primary, .btn.danger { color: #ffffff; }
+  html[data-theme="gold"] .btn.primary { color: #2a1d0e; }
+  html[data-theme="gold"] .btn.danger { color: #b3261e; }
+  html[data-theme="gold"] .report-stats b { color: #8a5a12; }
+  html[data-theme="gold"] .rline { color: #3a2a1a; }
+  html[data-theme="light"] .report-stats b { color: #2563eb; }
+
   /* ===== Themes & font scale (controlled from Settings) ===== */
   :root { --input: #000000; }
   html[data-theme="light"] {
@@ -1095,17 +1113,12 @@ function renderHistory() {
   else html += `<div class="sub">${tr("اختار برنامج نشط عشان تشوف الدورة.", "Pick an active program to see the cycle.")}</div>`;
   html += `<button class="btn" data-newweek>🔄 ${tr("ابدأ دورة جديدة من النهارده", "Start a new cycle from today")}</button>`;
   html += `<div class="card"><h2>${tr("النسخة الاحتياطية", "Backup")}</h2>
-    <div class="sub">${tr("كل البيانات محفوظة على الموبايل ده بس. خد نسخة كل أسبوع.", "Your data lives on this phone only. Save a backup every week.")}</div>
-    <button class="btn primary" data-backup-download>📦 ${tr("تحميل النسخة (ملف .md)", "Download backup (.md file)")}</button>
+    <div class="sub">${tr("كل بياناتك على الموبايل ده بس. خد نسخة كل أسبوع.", "Your data lives on this phone only. Save a backup every week.")}</div>
+    <button class="btn primary" data-backup-download>📦 ${tr("تحميل النسخة", "Download backup")}</button>
     <div class="msg" id="downloadMsg"></div>
-    <button class="btn" data-backup-export>📋 ${tr("عرض النسخة كنص", "Show backup as text")}</button>
-    ${backupOpen ? `<textarea readonly onfocus="this.select()" style="min-height:140px">${escaped}</textarea>` : ""}
-    <button class="btn" data-import-open>📥 ${tr("استيراد نسخة", "Restore a backup")}</button>
-    ${importOpen ? `<textarea id="importText" style="min-height:120px" placeholder="${tr("الصق النسخة هنا", "Paste the backup here")}"></textarea>
-      <button class="btn primary" data-backup-import>${tr("استيراد (هيستبدل البيانات الحالية)", "Restore (replaces current data)")}</button>
-      <div class="msg" id="backupMsg"></div>` : ""}
+    <label class="btn file-btn">📥 ${tr("استعادة من ملف", "Restore from a file")}<input type="file" id="restoreFile" accept=".md,.json,text/markdown,application/json" hidden></label>
+    <div class="msg" id="restoreMsg"></div>
   </div>`;
-
   const saved = savedAll(), data = logAll(), snaps = get("wl-snap-v1", {}), notesAll = get("wl-notes-v1", {});
   const prs = get("wl-pr-v1", []);
   const prDates = new Set(prs.map(p => p.date));
@@ -1159,7 +1172,7 @@ function renderHistory() {
           ${sessNote ? `<div class="sub">📝 ${esc(String(sessNote))}</div>` : ""}
           ${sessPrs.map(p => `<div class="pr-row">🏆 ${esc(p.name)} · ${p.weight} kg</div>`).join("")}
           ${exHtml}
-          <div class="actions"><button class="btn small danger" data-del-date="${date}" data-del-day="${dayId}">${armed(`deldate|${date}|${dayId}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("🗑️ حذف اليوم", "🗑️ Delete day")}</button></div>
+          <div class="actions"><button class="btn small" data-edit-day="${date}|${dayId}">${armed(`edit|${date}|${dayId}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("✏️ تعديل", "✏️ Edit")}</button><button class="btn small danger" data-del-date="${date}" data-del-day="${dayId}">${armed(`deldate|${date}|${dayId}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("🗑️ حذف اليوم", "🗑️ Delete day")}</button></div>
         </div>
       </details>`;
     });
@@ -1283,17 +1296,73 @@ function ringSvg(pct, big, label, hint = "") {
     </svg><div class="ring-txt"><b>${big}</b><span>${label}</span></div></div>${hint ? `<div class="hint">${hint}</div>` : ""}</div>`;
 }
 // Share card: a PNG summary of the last 7 days (no data is sent anywhere).
-function shareWeekImage() {
-  const today = todayKey(), data = logAll(), saved = savedAll();
-  const week = Object.keys(saved).filter(d => { const g = dayDiff(d, today); return g >= 0 && g < 7; });
-  let days = 0, sets = 0;
-  week.forEach(d => Object.keys(saved[d] || {}).forEach(dayId => {
-    if (!saved[d][dayId]) return;
-    days++;
-    Object.values((data[d] || {})[dayId] || {}).forEach(e => { if (e.done && !e.skip) sets++; });
-  }));
-  const prsWeek = get("wl-pr-v1", []).filter(p => { const g = dayDiff(p.date, today); return g >= 0 && g < 7; });
-  const streak = weekStreak(Object.keys(saved).filter(d => Object.values(saved[d] || {}).some(Boolean)), today);
+// ============ Cycle report (smart summary of the current cycle) ============
+function cycleReport(prog) {
+  const { active, lastDone } = cycleInfo(prog);
+  const cyc = active || lastDone;
+  if (!cyc) return null;
+  const dates = Object.values(cyc.byDay).sort();
+  const start = dates[0], end = dates[dates.length - 1];
+  const data = logAll();
+  let done = 0, planned = 0;
+  prog.days.forEach(day => {
+    planned += day.exercises.reduce((n, e) => n + e.weights.length, 0);
+    const dd = cyc.byDay[day.id];
+    if (dd) Object.values((data[dd] || {})[day.id] || {}).forEach(e => { if (e.done && !e.skip) done++; });
+  });
+  const prs = get("wl-pr-v1", []).filter(p => p.date >= start && p.date <= end);
+  const ms = loadMeasures(); // newest first
+  const startM = ms.find(m => m.date <= start) || ms.slice().reverse().find(m => m.date > start) || null;
+  const endM = ms.find(m => m.date <= end) || null;
+  const dw = startM && endM && startM !== endM ? endM.weight - startM.weight : null;
+  return {
+    active: !!active, start, end, done, planned,
+    pct: planned ? Math.round((done / planned) * 100) : 0,
+    daysDone: prog.days.filter(d => cyc.byDay[d.id]).length, totalDays: prog.days.length,
+    prs, dw, latest: ms[0] || null
+  };
+}
+function reportLines(r) {
+  const lines = [];
+  lines.push(r.active
+    ? tr(`التزام: خلصت ${r.daysDone} من ${r.totalDays} أيام (${r.pct}% من المجموعات)`, `Consistency: ${r.daysDone} of ${r.totalDays} days (${r.pct}% of sets)`)
+    : tr("الدورة الأخيرة خلصت. ابدأ دورة جديدة عشان التقرير يبدأ من جديد.", "Last cycle is complete. Start a new cycle to begin a new report."));
+  if (r.prs.length) {
+    const best = r.prs[r.prs.length - 1];
+    lines.push(tr(`قوة: ${r.prs.length} رقم قياسي جديد، آخرهم ${best.name} (${best.weight} kg)`, `Strength: ${r.prs.length} new PR${r.prs.length > 1 ? "s" : ""}, latest ${best.name} (${best.weight} kg)`));
+  } else {
+    lines.push(tr("قوة: مفيش أرقام قياسية في الدورة دي لسه. زوّد الوزن تدريجياً.", "Strength: no new PRs this cycle yet. Add weight gradually."));
+  }
+  if (r.dw !== null) {
+    const word = r.dw < 0 ? tr("نزل", "dropped") : r.dw > 0 ? tr("زاد", "gained") : tr("ثبت", "stayed");
+    lines.push(tr(`جسم: وزنك ${word} ${Math.abs(r.dw).toFixed(1)} kg خلال الدورة`, `Body: weight ${word} ${Math.abs(r.dw).toFixed(1)} kg this cycle`));
+  } else {
+    lines.push(tr("جسم: سجّل قياسين على الأقل في الدورة عشان تشوف التغير", "Body: log two measurements in the cycle to see the change"));
+  }
+  if (r.active && r.pct < 100) lines.push(tr("الخطوة الجاية: كمّل الأيام الباقية عشان تقفل الدورة", "Next step: finish the remaining days to close the cycle"));
+  return lines;
+}
+function reportCardHtml(prog) {
+  const r = cycleReport(prog);
+  if (!r) return `<div class="card report-card"><h2>📊 ${tr("تقرير الدورة", "Cycle report")}</h2><div class="sub">${tr("ابدأ أول يوم في البرنامج عشان التقرير يظهر.", "Train the first day of the program to see the report.")}</div></div>`;
+  const lines = reportLines(r);
+  return `<div class="card report-card">
+    <h2>📊 ${tr("تقرير الدورة", "Cycle report")}</h2>
+    <div class="sub">${r.start} → ${r.end}</div>
+    <div class="report-stats">
+      <div><b>${r.daysDone}/${r.totalDays}</b><span>${tr("أيام", "days")}</span></div>
+      <div><b>${r.done}/${r.planned}</b><span>${tr("مجموعة", "sets")}</span></div>
+      <div><b>${r.prs.length}</b><span>${tr("أرقام قياسية", "PRs")}</span></div>
+      <div><b>${r.dw === null ? "—" : `${r.dw > 0 ? "+" : ""}${r.dw.toFixed(1)}`}</b><span>${tr("kg وزن", "kg weight")}</span></div>
+    </div>
+    ${lines.map(l => `<div class="rline">• ${esc(l)}</div>`).join("")}
+    <div class="sub report-meta">${r.latest ? `${tr("الطول", "Height")} ${r.latest.height} cm · ${tr("الوزن", "Weight")} ${r.latest.weight} kg · BMI ${r.latest.bmi}` : tr("سجّل قياسك عشان يظهر الطول والوزن هنا", "Log a measurement to show height and weight here")}</div>
+  </div>`;
+}
+
+function shareCycleImage() {
+  const prog = activeProg();
+  const r = prog ? cycleReport(prog) : null;
   const c = document.createElement("canvas");
   c.width = 1080; c.height = 1350;
   const x = c.getContext("2d");
@@ -1301,33 +1370,36 @@ function shareWeekImage() {
   g.addColorStop(0, "#0a0a0a"); g.addColorStop(1, "#7f1d1d");
   x.fillStyle = g; x.fillRect(0, 0, 1080, 1350);
   x.textAlign = "center"; x.fillStyle = "#ffffff";
-  x.font = "bold 110px sans-serif"; x.fillText("GEDO FIT", 540, 230);
-  x.font = "46px sans-serif"; x.fillStyle = "#fca5a5";
-  x.fillText(tr("ملخص الأسبوع", "Week summary"), 540, 310);
-  const cards = [
-    [`${days}/7`, tr("أيام تمرين", "training days")],
-    [String(sets), tr("مجموعة منجزة", "sets done")],
-    [String(prsWeek.length), tr("أرقام قياسية", "personal records")],
-    [`${streak}`, tr("أسابيع متتالية", "week streak")]
-  ];
-  cards.forEach(([big, label], i) => {
-    const cx = 60 + (i % 2) * 500, cy = 380 + Math.floor(i / 2) * 330;
-    x.fillStyle = "rgba(255,255,255,0.08)";
-    if (x.roundRect) { x.beginPath(); x.roundRect(cx, cy, 460, 290, 36); x.fill(); } else x.fillRect(cx, cy, 460, 290);
-    x.fillStyle = "#ffffff"; x.font = "bold 120px sans-serif"; x.fillText(big, cx + 230, cy + 170);
-    x.fillStyle = "#fca5a5"; x.font = "42px sans-serif"; x.fillText(label, cx + 230, cy + 240);
-  });
-  if (prsWeek.length) {
-    x.fillStyle = "#facc15"; x.font = "bold 46px sans-serif";
-    x.fillText(`🏆 ${prsWeek[prsWeek.length - 1].name} · ${prsWeek[prsWeek.length - 1].weight} kg`, 540, 1040);
+  x.font = "bold 100px sans-serif"; x.fillText("GEDO FIT", 540, 200);
+  x.font = "44px sans-serif"; x.fillStyle = "#fca5a5";
+  x.fillText(r ? `${r.start} → ${r.end}` : tr("تقرير الدورة", "Cycle report"), 540, 280);
+  if (r) {
+    const boxes = [
+      [`${r.daysDone}/${r.totalDays}`, tr("أيام", "days")],
+      [`${r.done}/${r.planned}`, tr("مجموعة", "sets")],
+      [String(r.prs.length), tr("أرقام قياسية", "PRs")],
+      [r.dw === null ? "—" : `${r.dw > 0 ? "+" : ""}${r.dw.toFixed(1)}`, tr("kg وزن", "kg weight")]
+    ];
+    boxes.forEach(([big, label], i) => {
+      const cx = 60 + (i % 2) * 500, cy = 340 + Math.floor(i / 2) * 260;
+      x.fillStyle = "rgba(255,255,255,0.08)";
+      if (x.roundRect) { x.beginPath(); x.roundRect(cx, cy, 460, 220, 32); x.fill(); } else x.fillRect(cx, cy, 460, 220);
+      x.fillStyle = "#ffffff"; x.font = "bold 96px sans-serif"; x.fillText(big, cx + 230, cy + 130);
+      x.fillStyle = "#fca5a5"; x.font = "38px sans-serif"; x.fillText(label, cx + 230, cy + 190);
+    });
+    x.textAlign = "left"; x.fillStyle = "#ffffff"; x.font = "38px sans-serif";
+    reportLines(r).slice(0, 4).forEach((line, i) => {
+      let t = `• ${line}`;
+      while (x.measureText(t).width > 960 && t.length > 10) t = t.slice(0, -2);
+      x.fillText(t, 60, 880 + i * 70);
+    });
+    x.textAlign = "center";
   }
-  x.fillStyle = "#ffffff"; x.font = "48px sans-serif";
-  x.fillText(tr("استمر، كل تمرين بيفرق 💪", "Keep going, every session counts 💪"), 540, 1200);
-  x.fillStyle = "#9ca3af"; x.font = "36px sans-serif";
-  x.fillText(today, 540, 1290);
+  x.fillStyle = "#9ca3af"; x.font = "34px sans-serif";
+  x.fillText(todayKey(), 540, 1290);
   c.toBlob(blob => {
     if (!blob) return;
-    const file = new File([blob], `gedo-fit-${today}.png`, { type: "image/png" });
+    const file = new File([blob], `gedo-fit-cycle-${todayKey()}.png`, { type: "image/png" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       navigator.share({ files: [file], title: "GEDO FIT" }).catch(() => {});
     } else {
@@ -1338,6 +1410,7 @@ function shareWeekImage() {
     }
   }, "image/png");
 }
+
 function renderDashboard() {
   const prog = activeProg();
   const today = todayKey();
@@ -1406,6 +1479,7 @@ function renderDashboard() {
     html += `<div class="pr-row">🏆 ${tr("آخر رقم قياسي", "Latest PR")}: <b>${esc(last.name)}</b> · ${last.weight} kg · ${last.date}</div>`;
   }
 
+  if (prog) html += reportCardHtml(prog);
   html += `<div class="card"><h2>${tr("تطور الوزن", "Weight trend")}</h2>${weightChart(ms)}</div>`;
   if (savedDates.length) {
     const snaps = get("wl-snap-v1", {});
@@ -1420,7 +1494,7 @@ function renderDashboard() {
     });
     html += `<button class="btn small" data-go="history">${tr("كل السجل", "Full history")}</button></div>`;
   }
-  html += `<button class="btn" data-share>📤 ${tr("شارك ملخص الأسبوع", "Share this week's summary")}</button>`;
+  html += `<button class="btn" data-share>📤 ${tr("شارك تقرير الدورة", "Share the cycle report")}</button>`;
   $("content").innerHTML = html;
 }
 
@@ -2126,14 +2200,14 @@ function renderSettings() {
 
 
 // ============ One-time "what's new" message ============
-const WHATS_NEW_VERSION = "v16";
+const WHATS_NEW_VERSION = "v17";
 function showWhatsNew() {
   if (get("wl-whatsnew-seen", "") === WHATS_NEW_VERSION) return;
   const box = document.createElement("div");
   box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:200;";
   box.innerHTML = `<div class="card" style="max-width:420px;width:100%;margin:0;">
-    <h2>${tr("شاشات أوضح وأجمل ✨", "Cleaner, nicer screens ✨")}</h2>
-    <p>${tr("القياسات والسجل والبرامج والإعدادات بقت أوضح، والسجل مرتب حسب الشهر، والجلسة بتتفتح بضغطة، وفيه فلتر للأرقام القياسية.", "Measurements, history, programs and settings look clearer. History is grouped by month, sessions open with one tap, and there is a personal records filter.")}</p>
+    <h2>${tr("تقرير ذكي للدورة 📊", "Smart cycle report 📊")}</h2>
+    <p>${tr("في الرئيسية بقى فيه تقرير للدورة: الالتزام، والأرقام القياسية، وتغير وزنك. وتقدر تعدّل يوم محفوظ من السجل، واستعادة النسخة من ملف.", "The home screen now has a cycle report: consistency, personal records and your weight change. You can edit a saved day from History, and restore a backup from a file.")}</p>
     <div class="actions"><button class="btn primary" id="whatsNewOk">${tr("تمام", "Got it")}</button></div>
   </div>`;
   document.body.appendChild(box);
@@ -2145,11 +2219,7 @@ function showWhatsNew() {
 
 // ============ Drawer ============
 let drawerOpen = false;
-// Opening the menu adds a history entry, so the Android back button can close it cleanly.
-let suppressPop = false;
-function setDrawer(open, fromPop = false) {
-  if (open && !drawerOpen) history.pushState({ gedoDrawer: true }, "");
-  if (!open && drawerOpen && !fromPop) { suppressPop = true; history.back(); }
+function setDrawer(open) {
   drawerOpen = open;
   $("drawer").classList.toggle("open", open);
   $("overlay").classList.toggle("open", open);
@@ -2219,6 +2289,7 @@ $("content").addEventListener("input", e => {
 // Program editor: field changes save right away.
 $("content").addEventListener("change", e => {
   const el = e.target;
+  if (el.id === "restoreFile") { handleRestoreFile(el); return; }
   if (el.dataset.exnote) {
     const all = exNotesAll(), date = $("dateInput").value;
     ((all[date] ||= {})[curDay] ||= {})[el.dataset.exnote] = el.value;
@@ -2298,7 +2369,24 @@ document.addEventListener("click", e => {
   let b;
 
   if ((b = q("[data-go]"))) { go(b.dataset.go); return; }
-  if (q("[data-share]")) { shareWeekImage(); return; }
+  if (q("[data-restore-confirm]")) {
+    if (!pendingRestore) return;
+    BACKUP_KEYS.forEach(k => { if (typeof pendingRestore.data[k] === "string") localStorage.setItem(k, pendingRestore.data[k]); });
+    location.reload();
+    return;
+  }
+  if ((b = q("[data-edit-day]"))) {
+    const [date, dayId] = b.dataset.editDay.split("|");
+    const prog = activeProg();
+    if (!prog || !prog.days.some(d => d.id === dayId)) { showToast(tr("البرنامج ده مش نشط. فعّله الأول عشان تعدّله.", "This program is not active. Activate it first to edit.")); return; }
+    if (!confirmTap(`edit|${date}|${dayId}`)) { b.textContent = tr("اضغط تاني للتأكيد", "Tap again to confirm"); return; }
+    setSaved(date, dayId, false);
+    $("dateInput").value = date;
+    curDay = dayId;
+    go("day");
+    return;
+  }
+  if (q("[data-share]")) { shareCycleImage(); return; }
   if ((b = q("[data-hfilter]"))) { historyFilter = b.dataset.hfilter; renderHistory(); return; }
   if (q("[data-start]")) {
     const prog = activeProg();
@@ -2383,27 +2471,6 @@ document.addEventListener("click", e => {
       if (err && err.code === "declined") show(tr("إلغيت الحفظ.", "Save cancelled."));
       else fallback();
     });
-    return;
-  }
-  if (q("[data-backup-export]")) {
-    backupOpen = !backupOpen;
-    if (backupOpen) put("wl-backup-at", new Date().toISOString());
-    renderHistory();
-    return;
-  }
-  if (q("[data-import-open]")) { importOpen = !importOpen; renderHistory(); return; }
-  if ((b = q("[data-backup-import]"))) {
-    const msg = m => { $("backupMsg").textContent = m; };
-    let obj = null;
-    try { obj = JSON.parse(extractBackupJson($("importText").value)); } catch (e) { obj = null; }
-    if (!obj || obj.app !== "gedo-fit" || !obj.data || typeof obj.data !== "object") {
-      msg(tr("النسخة دي مش صالحة. اتأكد إنك لصقت النص كله.", "This backup is not valid. Make sure you pasted the whole text."));
-      return;
-    }
-    // First tap only asks for confirmation, so the pasted text stays in the box.
-    if (!confirmTap("import")) { b.textContent = tr("اضغط تاني للتأكيد", "Tap again to confirm"); return; }
-    BACKUP_KEYS.forEach(k => { if (typeof obj.data[k] === "string") localStorage.setItem(k, obj.data[k]); });
-    location.reload();
     return;
   }
 
@@ -2702,11 +2769,11 @@ document.addEventListener("click", e => {
 });
 
 // ============ Android back button ============
-// A guard entry in the history stack lets us catch the back button before the app closes.
-// Leaving the app always asks first, with a clear choice, no matter how fast the button is pressed.
+// One guard entry sits on top of the history. Each back press consumes it, the handler decides
+// what to do, then puts the guard back. Leaving the app always goes through a confirmation dialog.
 let confirmOpen = false, leaving = false;
-history.pushState({ gedoGuard: true }, "");
-function pushGuard() { history.pushState({ gedoGuard: true }, ""); }
+const pushGuard = () => history.pushState({ gedoGuard: true }, "");
+pushGuard();
 function closeExitConfirm() {
   confirmOpen = false;
   const box = document.getElementById("exitConfirm");
@@ -2714,7 +2781,6 @@ function closeExitConfirm() {
 }
 function showExitConfirm() {
   confirmOpen = true;
-  history.pushState({ gedoConfirm: true }, "");
   const box = document.createElement("div");
   box.id = "exitConfirm";
   box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:350;";
@@ -2726,24 +2792,48 @@ function showExitConfirm() {
       <button class="btn primary" id="exitYes">${tr("نعم، اخرج", "Yes, exit")}</button>
     </div></div>`;
   document.body.appendChild(box);
-  // Stay: going back closes the dialog (handled in popstate below).
-  box.querySelector("#exitStay").addEventListener("click", () => history.back());
-  // Exit: leave the dialog entry, then step out of the app.
+  box.querySelector("#exitStay").addEventListener("click", closeExitConfirm);
   box.querySelector("#exitYes").addEventListener("click", () => {
     leaving = true;
-    confirmOpen = false;
-    box.remove();
-    history.go(-2);
+    closeExitConfirm();
+    history.back();          // removes the guard; the next popstate below steps out of the app
   });
 }
 window.addEventListener("popstate", () => {
-  if (suppressPop) { suppressPop = false; return; }
-  if (leaving) { history.back(); return; }          // finish leaving the app
-  if (drawerOpen) { setDrawer(false, true); return; } // 1) menu open: back closes it
-  if (confirmOpen) { closeExitConfirm(); pushGuard(); return; } // 2) dialog open: back = stay
+  if (leaving) { history.back(); return; }
+  if (drawerOpen) { setDrawer(false); pushGuard(); return; }      // 1) menu open: back closes it
+  if (confirmOpen) { closeExitConfirm(); pushGuard(); return; }   // 2) dialog open: back = stay
   if (view !== "dashboard") { go("dashboard"); pushGuard(); return; } // 3) other screen: back goes Home
-  showExitConfirm(); // 4) Home: always ask before leaving
+  showExitConfirm(); pushGuard();                                  // 4) Home: always ask first
 });
+
+let pendingRestore = null;
+function handleRestoreFile(input) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  const show = (html) => { const x = $("restoreMsg"); if (x) x.innerHTML = html; };
+  const reader = new FileReader();
+  reader.onload = () => {
+    let obj = null;
+    try { obj = JSON.parse(extractBackupJson(String(reader.result))); } catch (err) { obj = null; }
+    if (!obj || obj.app !== "gedo-fit" || !obj.data || typeof obj.data !== "object") {
+      pendingRestore = null;
+      show(tr("الملف ده مش نسخة صالحة من GEDO FIT.", "This file is not a valid GEDO FIT backup."));
+      return;
+    }
+    pendingRestore = obj;
+    show(`<div style="margin-bottom:8px">${tr("الاستعادة هتستبدل كل بياناتك الحالية. متأكد؟", "Restoring replaces all your current data. Are you sure?")}</div>
+      <button class="btn danger" data-restore-confirm>${tr("نعم، استعيد النسخة", "Yes, restore it")}</button>`);
+  };
+  reader.readAsText(f);
+}
+function showToast(text) {
+  const t = document.createElement("div");
+  t.textContent = text;
+  t.style.cssText = "position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 18px;border-radius:999px;font-size:.95rem;z-index:400;max-width:90%;text-align:center;";
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2200);
+}
 
 // ============ Start ============
 applyUI();
