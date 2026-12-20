@@ -206,6 +206,45 @@
   .cel-stats span { color: var(--muted); font-size: .9rem; }
   @media (prefers-reduced-motion: reduce) { .celebrate .confetti span, .celebrate-card { animation: none; } }
 
+  /* ===== Measurements, history, programs, settings and guide ===== */
+  .tl-row { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .tl-row:last-child { border-bottom: none; }
+  .tl-date { grid-column: 1 / -1; color: var(--muted); font-size: .85rem; direction: ltr; text-align: start; }
+  .tl-main { font-size: .95rem; }
+  .tl-delta { font-weight: 800; direction: ltr; }
+  .filter-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  .month-title { font-size: 1.1rem; font-weight: 800; color: var(--accent); margin: 18px 0 8px; }
+  details.session { background: var(--card); border: 1px solid var(--border); border-radius: 14px; margin-bottom: 10px; padding: 0 12px; }
+  details.session summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 12px 0; }
+  details.session summary::-webkit-details-marker { display: none; }
+  details.session summary::after { content: "▾"; grid-row: 1 / span 3; align-self: center; color: var(--muted); }
+  details.session[open] summary::after { content: "▴"; }
+  .s-title { font-weight: 800; }
+  .s-meta { color: var(--muted); font-size: .9rem; }
+  .s-date { color: var(--muted); font-size: .85rem; direction: ltr; text-align: start; grid-column: 1; }
+  .s-body { padding: 0 0 12px; }
+  .sec-h { font-size: 1.15rem; margin: 18px 0 10px; }
+  .prog-card, .tpl-card { padding: 16px; }
+  .prog-card.is-active { border-color: var(--green); }
+  .prog-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .prog-name { font-size: 1.1rem; }
+  .prog-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .tpl-days { margin-top: 4px; }
+  .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin-top: 10px; }
+  .theme-card { background: var(--input); border: 2px solid var(--border); border-radius: 14px; padding: 10px; cursor: pointer; color: var(--text); font-family: inherit; text-align: center; }
+  .theme-card.on { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, .2); }
+  .swatch { display: block; height: 56px; border-radius: 10px; position: relative; border: 1px solid var(--border); }
+  .swatch i { position: absolute; inset-inline-end: 8px; bottom: 8px; width: 22px; height: 22px; border-radius: 50%; }
+  .theme-name { display: block; margin-top: 8px; font-weight: 700; }
+  .pct-pill { background: var(--accent); color: #fff; border-radius: 999px; padding: 2px 12px; font-weight: 800; direction: ltr; }
+  .font-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .font-sample { font-weight: 700; flex: 1; text-align: center; min-width: 90px; }
+  .opt-list { display: grid; gap: 10px; }
+  .opt-card { display: flex; flex-direction: column; gap: 4px; text-align: start; background: var(--card); border: 2px solid var(--border); border-radius: 14px; padding: 14px; color: var(--text); cursor: pointer; font-family: inherit; }
+  .opt-card.on { border-color: var(--accent); background: rgba(37, 99, 235, .08); }
+  .guide-card { padding: 14px; }
+  .guide-text { color: var(--muted); line-height: 1.7; margin: 8px 0 0; font-size: .95rem; }
+
   /* ===== Themes & font scale (controlled from Settings) ===== */
   :root { --input: #000000; }
   html[data-theme="light"] {
@@ -1048,13 +1087,13 @@ function extractBackupJson(text) {
   const m = text.match(/```json\s*([\s\S]*?)```/);
   return (m ? m[1] : text).trim();
 }
+let historyFilter = "all";
 function renderHistory() {
   const prog = activeProg();
   let html = `<button class="btn primary" data-go="day">🏋️ ${tr("رجوع للتمرين", "Back to workout")}</button>`;
   if (prog) html += cycleCard(prog);
   else html += `<div class="sub">${tr("اختار برنامج نشط عشان تشوف الدورة.", "Pick an active program to see the cycle.")}</div>`;
   html += `<button class="btn" data-newweek>🔄 ${tr("ابدأ دورة جديدة من النهارده", "Start a new cycle from today")}</button>`;
-  const escaped = buildBackup().replace(/&/g, "&amp;").replace(/</g, "&lt;");
   html += `<div class="card"><h2>${tr("النسخة الاحتياطية", "Backup")}</h2>
     <div class="sub">${tr("كل البيانات محفوظة على الموبايل ده بس. خد نسخة كل أسبوع.", "Your data lives on this phone only. Save a backup every week.")}</div>
     <button class="btn primary" data-backup-download>📦 ${tr("تحميل النسخة (ملف .md)", "Download backup (.md file)")}</button>
@@ -1067,15 +1106,26 @@ function renderHistory() {
       <div class="msg" id="backupMsg"></div>` : ""}
   </div>`;
 
-  const saved = savedAll(), data = logAll();
-  const dates = Object.keys(saved).filter(d => Object.values(saved[d] || {}).some(Boolean)).sort().reverse();
-  if (!dates.length) html += `<div class="sub">${tr("مفيش تسجيلات محفوظة لسه.", "No logs saved yet.")}</div>`;
+  const saved = savedAll(), data = logAll(), snaps = get("wl-snap-v1", {}), notesAll = get("wl-notes-v1", {});
+  const prs = get("wl-pr-v1", []);
+  const prDates = new Set(prs.map(p => p.date));
+  const allDates = Object.keys(saved).filter(d => Object.values(saved[d] || {}).some(Boolean)).sort().reverse();
+  const dates = historyFilter === "pr" ? allDates.filter(d => prDates.has(d)) : allDates;
+
+  html += `<div class="filter-row">
+    <button class="btn small ${historyFilter === "all" ? "primary" : ""}" data-hfilter="all">${tr("كل الجلسات", "All sessions")}</button>
+    <button class="btn small ${historyFilter === "pr" ? "primary" : ""}" data-hfilter="pr">🏆 ${tr("الأرقام القياسية", "Personal records")}</button>
+  </div>`;
+  if (!dates.length) html += `<div class="sub">${historyFilter === "pr" ? tr("مفيش أرقام قياسية لسه.", "No personal records yet.") : tr("مفيش تسجيلات محفوظة لسه.", "No logs saved yet.")}</div>`;
+
+  let lastMonth = "";
   dates.forEach(date => {
-    html += `<div class="card"><div class="prog-row"><button class="h-date" data-open="${date}">${date}</button></div>`;
+    const month = new Date(date + "T00:00:00").toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { month: "long", year: "numeric" });
+    if (month !== lastMonth) { html += `<h2 class="month-title">${month}</h2>`; lastMonth = month; }
+    const sessPrs = prs.filter(p => p.date === date);
     Object.keys(saved[date]).filter(id => saved[date][id]).forEach(dayId => {
       const found = findDay(dayId);
-      const snap = get("wl-snap-v1", {})[date]?.[dayId];
-      const notesAll = get("wl-notes-v1", {});
+      const snap = (snaps[date] || {})[dayId];
       const entries = data[date]?.[dayId] || {};
       const exMap = snap ? Object.fromEntries(snap.exercises.map(e => [e.id, e])) : found ? Object.fromEntries(found.day.exercises.map(e => [e.id, e])) : {};
       const groups = {};
@@ -1084,23 +1134,35 @@ function renderHistory() {
         if (!e.done && e.reps === "") return;
         (groups[keyEx(k)] ||= []).push({ si: keySi(k), e });
       });
+      const setCount = Object.values(groups).reduce((n, g) => n + g.length, 0);
       const dayTitle = snap ? `${esc(L(snap.progName))} · ${esc(L(snap.dayName))}` : found ? `${esc(L(found.prog.name))} · ${esc(L(found.day.name))}` : tr("يوم محذوف", "Deleted day");
-      html += `<div class="h-day"><div class="prog-row"><strong>${dayTitle}</strong><button class="btn small danger" data-del-date="${date}" data-del-day="${dayId}">${armed(`deldate|${date}|${dayId}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("🗑️ حذف", "🗑️ Delete")}</button></div>${notesAll[date] && notesAll[date][dayId] ? `<div class="sub">📝 ${esc(String(notesAll[date][dayId]))}</div>` : ""}`;
       const savedOrder = get("wl-order-v1", {})[date]?.[dayId] || [];
-      Object.entries(groups).sort((a, b) => {
-        const ia = savedOrder.indexOf(a[0]), ib = savedOrder.indexOf(b[0]);
-        return (ia < 0 ? 1e6 : ia) - (ib < 0 ? 1e6 : ib);
-      }).forEach(([exId, sets], idx) => {
+      const exHtml = Object.entries(groups).sort((x, y) => {
+        const ix = savedOrder.indexOf(x[0]), iy = savedOrder.indexOf(y[0]);
+        return (ix < 0 ? 1e6 : ix) - (iy < 0 ? 1e6 : iy);
+      }).map(([exId, sets], idx) => {
         const ex = exMap[exId];
-        // Show the name the exercise had when the workout was saved; renames apply from then on.
-        const snapEx = (((get("wl-snap-v1", {})[date] || {})[dayId] || {}).exercises || []).find(x => x.id === exId);
+        const snapEx = (((snaps[date] || {})[dayId] || {}).exercises || []).find(x => x.id === exId);
         const shown = snapEx || ex;
-        html += `<div class="h-line"><span class="ex-name">${idx + 1}. ${shown ? esc(L(shown.name)) : tr("تمرين محذوف", "Deleted exercise")}</span>
-          <div class="h-detail">${sets.sort((a, b) => a.si - b.si).map(s => `${s.si + 1}: ${fmtSet(ex, s.e)}`).join(" | ")}</div>${exNotesAll()[date] && exNotesAll()[date][dayId] && exNotesAll()[date][dayId][exId] ? `<div class="sub">📝 ${esc(String(exNotesAll()[date][dayId][exId]))}</div>` : ""}</div>`;
-      });
-      html += `</div>`;
+        const exNote = exNotesAll()[date] && exNotesAll()[date][dayId] && exNotesAll()[date][dayId][exId];
+        return `<div class="h-line"><span class="ex-name">${idx + 1}. ${shown ? esc(L(shown.name)) : tr("تمرين محذوف", "Deleted exercise")}</span>
+          <div class="h-detail">${sets.sort((a, b) => a.si - b.si).map(s2 => `${s2.si + 1}: ${fmtSet(ex, s2.e)}`).join(" | ")}</div>${exNote ? `<div class="sub">📝 ${esc(String(exNote))}</div>` : ""}</div>`;
+      }).join("");
+      const sessNote = notesAll[date] && notesAll[date][dayId];
+      html += `<details class="session">
+        <summary>
+          <span class="s-title">${dayTitle}</span>
+          <span class="s-meta">${setCount} ${tr("مجموعة", "sets")}${sessPrs.length ? ` · 🏆 ${sessPrs.length}` : ""}</span>
+          <span class="s-date">${date}</span>
+        </summary>
+        <div class="s-body">
+          ${sessNote ? `<div class="sub">📝 ${esc(String(sessNote))}</div>` : ""}
+          ${sessPrs.map(p => `<div class="pr-row">🏆 ${esc(p.name)} · ${p.weight} kg</div>`).join("")}
+          ${exHtml}
+          <div class="actions"><button class="btn small danger" data-del-date="${date}" data-del-day="${dayId}">${armed(`deldate|${date}|${dayId}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("🗑️ حذف اليوم", "🗑️ Delete day")}</button></div>
+        </div>
+      </details>`;
     });
-    html += `</div>`;
   });
   $("content").innerHTML = html;
 }
@@ -1365,42 +1427,56 @@ function renderDashboard() {
 function renderGuide() {
   const prog = activeProg();
   if (!prog) { $("content").innerHTML = card(tr("مفيش برنامج نشط", "No active program"), "", [goBtn(tr("روح للبرامج", "Go to Programs"), 'data-go="programs"')]); return; }
-  let html = `<div class="section-title">${tr("الشرح", "Guide")} · ${L(prog.name)}</div>`;
+  let html = `<div class="section-title">${tr("الشرح", "Guide")} · ${esc(L(prog.name))}</div>
+    <div class="sub">${tr("شرح مختصر لكل تمرين في برنامجك، عشان تتأكد إنك بتعمله صح.", "A short explanation of each exercise in your program, so you can make sure you do it right.")}</div>`;
   prog.days.forEach(d => {
-    html += `<h2 style="margin-top:18px">${L(d.name)}</h2>`;
+    html += `<h2 class="sec-h">${esc(L(d.name))} <span class="sub">· ${d.exercises.length} ${tr("تمرين", "exercises")}</span></h2>`;
     d.exercises.forEach(ex => {
       const info = ex.desc || DESC[enOf(ex.name)];
-      html += `<div class="exercise"><div class="ex-name">${esc(L(ex.name))}</div><div class="muscle">${esc(L(ex.muscle))}</div>${info ? `<p class="sub" style="line-height:1.6">${esc(L(info))}</p>` : ""}</div>`;
+      html += `<div class="card guide-card">
+        <div class="ex-head"><span class="ex-name">${esc(L(ex.name))}</span><span class="muscle">${esc(L(ex.muscle))}</span></div>
+        ${info ? `<p class="guide-text">${esc(L(info))}</p>` : `<p class="sub">${tr("مفيش شرح لسه لهذا التمرين.", "No description yet for this exercise.")}</p>`}
+      </div>`;
     });
   });
   $("content").innerHTML = html;
 }
 
+
 function renderPrograms() {
   const lib = loadLib();
+  const doneOf = p => { const c = cycleInfo(p); const cy = c.active || c.lastDone; return cy ? p.days.filter(d => cy.byDay[d.id]).length : 0; };
   let html = `<div class="section-title">${tr("البرامج", "Programs")}</div>
     <button class="btn primary" data-newprog>+ ${tr("برنامج جديد من الصفر", "New program from scratch")}</button>
-    <h2 style="margin-top:18px">${tr("برامجي", "My programs")}</h2>`;
-  if (!lib.programs.length) html += `<div class="sub">${tr("مفيش برامج لسه.", "No programs yet.")}</div>`;
+    <h2 class="sec-h">${tr("برامجي", "My programs")}</h2>`;
+  if (!lib.programs.length) html += `<div class="sub">${tr("مفيش برامج لسه. ابدأ ببرنامج جاهز من تحت، أو اعمل برنامجك.", "No programs yet. Start with a ready program below, or build your own.")}</div>`;
   lib.programs.forEach(p => {
     const active = p.id === lib.activeId;
-    html += `<div class="card"><div class="prog-row"><strong>${esc(L(p.name))}</strong>${active ? `<span class="badge">✅ ${tr("نشط", "Active")}</span>` : ""}</div>
-      <div class="sub">${p.days.length} ${tr("أيام", "days")} · ${targetOf(p)} ${tr("مجموعة", "sets")}</div>
-      <div class="actions">
+    const done = doneOf(p);
+    const pct = p.days.length ? Math.round((done / p.days.length) * 100) : 0;
+    html += `<div class="card prog-card ${active ? "is-active" : ""}">
+      <div class="prog-head"><strong class="prog-name">${esc(L(p.name))}</strong>${active ? `<span class="badge">✅ ${tr("نشط", "Active")}</span>` : ""}</div>
+      <div class="sub">${p.days.length} ${tr("أيام", "days")} · ${targetOf(p)} ${tr("مجموعة في الدورة", "sets per cycle")}</div>
+      ${active ? `<div class="vol-bar"><span style="width:${pct}%"></span></div><div class="sub">${tr(`الدورة: ${done} من ${p.days.length} أيام`, `Cycle: ${done} of ${p.days.length} days`)}</div>` : ""}
+      <div class="prog-actions">
         ${active ? "" : `<button class="btn small primary" data-activate="${p.id}">${tr("تفعيل", "Activate")}</button>`}
-        <button class="btn small" data-editprog="${p.id}">${tr("تعديل", "Edit")}</button>
-        <button class="btn small" data-dup="${p.id}">${tr("نسخ", "Copy")}</button>
-        <button class="btn small danger" data-delprog="${p.id}">${armed(`delprog|${p.id}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("حذف", "Delete")}</button>
+        <button class="btn small" data-editprog="${p.id}">✏️ ${tr("تعديل", "Edit")}</button>
+        <button class="btn small" data-dup="${p.id}">📄 ${tr("نسخ", "Copy")}</button>
+        <button class="btn small danger" data-delprog="${p.id}">${armed(`delprog|${p.id}`) ? tr("تأكيد؟", "Confirm?") : "🗑️"}</button>
       </div></div>`;
   });
-  html += `<h2 style="margin-top:18px">${tr("قوالب جاهزة (انسخها وعدّلها)", "Ready templates (copy and edit)")}</h2>`;
+  html += `<h2 class="sec-h">${tr("برامج جاهزة", "Ready programs")}</h2>`;
   TEMPLATES.forEach(t => {
-    html += `<div class="card"><strong>${L(t.name)}</strong>
+    const names = t.days.map(d => L(d.name)).join(" · ");
+    html += `<div class="card tpl-card">
+      <strong class="prog-name">${L(t.name)}</strong>
       <div class="sub">${t.days.length} ${tr("أيام", "days")}</div>
-      <div class="actions"><button class="btn small primary" data-tpl="${t.id}">${tr("نسخ وتعديل", "Copy and edit")}</button></div></div>`;
+      <div class="sub tpl-days">${esc(names)}</div>
+      <div class="prog-actions"><button class="btn small primary" data-tpl="${t.id}">${tr("نسخ وتعديل", "Copy and edit")}</button></div></div>`;
   });
   $("content").innerHTML = html;
 }
+
 
 function renderEditor() {
   const lib = loadLib();
@@ -1496,9 +1572,26 @@ function weightChart(list) {
 function renderMeasures() {
   const list = loadMeasures();
   const prevH = list.length ? list[0].height : "";
-  let html = `<div class="section-title">${tr("القياسات", "Measurements")}</div>
-    <div class="sub">${tr("قيس الطول والوزن كل أسبوعين. الـ BMI بيتحسب لوحده.", "Measure height and weight every two weeks. BMI is calculated automatically.")}</div>
-    <div class="card form">
+  const latest = list[0], first = list[list.length - 1];
+  const tile = (ico, val, lbl, hint = "") =>
+    `<div class="stat"><div class="stat-ico">${ico}</div><div class="stat-val">${val}</div><div class="stat-lbl">${lbl}</div>${hint ? `<div class="hint">${hint}</div>` : ""}</div>`;
+  const bmiColor = b => (b < 18.5 || b >= 25 ? "var(--amber)" : "var(--green)");
+  const arrow = v => (v > 0 ? "▲" : v < 0 ? "▼" : "•");
+
+  let html = `<div class="section-title">${tr("القياسات", "Measurements")}</div>`;
+  if (latest) {
+    const dw = list.length >= 2 ? latest.weight - first.weight : null;
+    html += `<div class="dash-grid">
+      ${tile("⚖️", `${latest.weight} kg`, tr("آخر وزن", "Latest weight"), tr(`بتاريخ ${latest.date}`, `on ${latest.date}`))}
+      ${tile("📐", `<span style="color:${bmiColor(latest.bmi)}">${latest.bmi}</span>`, "BMI", bmiCat(latest.bmi))}
+      ${dw === null
+        ? tile("📉", "—", tr("التغير", "Change"), tr("محتاج قياسين على الأقل", "Needs two measurements"))
+        : tile(arrow(dw), `${dw > 0 ? "+" : ""}${dw.toFixed(1)} kg`, tr("من أول قياس", "since the first one"), `${first.date}`)}
+      ${tile("🗓️", list.length, tr("قياس مسجّل", "measurements logged"))}
+    </div>`;
+  }
+  html += `<div class="card"><h2>${tr("رسم الوزن", "Weight chart")}</h2>${weightChart(list)}</div>`;
+  html += `<div class="card form"><h2>${tr("قياس جديد", "New measurement")}</h2>
       <label>${tr("التاريخ", "Date")}<input type="date" id="mDate" value="${todayKey()}" lang="en-GB" dir="ltr"></label>
       <label>${tr("الطول (سم)", "Height (cm)")}<input type="number" id="mH" step="0.1" inputmode="decimal" value="${prevH}"></label>
       <label>${tr("الوزن (كجم)", "Weight (kg)")}<input type="number" id="mW" step="0.1" inputmode="decimal"></label>
@@ -1506,30 +1599,26 @@ function renderMeasures() {
       <button class="btn primary" data-msave>${tr("💾 احفظ القياس", "💾 Save measurement")}</button>
       <div class="msg" id="mMsg"></div>
     </div>`;
-  if (list.length >= 2) {
-    const first = list[list.length - 1], latest = list[0];
-    const dw = latest.weight - first.weight, db = latest.bmi - first.bmi;
-    const sign = v => (v > 0 ? "+" : "") + v.toFixed(1);
-    html += `<div class="card"><h2>${tr("التغير من أول قياس", "Change since first measurement")}</h2>
-      <div class="vol-row"><span>${tr("الوزن", "Weight")}</span><span>${sign(dw)} kg</span></div>
-      <div class="vol-row"><span>BMI</span><span>${sign(db)}</span></div>
-      <div class="sub">${first.date} → ${latest.date}</div></div>`;
+  if (!list.length) {
+    html += `<div class="sub">${tr("مفيش قياسات لسه. سجّل أول قياس عشان تبدأ تتابع.", "No measurements yet. Log your first one to start tracking.")}</div>`;
+  } else {
+    html += `<div class="card"><h2>${tr("كل القياسات", "All measurements")}</h2>`;
+    list.forEach((m, i) => {
+      const prev = list[i + 1];
+      const diff = prev ? m.weight - prev.weight : null;
+      html += `<div class="tl-row">
+        <div class="tl-date">${m.date}</div>
+        <div class="tl-main"><b>${m.weight} kg</b> · BMI <span style="color:${bmiColor(m.bmi)}">${m.bmi}</span> · <span class="sub">${bmiCat(m.bmi)}</span></div>
+        <div class="tl-delta">${diff === null ? "" : `${arrow(diff)} ${diff > 0 ? "+" : ""}${diff.toFixed(1)}`}</div>
+        <button class="btn small danger" data-mdel="${m.id}">${armed(`mdel|${m.id}`) ? tr("تأكيد؟", "Confirm?") : "✕"}</button>
+      </div>`;
+    });
+    html += `</div>`;
   }
-  html += `<div class="card"><h2>${tr("رسم الوزن", "Weight chart")}</h2>${weightChart(list)}</div>`;
-  if (!list.length) html += `<div class="sub">${tr("مفيش قياسات لسه.", "No measurements yet.")}</div>`;
-  list.forEach((m, i) => {
-    const prev = list[i + 1];
-    const diff = prev ? m.weight - prev.weight : null;
-    const diffTxt = diff === null ? "" : ` (${diff > 0 ? "+" : ""}${diff.toFixed(1)} kg)`;
-    html += `<div class="card"><div class="prog-row"><strong>${m.date}</strong>
-      <button class="btn small danger" data-mdel="${m.id}">${armed(`mdel|${m.id}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("حذف", "Delete")}</button></div>
-      <div class="vol-row"><span>${tr("الطول", "Height")}</span><span>${m.height} cm</span></div>
-      <div class="vol-row"><span>${tr("الوزن", "Weight")}</span><span>${m.weight} kg${diffTxt}</span></div>
-      <div class="vol-row"><span>BMI</span><span>${m.bmi} · ${bmiCat(m.bmi)}</span></div></div>`;
-  });
   $("content").innerHTML = html;
   updateBmi();
 }
+
 // Reminder to take a backup, once a week, when there is data to lose.
 function renderBackupReminder() {
   if (!Object.keys(savedAll()).length) return;
@@ -2003,34 +2092,48 @@ function isDayFullyDone(data, date, dayId, day) {
 function renderSettings() {
   const ui = getUI();
   const pct = Math.round(ui.scale * 100);
-  const themeBtns = Object.entries(THEMES).map(([k, t]) =>
-    `<button class="btn small ${ui.theme === k ? "primary" : ""}" data-theme-set="${k}">${tr(t.ar, t.en)}</button>`).join("");
+  const swatch = { dark: ["#000000", "#1e3a8a"], light: ["#f4f5f7", "#2563eb"], navy: ["#0a1128", "#3b82f6"], gedo: ["#070707", "#e11d1d"], gold: ["#fdf6ea", "#c8963e"] };
+  const themeCards = Object.entries(THEMES).map(([k, t]) => {
+    const [bg, ac] = swatch[k] || swatch.dark;
+    return `<button class="theme-card ${ui.theme === k ? "on" : ""}" data-theme-set="${k}">
+      <span class="swatch" style="background:${bg}"><i style="background:${ac}"></i></span>
+      <span class="theme-name">${tr(t.ar, t.en)}</span>
+    </button>`;
+  }).join("");
   $("content").innerHTML = `<div class="section-title">${tr("الإعدادات", "Settings")}</div>
-    <div class="card"><h2>${tr("حجم الخط", "Font size")}</h2>
-      <div class="prog-row">
+
+    <h2 class="sec-h">🎨 ${tr("المظهر", "Appearance")}</h2>
+    <div class="card"><div class="sub">${tr("اختار الثيم اللي يريحك", "Pick the theme you like")}</div>
+      <div class="theme-grid">${themeCards}</div></div>
+
+    <div class="card"><div class="prog-head"><strong>${tr("حجم الخط", "Font size")}</strong><span class="pct-pill">${pct}%</span></div>
+      <div class="sub">${tr("ده بيأثر على كل التطبيق", "This affects the whole app")}</div>
+      <div class="font-row">
         <button class="btn small" data-fs-step="-1">A−</button>
-        <strong>${pct}%</strong>
+        <span class="font-sample" style="font-size:${(ui.scale * 1).toFixed(2)}em">${tr("نص تجريبي", "Sample text")}</span>
         <button class="btn small" data-fs-step="1">A+</button>
         <button class="btn small" data-fs-step="0">${tr("إعادة", "Reset")}</button>
       </div></div>
-    <div class="card"><h2>${tr("الثيم", "Theme")}</h2>
-      <div class="actions">${themeBtns}</div></div>
-    <div class="card"><h2>${tr("الراحة بعد كل مجموعة", "Rest after each set")}</h2>
-      <div class="actions">
-        <button class="btn small ${!ui.autoRest ? "primary" : ""}" data-rest-mode="manual">${tr("يدوي", "Manual")}</button>
-        <button class="btn small ${ui.autoRest ? "primary" : ""}" data-rest-mode="auto">${tr("تلقائي بعد تعليم المجموعة", "Automatic after ticking a set")}</button>
-      </div></div>`;
+
+    <h2 class="sec-h">⏱️ ${tr("الراحة", "Rest")}</h2>
+    <div class="opt-list">
+      <button class="opt-card ${!ui.autoRest ? "on" : ""}" data-rest-mode="manual">
+        <strong>${tr("يدوي", "Manual")}</strong><span class="sub">${tr("المؤقت بيبدأ لما تضغط ابدأ بنفسك", "The timer starts when you press Start")}</span></button>
+      <button class="opt-card ${ui.autoRest ? "on" : ""}" data-rest-mode="auto">
+        <strong>${tr("تلقائي", "Automatic")}</strong><span class="sub">${tr("المؤقت بيبدأ أول ما تعلّم أي مجموعة ✓", "The timer starts as soon as you tick a set ✓")}</span></button>
+    </div>`;
 }
 
+
 // ============ One-time "what's new" message ============
-const WHATS_NEW_VERSION = "v13";
+const WHATS_NEW_VERSION = "v14";
 function showWhatsNew() {
   if (get("wl-whatsnew-seen", "") === WHATS_NEW_VERSION) return;
   const box = document.createElement("div");
   box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:200;";
   box.innerHTML = `<div class="card" style="max-width:420px;width:100%;margin:0;">
-    <h2>${tr("تجربة أحلى 🎉", "A better experience 🎉")}</h2>
-    <p>${tr("احتفال بعد كل تمرين، ورقم قياسي جديد لما تكسر أحسن وزنك، وإنجازات وسلسلة أسابيع، وشاشة رئيسية بحلقات التقدم. وتقدر تشارك ملخص أسبوعك كصورة.", "A celebration after every workout, personal records when you beat your best weight, achievements and a weekly streak, and a home screen with progress rings. You can also share your week as an image.")}</p>
+    <h2>${tr("شاشات أوضح وأجمل ✨", "Cleaner, nicer screens ✨")}</h2>
+    <p>${tr("القياسات والسجل والبرامج والإعدادات بقت أوضح، والسجل مرتب حسب الشهر، والجلسة بتتفتح بضغطة، وفيه فلتر للأرقام القياسية.", "Measurements, history, programs and settings look clearer. History is grouped by month, sessions open with one tap, and there is a personal records filter.")}</p>
     <div class="actions"><button class="btn primary" id="whatsNewOk">${tr("تمام", "Got it")}</button></div>
   </div>`;
   document.body.appendChild(box);
@@ -2192,6 +2295,7 @@ document.addEventListener("click", e => {
 
   if ((b = q("[data-go]"))) { go(b.dataset.go); return; }
   if (q("[data-share]")) { shareWeekImage(); return; }
+  if ((b = q("[data-hfilter]"))) { historyFilter = b.dataset.hfilter; renderHistory(); return; }
   if (q("[data-start]")) {
     const prog = activeProg();
     if (prog) curDay = nextDayFor(prog).id;
