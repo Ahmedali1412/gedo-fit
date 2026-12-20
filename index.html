@@ -2799,17 +2799,20 @@ document.addEventListener("click", e => {
 });
 
 // ============ Android back button ============
-// One guard entry sits on top of the history. Each back press consumes it, the handler decides
-// what to do, then puts the guard back. Leaving the app always goes through a confirmation dialog.
+// Several guard entries sit on top of the page's own entry. Each back press removes one guard,
+// the handler decides what happens, and puts one guard back. So the app never reaches the point
+// where the phone would close it, unless the user confirms in the exit dialog.
+const GUARDS = 3;
 let confirmOpen = false, leaving = false;
 const pushGuard = () => history.pushState({ gedoGuard: true }, "");
-pushGuard();
+for (let i = 0; i < GUARDS; i++) pushGuard();
 function closeExitConfirm() {
   confirmOpen = false;
   const box = document.getElementById("exitConfirm");
   if (box) box.remove();
 }
 function showExitConfirm() {
+  if (document.getElementById("exitConfirm")) return;
   confirmOpen = true;
   const box = document.createElement("div");
   box.id = "exitConfirm";
@@ -2822,48 +2825,20 @@ function showExitConfirm() {
       <button class="btn primary" id="exitYes">${tr("نعم، اخرج", "Yes, exit")}</button>
     </div></div>`;
   document.body.appendChild(box);
-  box.querySelector("#exitStay").addEventListener("click", closeExitConfirm);
+  box.querySelector("#exitStay").addEventListener("click", () => { closeExitConfirm(); pushGuard(); });
   box.querySelector("#exitYes").addEventListener("click", () => {
     leaving = true;
     closeExitConfirm();
-    history.back();          // removes the guard; the next popstate below steps out of the app
+    history.go(-GUARDS);   // drop every guard; the popstate below then steps out of the app
   });
 }
 window.addEventListener("popstate", () => {
-  if (leaving) { history.back(); return; }
+  if (leaving) { history.back(); return; }                        // finish leaving the app
   if (drawerOpen) { setDrawer(false); pushGuard(); return; }      // 1) menu open: back closes it
   if (confirmOpen) { closeExitConfirm(); pushGuard(); return; }   // 2) dialog open: back = stay
   if (view !== "dashboard") { go("dashboard"); pushGuard(); return; } // 3) other screen: back goes Home
   showExitConfirm(); pushGuard();                                  // 4) Home: always ask first
 });
-
-let pendingRestore = null;
-function handleRestoreFile(input) {
-  const f = input.files && input.files[0];
-  if (!f) return;
-  const show = (html) => { const x = $("restoreMsg"); if (x) x.innerHTML = html; };
-  const reader = new FileReader();
-  reader.onload = () => {
-    let obj = null;
-    try { obj = JSON.parse(extractBackupJson(String(reader.result))); } catch (err) { obj = null; }
-    if (!obj || obj.app !== "gedo-fit" || !obj.data || typeof obj.data !== "object") {
-      pendingRestore = null;
-      show(tr("الملف ده مش نسخة صالحة من GEDO FIT.", "This file is not a valid GEDO FIT backup."));
-      return;
-    }
-    pendingRestore = obj;
-    show(`<div style="margin-bottom:8px">${tr("الاستعادة هتستبدل كل بياناتك الحالية. متأكد؟", "Restoring replaces all your current data. Are you sure?")}</div>
-      <button class="btn danger" data-restore-confirm>${tr("نعم، استعيد النسخة", "Yes, restore it")}</button>`);
-  };
-  reader.readAsText(f);
-}
-function showToast(text) {
-  const t = document.createElement("div");
-  t.textContent = text;
-  t.style.cssText = "position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 18px;border-radius:999px;font-size:.95rem;z-index:400;max-width:90%;text-align:center;";
-  document.body.appendChild(t);
-  setTimeout(() => t.remove(), 2200);
-}
 
 // ============ Start ============
 applyUI();
