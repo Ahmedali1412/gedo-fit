@@ -153,6 +153,12 @@
     color: transparent;
   }
 
+  /* Chart labels and secondary text: readable on every theme */
+  :root { --chart-val: #e5e7eb; --chart-date: #9ca3af; }
+  .wc-val { fill: var(--chart-val); }
+  .wc-date { fill: var(--chart-date); }
+  html[data-theme="light"], html[data-theme="gold"] { --chart-val: #1f2937; --chart-date: #4b5563; --muted: #4b5563; }
+
   /* ===== Dashboard ===== */
   .dash-hello { font-size: 1.3rem; font-weight: 800; margin: 4px 0 12px; }
   .dash-hero { background: linear-gradient(135deg, var(--accent), var(--red)); color: #fff; border: none; padding: 18px; box-shadow: 0 10px 28px rgba(0,0,0,.35); }
@@ -1668,8 +1674,8 @@ function weightChart(list) {
   const y = w => H - P - ((w - min) / span) * (H - 2 * P);
   const line = pts.map((m, i) => `${x(i).toFixed(1)},${y(m.weight).toFixed(1)}`).join(" ");
   const dots = pts.map((m, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(m.weight).toFixed(1)}" r="4" fill="#2563eb"/>
-    <text x="${x(i).toFixed(1)}" y="${(y(m.weight) - 9).toFixed(1)}" font-size="11" fill="#e5e7eb" text-anchor="middle">${m.weight}</text>
-    <text x="${x(i).toFixed(1)}" y="${H - 6}" font-size="9" fill="#9ca3af" text-anchor="middle">${m.date.slice(5)}</text>`).join("");
+    <text x="${x(i).toFixed(1)}" y="${(y(m.weight) - 9).toFixed(1)}" font-size="11" class="wc-val" text-anchor="middle">${m.weight}</text>
+    <text x="${x(i).toFixed(1)}" y="${H - 6}" font-size="9" class="wc-date" text-anchor="middle">${m.date.slice(5)}</text>`).join("");
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="direction:ltr"><polyline points="${line}" fill="none" stroke="#2563eb" stroke-width="2.5"/>${dots}</svg>`;
 }
 
