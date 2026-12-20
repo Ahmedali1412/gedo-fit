@@ -2145,7 +2145,11 @@ function showWhatsNew() {
 
 // ============ Drawer ============
 let drawerOpen = false;
-function setDrawer(open) {
+// Opening the menu adds a history entry, so the Android back button can close it cleanly.
+let suppressPop = false;
+function setDrawer(open, fromPop = false) {
+  if (open && !drawerOpen) history.pushState({ gedoDrawer: true }, "");
+  if (!open && drawerOpen && !fromPop) { suppressPop = true; history.back(); }
   drawerOpen = open;
   $("drawer").classList.toggle("open", open);
   $("overlay").classList.toggle("open", open);
@@ -2709,8 +2713,9 @@ function showToast(text) {
 }
 history.pushState({ gedoGuard: true }, "");
 window.addEventListener("popstate", () => {
+  if (suppressPop) { suppressPop = false; return; }
   // 1) Drawer open: back closes it.
-  if (drawerOpen) { setDrawer(false); history.pushState({ gedoGuard: true }, ""); return; }
+  if (drawerOpen) { setDrawer(false, true); return; }
   // 2) Any screen other than Home: back goes to Home.
   if (view !== "dashboard") { go("dashboard"); history.pushState({ gedoGuard: true }, ""); return; }
   // 3) On Home, second back within 2 seconds: leave the app.
