@@ -429,16 +429,11 @@ const tr = (ar, en) => (lang === "ar" ? ar : en);
 const L = v => (typeof v === "string" ? v : (v && (v[lang] || v.en)) || "");
 const $ = id => document.getElementById(id);
 const get = (k, f) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? f; } catch (e) { return f; } };
-let storageWarned = false;
 const put = (k, v) => {
   try { localStorage.setItem(k, JSON.stringify(v)); return true; }
   catch (e) {
-    // Quota full: warn loudly, silently losing data is the worst outcome here.
-    if (!storageWarned) {
-      storageWarned = true;
-      const b = $("banner");
-      if (b) b.innerHTML += `<div class="banner" style="border-color:var(--danger);color:var(--danger)">${tr("⚠️ مساحة التخزين ممتلئة! اعمل نسخة احتياطية من السجل وامسح سجلات قديمة، وإلا البيانات مش هتتحفظ.", "⚠️ Storage is full! Take a backup from History and delete old logs, or your data will not be saved.")}</div>`;
-    }
+    // Quota full: say so on every failed save, so nothing is lost silently.
+    showToast(tr("⚠️ مساحة التخزين ممتلئة! البيانات دي مش هتتحفظ. اعمل نسخة احتياطية من السجل.", "⚠️ Storage is full! This data was not saved. Back up your history now."));
     return false;
   }
 };
@@ -1017,6 +1012,7 @@ function renderDay() {
     const prev = lastSession(curDay, ex.id, date);
     const info = ex.desc || DESC[enOf(ex.name)];
     html += `<div class="exercise"><div class="ex-head"><span class="ex-name">${idx + 1}. ${esc(L(ex.name))}</span><span class="muscle">${esc(L(ex.muscle))}</span></div>`;
+    if (prev) html += `<button class="btn small" data-repeat="${ex.id}" style="margin:6px 0 0">↻ ${tr("نفس اللي فات", "Same as last time")}</button>`;
     if (info) html += `<details class="desc"><summary>ℹ ${tr("شرح التمرين", "Exercise guide")}</summary><div>${esc(L(info))}</div></details>`;
     if (prev) html += `<div class="last">${tr("آخر مرة", "Last")} (${prev.date}): ${prev.sets.map(s => fmtSet(ex, s.e)).join(" | ")}</div>`;
     const prevNote = lastExNote(curDay, ex.id, date);
@@ -1729,12 +1725,17 @@ function renderMeasures() {
   updateBmi();
 }
 
-// Reminder to take a backup, once a week, when there is data to lose.
+// Number of saved workouts so far (a session is one saved day).
+function savedSessionCount() {
+  return Object.values(savedAll()).reduce((n, days) => n + Object.values(days || {}).filter(Boolean).length, 0);
+}
+const BACKUP_EVERY_SESSIONS = 5;
+// Reminder to take a backup after every few saved workouts, since all data lives in this browser.
 function renderBackupReminder() {
-  if (!Object.keys(savedAll()).length) return;
-  const last = get("wl-backup-at", null);
-  const gap = last ? dayDiff(last.slice(0, 10), todayKey()) : 999;
-  if (gap >= 7) $("banner").innerHTML += `<div class="banner">${tr("ما خدتش نسخة احتياطية من أكتر من أسبوع. خدها من السجل.", "No backup for over a week. Take one from History.")}</div>`;
+  const total = savedSessionCount();
+  if (!total) return;
+  const atBackup = get("wl-backup-sessions", 0);
+  if (total - atBackup >= BACKUP_EVERY_SESSIONS) $("banner").innerHTML += `<div class="banner">${tr(`سجلت ${total - atBackup} تمارين من آخر نسخة احتياطية. خد نسخة من السجل.`, `You have ${total - atBackup} workouts since your last backup. Take one from History.`)}</div>`;
 }
 // Reminder every two weeks.
 function renderMeasureReminder() {
@@ -1781,6 +1782,20 @@ function renderDayTabs() {
   if (view !== "day" || !prog) { bar.innerHTML = ""; return; }
   bar.innerHTML = prog.days.map(d => `<button class="tab ${d.id === curDay ? "active" : ""}" data-day="${d.id}">${esc(L(d.name))}</button>`).join("");
 }
+// Keeps the screen on while logging a workout (day view). Released everywhere else.
+let wakeLock = null;
+async function syncWakeLock() {
+  const want = view === "day" && !document.hidden && "wakeLock" in navigator;
+  if (want && !wakeLock) {
+    try {
+      wakeLock = await navigator.wakeLock.request("screen");
+      wakeLock.addEventListener("release", () => { wakeLock = null; });
+    } catch (e) { wakeLock = null; }
+  } else if (!want && wakeLock) {
+    wakeLock.release().catch(() => {});
+    wakeLock = null;
+  }
+}
 function refreshAll() {
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
@@ -1792,6 +1807,7 @@ function refreshAll() {
   updateDateLabel();
   renderCardio();
   renderTabsAndDrawer();
+  syncWakeLock();
 }
 function renderTabsAndDrawer() {
   renderDrawer();
@@ -2494,6 +2510,7 @@ document.addEventListener("click", e => {
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       put("wl-backup-at", new Date().toISOString());
+      put("wl-backup-sessions", savedSessionCount());
       show(tr("اتحفظ الملف ✅", "File saved ✅"));
       return;
     }
@@ -2502,6 +2519,7 @@ document.addEventListener("click", e => {
       return dl.save({ filename, data: md });
     }).then(() => {
       put("wl-backup-at", new Date().toISOString());
+      put("wl-backup-sessions", savedSessionCount());
       show(tr("اتحفظ الملف ✅", "File saved ✅"));
     }).catch(err => {
       if (err && err.code === "declined") show(tr("إلغيت الحفظ.", "Save cancelled."));
@@ -2526,6 +2544,27 @@ document.addEventListener("click", e => {
     return;
   }
 
+  if ((b = q("[data-repeat]"))) {
+    const date = $("dateInput").value, prog = activeProg();
+    if (!prog || isSaved(date, curDay) || date > todayKey()) return;
+    const day = prog.days.find(d => d.id === curDay);
+    const exId = b.dataset.repeat;
+    const prevSession = lastSession(curDay, exId, date);
+    const ex = day && day.exercises.find(x => x.id === exId);
+    if (!prevSession || !ex) return;
+    const data = logAll();
+    ex.weights.forEach((_, si) => {
+      const src = prevSession.sets.find(s => s.si === si)?.e;
+      if (!src) return;
+      const entry = getEntry(data, date, curDay, day, exId, si);
+      if (entry.done) return; // never overwrite a set already ticked
+      entry.reps = src.reps;
+      entry.weight = src.weight;
+    });
+    logPut(data);
+    renderDay();
+    return;
+  }
   if ((b = q("[data-check]"))) {
     const date = $("dateInput").value, prog = activeProg();
     if (!prog || isSaved(date, curDay) || date > todayKey()) return;
@@ -2893,7 +2932,7 @@ function showToast(text) {
 applyUI();
 restoreTimer();
 showWhatsNew();
-document.addEventListener("visibilitychange", () => { if (document.hidden) saveTimerState(); else resumeTimer(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) saveTimerState(); else resumeTimer(); syncWakeLock(); });
 refreshAll();
 for (let sec = 15; sec <= 600; sec += 15) $("durList").insertAdjacentHTML("beforeend", `<option value="${fmtMMSS(sec)}">`);
 </script>
