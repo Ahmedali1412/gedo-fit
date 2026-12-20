@@ -2833,7 +2833,7 @@ function showExitConfirm(isHome = true) {
       <button class="btn primary" id="exitYes">${yesLabel}</button>
     </div></div>`;
   document.body.appendChild(box);
-  box.querySelector("#exitStay").addEventListener("click", () => { closeExitConfirm(); pushGuard(); });
+  box.querySelector("#exitStay").addEventListener("click", () => closeExitConfirm());
   box.querySelector("#exitYes").addEventListener("click", () => {
     if (isHome) {
       leaving = true;
@@ -2842,7 +2842,6 @@ function showExitConfirm(isHome = true) {
     } else {
       closeExitConfirm();
       go("dashboard");
-      pushGuard();
     }
   });
 }
