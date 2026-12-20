@@ -2846,7 +2846,7 @@ function showExitConfirm(isHome = true) {
   });
 }
 window.addEventListener("popstate", () => {
-  if (leaving) { history.back(); return; }                        // finish leaving the app
+  if (leaving) return;                                            // history is at the first entry: nothing left to undo
   if (drawerOpen) { setDrawer(false); pushGuard(); return; }      // 1) menu open: back closes it
   if (confirmOpen) { closeExitConfirm(); pushGuard(); return; }   // 2) dialog open: back = stay
   if (view !== "dashboard") { showExitConfirm(false); pushGuard(); return; } // 3) other screen: ask "Return to Home?"
