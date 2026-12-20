@@ -1081,7 +1081,7 @@ function cycleCard(prog) {
     : tr("مفيش دورة بدأت لسه", "No cycle started yet");
   let html = `<div class="card"><h2>${title}</h2>`;
   if (!cyc) {
-    html += `<div class="sub">${tr(`ابدأ بأول يوم: ${L(startDay.name)}`, `Start with the first day: ${L(startDay.name)}`)}</div></div>`;
+    html += `<div class="sub">${tr(`ابدأ بأول يوم: ${esc(L(startDay.name))}`, `Start with the first day: ${esc(L(startDay.name))}`)}</div></div>`;
     return html;
   }
   const dates = Object.values(cyc.byDay).sort();
@@ -1093,13 +1093,13 @@ function cycleCard(prog) {
     const done = dd ? Object.values((data[dd] && data[dd][day.id]) || {}).filter(e => e.done).length : 0;
     total += done;
     planned += pl;
-    html += `<div class="vol-row"><span>${dd ? "✅" : "⬜"} ${L(day.name)}</span><span>${dd ? dd + " · " : ""}${done} / ${pl} ${tr("مجموعة", "sets")}</span></div>`;
+    html += `<div class="vol-row"><span>${dd ? "✅" : "⬜"} ${esc(L(day.name))}</span><span>${dd ? dd + " · " : ""}${done} / ${pl} ${tr("مجموعة", "sets")}</span></div>`;
   });
   const pct = Math.min(100, Math.round((total / (planned || 1)) * 100));
   html += `<div class="vol-bar"><span style="width:${pct}%"></span></div>`;
   html += `<div class="vol-row"><strong>${tr("إجمالي الدورة", "Cycle total")}</strong><strong>${total} / ${planned}</strong></div>`;
-  if (active) html += `<div class="sub">${tr("الخطوة الجاية", "Next up")}: ${L(nextDayFor(prog).name)}</div>`;
-  else html += `<div class="sub">${tr("الدورة الجاية هتبدأ بـ", "Next cycle starts with")}: ${L(startDay.name)}</div>`;
+  if (active) html += `<div class="sub">${tr("الخطوة الجاية", "Next up")}: ${esc(L(nextDayFor(prog).name))}</div>`;
+  else html += `<div class="sub">${tr("الدورة الجاية هتبدأ بـ", "Next cycle starts with")}: ${esc(L(startDay.name))}</div>`;
   return html + `</div>`;
 }
 // Every key the app stores. A backup is exactly these keys, copied as they are.
@@ -1573,7 +1573,7 @@ function renderPrograms() {
   TEMPLATES.forEach(t => {
     const names = t.days.map(d => L(d.name)).join(" · ");
     html += `<div class="card tpl-card">
-      <strong class="prog-name">${L(t.name)}</strong>
+      <strong class="prog-name">${esc(L(t.name))}</strong>
       <div class="sub">${t.days.length} ${tr("أيام", "days")}</div>
       <div class="sub tpl-days">${esc(names)}</div>
       <div class="prog-actions"><button class="btn small primary" data-tpl="${t.id}">${tr("نسخ وتعديل", "Copy and edit")}</button></div></div>`;
@@ -1773,7 +1773,7 @@ function renderDayTabs() {
   const prog = activeProg();
   const bar = $("daytabs");
   if (view !== "day" || !prog) { bar.innerHTML = ""; return; }
-  bar.innerHTML = prog.days.map(d => `<button class="tab ${d.id === curDay ? "active" : ""}" data-day="${d.id}">${L(d.name)}</button>`).join("");
+  bar.innerHTML = prog.days.map(d => `<button class="tab ${d.id === curDay ? "active" : ""}" data-day="${d.id}">${esc(L(d.name))}</button>`).join("");
 }
 function refreshAll() {
   document.documentElement.lang = lang;
@@ -1781,7 +1781,7 @@ function refreshAll() {
   $("langBtn").textContent = tr("English", "عربي");
   const prog = activeProg();
   $("subtitle").textContent = prog
-    ? `${L(prog.name)} · ${targetOf(prog)} ${tr("مجموعة في الأسبوع", "sets/week")}`
+    ? `${esc(L(prog.name))} · ${targetOf(prog)} ${tr("مجموعة في الأسبوع", "sets/week")}`
     : tr("مفيش برنامج نشط", "No active program");
   updateDateLabel();
   renderCardio();

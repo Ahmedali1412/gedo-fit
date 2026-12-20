@@ -1,5 +1,5 @@
 // GEDO FIT service worker: offline app shell, network-first pages, cache-first assets.
-const CACHE = "gedo-fit-v13";
+const CACHE = "gedo-fit-v14";
 const ASSETS = [
   "./",
   "./index.html",
