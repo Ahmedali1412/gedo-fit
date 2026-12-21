@@ -15,7 +15,7 @@
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap');
   :root {
-    --bg: #000000; --card: #111113; --text: #ffffff; --muted: #9ca3af;
+    --bg: #000000; --card: #111113; --text: #ffffff; --muted: #b8bec8;
     --accent: #2563eb; --done: #22c55e; --danger: #ef4444; --warn: #eab308; --border: #26262b;
     color-scheme: dark;
     padding-top: env(safe-area-inset-top, 0px);
@@ -26,7 +26,7 @@
   body { margin: 0; font-family: "Cairo", system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 12px 12px 170px; font-size: 1rem; }
   h1 { font-size: 1.15rem; margin: 0 0 2px; font-weight: 800; }
   h2 { font-size: 1rem; margin: 0 0 8px; font-weight: 800; }
-  .sub { color: var(--muted); font-size: 0.85rem; }
+  .sub { color: var(--muted); font-size: 0.92rem; }
   header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
   .hdr { display: flex; gap: 8px; align-items: center; }
   .menu-btn, .lang-btn { padding: 10px 16px; min-height: 52px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; font-size: 1.15rem; }
@@ -41,17 +41,17 @@
   .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
   .tab { flex: 1 1 30%; padding: 14px 4px; border: 1px solid var(--border); background: var(--card); color: var(--text); border-radius: 10px; font-size: 0.95rem; cursor: pointer; }
   .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); box-shadow: 0 6px 18px rgba(37,99,235,.35); }
-  .section-title { font-size: 1.4rem; font-weight: 800; margin: 4px 0 14px; padding-bottom: 6px; border-bottom: 2px solid var(--accent); }
+  .section-title { font-size: 1.4rem; font-weight: 800; margin: 4px 0 14px; padding-bottom: 6px; border-bottom: 2px solid var(--border); }
   .exercise { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 10px; }
   .ex-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
   .ex-name { font-weight: 800; font-size: 0.95rem; }
-  .muscle { color: var(--muted); font-size: 0.82rem; }
-  .last { color: var(--muted); font-size: 0.8rem; margin-top: 4px; direction: ltr; text-align: start; }
+  .muscle { color: var(--muted); font-size: 0.9rem; }
+  .last { color: var(--muted); font-size: 0.88rem; margin-top: 4px; direction: ltr; text-align: start; }
   .desc { margin-top: 6px; }
   .desc summary { cursor: pointer; color: var(--accent); font-size: 0.88rem; }
   .desc div { color: var(--muted); font-size: 0.9rem; margin-top: 6px; line-height: 1.5; }
   .set-row { display: grid; grid-template-columns: 62px 1fr 1fr 54px; gap: 6px; align-items: center; margin-top: 8px; }
-  .set-label { color: var(--muted); font-size: 0.85rem; }
+  .set-label { color: var(--muted); font-size: 0.9rem; }
   button.set-label { width: 100%; background: none; border: 1px dashed var(--border); border-radius: 8px; font-family: inherit; cursor: pointer; padding: 8px 2px; }
   button.set-label.skip-on { color: var(--danger); border-color: var(--danger); text-decoration: line-through; }
   .set-row.skipped input, .set-row.skipped .check { opacity: .4; }
@@ -119,6 +119,12 @@
   .bn-item span { font-size: 1.3rem; line-height: 1; }
   .bn-item small { font-size: 0.75rem; font-weight: 700; }
   .bn-item.active { background: var(--accent); color: #fff; }
+  .bn-item, .btn, .check, .tab { transition: transform .12s ease, background .2s ease; }
+  .bn-item:active, .btn:active, .check:active, .tab:active { transform: scale(.96); }
+  .ach-card summary { cursor: pointer; list-style: none; }
+  .ach-card summary::-webkit-details-marker { display: none; }
+  .ach-card summary h2 { display: inline-block; margin: 0; }
+  @media (prefers-reduced-motion: reduce) { .bn-item, .btn, .check, .tab { transition: none; } .bn-item:active, .btn:active, .check:active, .tab:active { transform: none; } }
   .drawer-stats { background: var(--input); border: 1px solid var(--border); border-radius: 12px; padding: 12px; font-size: 0.95rem; }
   /* ===== Visual design v3: clear headings, readable sizes, colors per meaning ===== */
   :root { --accent: #2979ff; --red: #1e3a8a; --green: #00e676; --amber: #ffc400; }
@@ -202,7 +208,8 @@
   .ring-txt span { color: var(--muted); font-size: .72rem; }
   .streak-line { flex-basis: 100%; text-align: center; font-weight: 800; color: var(--amber); padding-top: 4px; }
   .badges { display: flex; flex-wrap: wrap; gap: 8px; }
-  .badge-chip { border: 1px dashed var(--border); border-radius: 999px; padding: 6px 12px; font-size: .9rem; color: var(--muted); }
+  .badge-chip { border: 1px dashed var(--border); border-radius: 999px; padding: 6px 12px; font-size: .95rem; color: var(--muted); }
+  .badge-chip small { font-size: .8rem; margin-inline-start: 4px; opacity: .9; font-variant-numeric: tabular-nums; }
   .badge-chip.on { border: 1px solid var(--green); color: var(--text); background: rgba(34, 197, 94, .12); }
   .pr-row { background: rgba(250, 204, 21, .15); border: 1px solid #facc15; border-radius: 12px; padding: 10px 12px; margin: 10px 0; font-weight: 700; }
   .celebrate { position: fixed; inset: 0; background: rgba(0, 0, 0, .65); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 300; overflow: hidden; }
@@ -284,7 +291,7 @@
   /* Coach Gedo: black background, red accents, white text (matches the coaching website) */
   html[data-theme="gedo"] {
     color-scheme: dark;
-    --bg: #070707; --card: #121212; --text: #f5f5f5; --muted: #a3a3a3; --border: #3b1212;
+    --bg: #070707; --card: #121212; --text: #f5f5f5; --muted: #c4c4c4; --border: #3b1212;
     --input: #0c0c0c; --accent: #e11d1d; --red: #b91c1c; --green: #22c55e; --amber: #f87171;
   }
   html[data-theme="gedo"] body { background: radial-gradient(ellipse at top, #1a0505 0%, #070707 55%); }
@@ -340,7 +347,7 @@
 
   html[data-theme="navy"] {
     color-scheme: dark;
-    --bg: #0a1128; --card: #121d3a; --text: #f1f5f9; --muted: #94a3b8; --border: #24345e;
+    --bg: #0a1128; --card: #121d3a; --text: #f1f5f9; --muted: #b6c2d4; --border: #24345e;
     --input: #0a1128; --accent: #3b82f6;
   }
 
@@ -786,6 +793,7 @@ function stopTimer() {
   syncTimerLeft();
   clearInterval(timer.handle); timer.handle = null;
   timer.running = false; timer.endAt = 0;
+  saveTimerState();
   updateTimerUI();
 }
 function startTimer() {
@@ -796,6 +804,7 @@ function startTimer() {
   timer.endAt = Date.now() + timer.left * 1000;
   clearInterval(timer.handle);
   timer.handle = setInterval(tickTimer, 1000);
+  saveTimerState();
   updateTimerUI();
 }
 // Runs when the app loads or comes back to the front: finishes a timer whose time already passed.
@@ -1098,8 +1107,10 @@ function cycleCard(prog) {
   let total = 0, planned = 0;
   prog.days.forEach(day => {
     const dd = cyc.byDay[day.id];
-    const pl = day.exercises.reduce((a, e) => a + e.weights.length, 0);
-    const done = dd ? Object.values((data[dd] && data[dd][day.id]) || {}).filter(e => e.done).length : 0;
+    const dayEntries = (dd && data[dd] && data[dd][day.id]) || {};
+    const skipped = Object.values(dayEntries).filter(e => e.skip).length;   // skipped sets are not part of the plan
+    const pl = day.exercises.reduce((a, e) => a + e.weights.length, 0) - skipped;
+    const done = dd ? Object.values(dayEntries).filter(e => e.done).length : 0;
     total += done;
     planned += pl;
     html += `<div class="vol-row"><span>${dd ? "✅" : "⬜"} ${esc(L(day.name))}</span><span>${dd ? dd + " · " : ""}${done} / ${pl} ${tr("مجموعة", "sets")}</span></div>`;
@@ -1126,14 +1137,15 @@ function buildBackup() {
 function buildBackupMarkdown() {
   const json = buildBackup();
   const data = JSON.parse(json).data;
-  const saved = data["workout-saved-v1"] ? JSON.parse(data["workout-saved-v1"]) : {};
+  const parseStored = (k, f) => { try { return JSON.parse(data[k]); } catch (e) { return f; } };
+  const saved = parseStored("workout-saved-v1", null) || {};
   let sessions = 0;
   Object.values(saved).forEach(day => { sessions += Object.values(day || {}).filter(Boolean).length; });
-  const lib = data["wl-library-v1"] ? JSON.parse(data["wl-library-v1"]) : { programs: [] };
-  const measures = data["wl-measures-v1"] ? JSON.parse(data["wl-measures-v1"]).length : 0;
+  const lib = parseStored("wl-library-v1", null) || {};
+  const measures = (parseStored("wl-measures-v1", null) || []).length;
   return "# GEDO FIT backup\n\n"
     + "Exported: " + todayKey() + "\n\n"
-    + "- Programs: " + lib.programs.length + "\n"
+    + "- Programs: " + (lib.programs || []).length + "\n"
     + "- Saved days: " + sessions + "\n"
     + "- Measurements: " + measures + "\n\n"
     + "To restore: open the app, go to History, press \"Restore a backup\", and paste this whole file (or only the JSON inside the code block).\n\n"
@@ -1211,7 +1223,7 @@ function renderHistory() {
           ${sessNote ? `<div class="sub">📝 ${esc(String(sessNote))}</div>` : ""}
           ${sessPrs.map(p => `<div class="pr-row">🏆 ${esc(p.name)} · ${p.weight} kg</div>`).join("")}
           ${exHtml}
-          <div class="actions"><button class="btn small" data-edit-day="${date}|${dayId}">${armed(`edit|${date}|${dayId}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("✏️ تعديل", "✏️ Edit")}</button><button class="btn small danger" data-del-date="${date}" data-del-day="${dayId}">${armed(`deldate|${date}|${dayId}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("🗑️ حذف اليوم", "🗑️ Delete day")}</button></div>
+          <div class="actions"><button class="btn small" data-edit-day="${esc(date)}|${esc(dayId)}">${armed(`edit|${date}|${dayId}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("✏️ تعديل", "✏️ Edit")}</button><button class="btn small danger" data-del-date="${esc(date)}" data-del-day="${esc(dayId)}">${armed(`deldate|${date}|${dayId}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("🗑️ حذف اليوم", "🗑️ Delete day")}</button></div>
         </div>
       </details>`;
     });
@@ -1403,7 +1415,7 @@ function reportLines(r) {
     : tr("الدورة الأخيرة خلصت. ابدأ دورة جديدة عشان التقرير يبدأ من جديد.", "Last cycle is complete. Start a new cycle to begin a new report."));
   if (r.prs.length) {
     const best = r.prs[r.prs.length - 1];
-    lines.push(tr(`قوة: ${r.prs.length} رقم قياسي جديد، آخرهم ${best.name} (${best.weight} kg)`, `Strength: ${r.prs.length} new PR${r.prs.length > 1 ? "s" : ""}, latest ${best.name} (${best.weight} kg)`));
+    lines.push(tr(`قوة: ${r.prs.length} رقم قياسي جديد، آخرهم ${esc(best.name)} (${best.weight} kg)`, `Strength: ${r.prs.length} new PR${r.prs.length > 1 ? "s" : ""}, latest ${esc(best.name)} (${best.weight} kg)`));
   } else {
     lines.push(tr("قوة: مفيش أرقام قياسية في الدورة دي لسه. زوّد الوزن تدريجياً.", "Strength: no new PRs this cycle yet. Add weight gradually."));
   }
@@ -1548,10 +1560,10 @@ function renderDashboard() {
   const bestWeeks = bestStreak(savedDates, todayKey());
   const lastId = Object.keys(storedAch).sort((x, y) => storedAch[y].localeCompare(storedAch[x]))[0];
   const lastA = lastId ? ach.find(a => a.id === lastId) : null;
-  html += `<div class="card"><h2>${tr("الإنجازات", "Achievements")}</h2>
-    <div class="badges">${ach.map(a => `<span class="badge-chip ${storedAch[a.id] || a.ok ? "on" : ""}">${a.ico} ${a.t}</span>`).join("")}</div>
+  html += `<details class="card ach-card"><summary><h2>${tr("الإنجازات", "Achievements")}</h2></summary>
+    <div class="badges">${ach.map(a => `<span class="badge-chip ${storedAch[a.id] || a.ok ? "on" : ""}">${a.ico} ${a.t}${storedAch[a.id] || a.ok ? "" : ` <small>${a.cur} / ${a.goal}</small>`}</span>`).join("")}</div>
     <div class="sub">${tr("أطول سلسلة", "Best streak")}: ${bestWeeks} ${tr("أسبوع متتالي", "weeks in a row")}</div>
-    ${lastA ? `<div class="sub">${tr("آخر إنجاز", "Latest achievement")}: ${esc(lastA.t)} · ${storedAch[lastId]}</div>` : ""}</div>`;
+    ${lastA ? `<div class="sub">${tr("آخر إنجاز", "Latest achievement")}: ${esc(lastA.t)} · ${storedAch[lastId]}</div>` : ""}</details>`;
 
   const prs = get("wl-pr-v1", []);
   if (prs.length) {
@@ -2484,7 +2496,17 @@ document.addEventListener("click", e => {
   if ((b = q("[data-go]"))) { go(b.dataset.go); return; }
   if (q("[data-restore-confirm]")) {
     if (!pendingRestore) return;
-    BACKUP_KEYS.forEach(k => { if (typeof pendingRestore.data[k] === "string") localStorage.setItem(k, pendingRestore.data[k]); });
+    const before = {};
+    BACKUP_KEYS.forEach(k => { before[k] = localStorage.getItem(k); });
+    try {
+      BACKUP_KEYS.forEach(k => localStorage.removeItem(k));
+      BACKUP_KEYS.forEach(k => { if (typeof pendingRestore.data[k] === "string") localStorage.setItem(k, pendingRestore.data[k]); });
+    } catch (err) {
+      // Roll back so a failed restore does not leave half of the old and half of the new data.
+      BACKUP_KEYS.forEach(k => { try { if (before[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, before[k]); } catch (e) {} });
+      showToast(tr("ما قدرتش أستعيد النسخة، المساحة ممكن تكون ممتلئة. البيانات زي ما هي.", "Restore failed, storage may be full. Your data is unchanged."));
+      return;
+    }
     location.reload();
     return;
   }
