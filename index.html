@@ -597,10 +597,11 @@ const targetOf = prog => prog.days.reduce((a, d) => a + d.exercises.reduce((b, e
 
 // ============ Sessions ============
 const logAll = () => get("workout-log-v1", {});
-const logPut = d => put("workout-log-v1", d);
+const logPut = d => { recordAchievements(todayKey()); put("workout-log-v1", d); };
 const savedAll = () => get("workout-saved-v1", {});
 const isSaved = (date, dayId) => !!savedAll()[date]?.[dayId];
 function setSaved(date, dayId, v) {
+  recordAchievements(todayKey());
   const s = savedAll();
   (s[date] ||= {})[dayId] = v;
   put("workout-saved-v1", s);
@@ -1091,10 +1092,8 @@ function cycleCard(prog) {
   let total = 0, planned = 0;
   prog.days.forEach(day => {
     const dd = cyc.byDay[day.id];
-    const dayEntries = (dd && data[dd] && data[dd][day.id]) || {};
-    const skipped = Object.values(dayEntries).filter(e => e.skip).length;   // skipped sets are not part of the plan
-    const pl = day.exercises.reduce((a, e) => a + e.weights.length, 0) - skipped;
-    const done = dd ? Object.values(dayEntries).filter(e => e.done).length : 0;
+    const pl = day.exercises.reduce((a, e) => a + e.weights.length, 0);
+    const done = dd ? Object.values((data[dd] && data[dd][day.id]) || {}).filter(e => e.done).length : 0;
     total += done;
     planned += pl;
     html += `<div class="vol-row"><span>${dd ? "✅" : "⬜"} ${esc(L(day.name))}</span><span>${dd ? dd + " · " : ""}${done} / ${pl} ${tr("مجموعة", "sets")}</span></div>`;
@@ -1108,7 +1107,7 @@ function cycleCard(prog) {
 }
 // Every key the app stores. A backup is exactly these keys, copied as they are.
 const BACKUP_KEYS = [
-  "wl-library-v1", "workout-log-v1", "workout-saved-v1", "wl-order-v1", "wl-measures-v1",
+  "wl-library-v1", "workout-log-v1", "workout-saved-v1", "wl-order-v1", "wl-measures-v1", "wl-ach-v1",
   "wl-ui-v1", "wl-snap-v1", "wl-exnotes-v1", "wl-notes-v1", "wl-custom-exercises-v1", "wl-pr-v1",
   "workout-timer-default", "workout-timer-hidden", "workout-timer-pos", "workout-timer-zoom", "workout-cardio", "workout-lang"
 ];
@@ -1121,15 +1120,14 @@ function buildBackup() {
 function buildBackupMarkdown() {
   const json = buildBackup();
   const data = JSON.parse(json).data;
-  const parseStored = (k, f) => { try { return JSON.parse(data[k]); } catch (e) { return f; } };
-  const saved = parseStored("workout-saved-v1", null) || {};
+  const saved = data["workout-saved-v1"] ? JSON.parse(data["workout-saved-v1"]) : {};
   let sessions = 0;
   Object.values(saved).forEach(day => { sessions += Object.values(day || {}).filter(Boolean).length; });
-  const lib = parseStored("wl-library-v1", null) || {};
-  const measures = (parseStored("wl-measures-v1", null) || []).length;
+  const lib = data["wl-library-v1"] ? JSON.parse(data["wl-library-v1"]) : { programs: [] };
+  const measures = data["wl-measures-v1"] ? JSON.parse(data["wl-measures-v1"]).length : 0;
   return "# GEDO FIT backup\n\n"
     + "Exported: " + todayKey() + "\n\n"
-    + "- Programs: " + (lib.programs || []).length + "\n"
+    + "- Programs: " + lib.programs.length + "\n"
     + "- Saved days: " + sessions + "\n"
     + "- Measurements: " + measures + "\n\n"
     + "To restore: open the app, go to History, press \"Restore a backup\", and paste this whole file (or only the JSON inside the code block).\n\n"
@@ -1207,7 +1205,7 @@ function renderHistory() {
           ${sessNote ? `<div class="sub">📝 ${esc(String(sessNote))}</div>` : ""}
           ${sessPrs.map(p => `<div class="pr-row">🏆 ${esc(p.name)} · ${p.weight} kg</div>`).join("")}
           ${exHtml}
-          <div class="actions"><button class="btn small" data-edit-day="${esc(date)}|${esc(dayId)}">${armed(`edit|${date}|${dayId}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("✏️ تعديل", "✏️ Edit")}</button><button class="btn small danger" data-del-date="${esc(date)}" data-del-day="${esc(dayId)}">${armed(`deldate|${date}|${dayId}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("🗑️ حذف اليوم", "🗑️ Delete day")}</button></div>
+          <div class="actions"><button class="btn small" data-edit-day="${date}|${dayId}">${armed(`edit|${date}|${dayId}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("✏️ تعديل", "✏️ Edit")}</button><button class="btn small danger" data-del-date="${date}" data-del-day="${dayId}">${armed(`deldate|${date}|${dayId}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("🗑️ حذف اليوم", "🗑️ Delete day")}</button></div>
         </div>
       </details>`;
     });
@@ -1259,6 +1257,8 @@ function showCelebration(s) {
   const bits = Array.from({ length: 45 }, () =>
     `<span style="left:${(Math.random() * 100).toFixed(1)}%;background:hsl(${Math.floor(Math.random() * 360)},90%,60%);animation-delay:${(Math.random() * 0.7).toFixed(2)}s"></span>`).join("");
   const prHtml = s.prs.map(p => `<div class="pr-row">🏆 ${tr("رقم قياسي جديد", "New personal record")}: <b>${esc(p.name)}</b> · ${p.weight} kg</div>`).join("");
+  const achHtml = (s.newAch || []).map(t => `<div class="pr-row">🏅 ${tr("إنجاز جديد", "New achievement")}: <b>${esc(t)}</b></div>`).join("");
+  const hintHtml = s.hint ? `<div class="sub">${esc(s.hint)}</div>` : "";
   box.innerHTML = `<div class="confetti">${bits}</div>
     <div class="celebrate-card">
       <div class="cel-emoji">🎉</div>
@@ -1267,7 +1267,7 @@ function showCelebration(s) {
         <div><b>${s.sets}</b><span>${tr("مجموعة", "sets")}</span></div>
         <div><b>${s.volume}</b><span>${tr("كجم إجمالي", "kg total")}</span></div>
       </div>
-      ${prHtml}
+      ${achHtml}${prHtml}${hintHtml}
       <button class="btn primary" id="celOk">${tr("تمام", "Nice")}</button>
     </div>`;
   document.body.appendChild(box);
@@ -1304,6 +1304,14 @@ function weekStreak(savedDates, today) {
   while (weeks.has(w)) { n++; w++; }
   return n;
 }
+// Longest run of consecutive weeks (ever) with at least one training day.
+function bestStreak(savedDates, today) {
+  const weeks = [...new Set(savedDates.map(d => Math.floor(dayDiff(d, today) / 7)))].sort((a, b) => a - b);
+  let best = 0, run = 0, prev = null;
+  weeks.forEach(w => { run = prev !== null && w === prev + 1 ? run + 1 : 1; best = Math.max(best, run); prev = w; });
+  return best;
+}
+// Every achievement with its current progress (cur / goal). ok = earned right now.
 function achievementsFor(savedDates, data, saved) {
   let sessions = 0, sets = 0;
   savedDates.forEach(d => Object.keys(saved[d] || {}).forEach(dayId => {
@@ -1312,16 +1320,41 @@ function achievementsFor(savedDates, data, saved) {
     Object.values((data[d] || {})[dayId] || {}).forEach(e => { if (e.done && !e.skip) sets++; });
   }));
   const prs = get("wl-pr-v1", []).length;
-  const streak = weekStreak(savedDates, todayKey());
+  const best = bestStreak(savedDates, todayKey());
+  const item = (id, cur, goal, ico, t) => ({ id, ico, t, cur: Math.min(cur, goal), goal, ok: cur >= goal });
   return [
-    { ok: sessions >= 1, ico: "🎯", t: tr("أول تمرين", "First workout") },
-    { ok: sessions >= 10, ico: "🔟", t: tr("10 تمارين", "10 workouts") },
-    { ok: sessions >= 25, ico: "🥇", t: tr("25 تمرين", "25 workouts") },
-    { ok: sets >= 100, ico: "💪", t: tr("100 مجموعة", "100 sets") },
-    { ok: sets >= 500, ico: "🏋️", t: tr("500 مجموعة", "500 sets") },
-    { ok: prs >= 1, ico: "🏆", t: tr("أول رقم قياسي", "First PR") },
-    { ok: streak >= 4, ico: "🔥", t: tr("4 أسابيع متتالية", "4-week streak") }
+    item("first", sessions, 1, "🎯", tr("أول تمرين", "First workout")),
+    item("t10", sessions, 10, "🔟", tr("10 تمارين", "10 workouts")),
+    item("t25", sessions, 25, "🥇", tr("25 تمرين", "25 workouts")),
+    item("s100", sets, 100, "💪", tr("100 مجموعة", "100 sets")),
+    item("s500", sets, 500, "🏋️", tr("500 مجموعة", "500 sets")),
+    item("pr", prs, 1, "🏆", tr("أول رقم قياسي", "First PR")),
+    item("streak4", best, 4, "🔥", tr("4 أسابيع متتالية", "4-week streak"))
   ];
+}
+function savedDatesNow(saved) {
+  return Object.keys(saved).filter(d => Object.values(saved[d] || {}).some(Boolean)).sort().reverse();
+}
+function achievementsNow() {
+  const saved = savedAll();
+  return achievementsFor(savedDatesNow(saved), logAll(), saved);
+}
+// Saves every achievement earned right now and not recorded yet, with its date.
+// Returns the titles of the ones recorded just now.
+function recordAchievements(date) {
+  const stored = get("wl-ach-v1", {});
+  const fresh = [];
+  achievementsNow().forEach(a => { if (a.ok && !stored[a.id]) { stored[a.id] = date; fresh.push(a.t); } });
+  if (fresh.length) put("wl-ach-v1", stored);
+  return fresh;
+}
+// The locked achievement closest to being reached, as one line for the celebration.
+function nextAchievementHint() {
+  const stored = get("wl-ach-v1", {});
+  const todo = achievementsNow().filter(a => !stored[a.id] && !a.ok);
+  if (!todo.length) return null;
+  const a = todo.sort((x, y) => y.cur / y.goal - x.cur / x.goal)[0];
+  return tr(`أقرب إنجاز ليك: ${a.t} (${a.cur} / ${a.goal})`, `Closest achievement: ${a.t} (${a.cur} / ${a.goal})`);
 }
 function ringSvg(pct, big, label, hint = "") {
   const r = 44, c = 2 * Math.PI * r, off = c * (1 - Math.min(100, Math.max(0, pct)) / 100);
@@ -1364,7 +1397,7 @@ function reportLines(r) {
     : tr("الدورة الأخيرة خلصت. ابدأ دورة جديدة عشان التقرير يبدأ من جديد.", "Last cycle is complete. Start a new cycle to begin a new report."));
   if (r.prs.length) {
     const best = r.prs[r.prs.length - 1];
-    lines.push(tr(`قوة: ${r.prs.length} رقم قياسي جديد، آخرهم ${esc(best.name)} (${best.weight} kg)`, `Strength: ${r.prs.length} new PR${r.prs.length > 1 ? "s" : ""}, latest ${esc(best.name)} (${best.weight} kg)`));
+    lines.push(tr(`قوة: ${r.prs.length} رقم قياسي جديد، آخرهم ${best.name} (${best.weight} kg)`, `Strength: ${r.prs.length} new PR${r.prs.length > 1 ? "s" : ""}, latest ${best.name} (${best.weight} kg)`));
   } else {
     lines.push(tr("قوة: مفيش أرقام قياسية في الدورة دي لسه. زوّد الوزن تدريجياً.", "Strength: no new PRs this cycle yet. Add weight gradually."));
   }
@@ -1505,8 +1538,14 @@ function renderDashboard() {
   }
 
   const ach = achievementsFor(savedDates, data, saved);
+  const storedAch = get("wl-ach-v1", {});
+  const bestWeeks = bestStreak(savedDates, todayKey());
+  const lastId = Object.keys(storedAch).sort((x, y) => storedAch[y].localeCompare(storedAch[x]))[0];
+  const lastA = lastId ? ach.find(a => a.id === lastId) : null;
   html += `<div class="card"><h2>${tr("الإنجازات", "Achievements")}</h2>
-    <div class="badges">${ach.map(a => `<span class="badge-chip ${a.ok ? "on" : ""}">${a.ico} ${a.t}</span>`).join("")}</div></div>`;
+    <div class="badges">${ach.map(a => `<span class="badge-chip ${storedAch[a.id] || a.ok ? "on" : ""}">${a.ico} ${a.t}</span>`).join("")}</div>
+    <div class="sub">${tr("أطول سلسلة", "Best streak")}: ${bestWeeks} ${tr("أسبوع متتالي", "weeks in a row")}</div>
+    ${lastA ? `<div class="sub">${tr("آخر إنجاز", "Latest achievement")}: ${esc(lastA.t)} · ${storedAch[lastId]}</div>` : ""}</div>`;
 
   const prs = get("wl-pr-v1", []);
   if (prs.length) {
@@ -2426,17 +2465,7 @@ document.addEventListener("click", e => {
   if ((b = q("[data-go]"))) { go(b.dataset.go); return; }
   if (q("[data-restore-confirm]")) {
     if (!pendingRestore) return;
-    const before = {};
-    BACKUP_KEYS.forEach(k => { before[k] = localStorage.getItem(k); });
-    try {
-      BACKUP_KEYS.forEach(k => localStorage.removeItem(k));
-      BACKUP_KEYS.forEach(k => { if (typeof pendingRestore.data[k] === "string") localStorage.setItem(k, pendingRestore.data[k]); });
-    } catch (err) {
-      // Roll back so a failed restore does not leave half of the old and half of the new data.
-      BACKUP_KEYS.forEach(k => { try { if (before[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, before[k]); } catch (e) {} });
-      showToast(tr("ما قدرتش أستعيد النسخة، المساحة ممكن تكون ممتلئة. البيانات زي ما هي.", "Restore failed, storage may be full. Your data is unchanged."));
-      return;
-    }
+    BACKUP_KEYS.forEach(k => { if (typeof pendingRestore.data[k] === "string") localStorage.setItem(k, pendingRestore.data[k]); });
     location.reload();
     return;
   }
@@ -2648,8 +2677,10 @@ document.addEventListener("click", e => {
     put("wl-snap-v1", snaps);
     const summary = sessionSummary(date, curDay, day);
     setSaved(date, curDay, true);
+    const newAch = recordAchievements(date);
+    const hint = nextAchievementHint();
     curDay = nextDayFor(prog).id;
-    showCelebration(summary);
+    showCelebration({ ...summary, newAch, hint });
     renderDay();
     if ($("saveMsg")) $("saveMsg").textContent = tr("تم الحفظ في السجل ✅", "Saved to history ✅");
     renderBanner();
