@@ -913,7 +913,40 @@ function setTimerHidden(hidden) {
   put("workout-timer-hidden", hidden);
 }
 $("tHide").addEventListener("click", () => setTimerHidden(true));
-$("tShow").addEventListener("click", () => setTimerHidden(false));
+// Collapsed timer button: drag it anywhere on the screen. A short tap still opens the timer.
+const tShowEl = $("tShow");
+tShowEl.style.touchAction = "none";
+function placeBubble(x, y) {
+  const w = tShowEl.offsetWidth || 120, h = tShowEl.offsetHeight || 48;
+  const sx = Math.min(Math.max(4, x), Math.max(4, window.innerWidth - w - 4));
+  const sy = Math.min(Math.max(4, y), Math.max(4, window.innerHeight - h - 4));
+  tShowEl.style.left = sx + "px";
+  tShowEl.style.top = sy + "px";
+  tShowEl.style.bottom = "auto";
+}
+const savedBubble = get("workout-bubble-pos", null);
+if (savedBubble) placeBubble(savedBubble.x, savedBubble.y);
+let bubbleDrag = null, bubbleMoved = false;
+tShowEl.addEventListener("pointerdown", e => {
+  const r = tShowEl.getBoundingClientRect();
+  bubbleDrag = { dx: e.clientX - r.left, dy: e.clientY - r.top, x0: e.clientX, y0: e.clientY };
+  bubbleMoved = false;
+  if (tShowEl.setPointerCapture) tShowEl.setPointerCapture(e.pointerId);
+});
+tShowEl.addEventListener("pointermove", e => {
+  if (!bubbleDrag) return;
+  if (!bubbleMoved && Math.hypot(e.clientX - bubbleDrag.x0, e.clientY - bubbleDrag.y0) < 8) return;   // small wobble is still a tap
+  bubbleMoved = true;
+  placeBubble(e.clientX - bubbleDrag.dx, e.clientY - bubbleDrag.dy);
+});
+tShowEl.addEventListener("pointerup", () => {
+  if (!bubbleDrag) return;
+  bubbleDrag = null;
+  if (bubbleMoved) { const r = tShowEl.getBoundingClientRect(); put("workout-bubble-pos", { x: r.left, y: r.top }); }
+});
+tShowEl.addEventListener("pointercancel", () => { bubbleDrag = null; });
+tShowEl.addEventListener("click", () => { if (!bubbleMoved) setTimerHidden(false); });   // runs after pointerup, so a drag does not open the timer
+window.addEventListener("resize", () => { const p = get("workout-bubble-pos", null); if (p) placeBubble(p.x, p.y); });
 setTimerHidden(get("workout-timer-hidden", false));
 $("tMinutes").value = +(timerDefault / 60).toFixed(2);
 
