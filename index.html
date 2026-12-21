@@ -1091,8 +1091,10 @@ function cycleCard(prog) {
   let total = 0, planned = 0;
   prog.days.forEach(day => {
     const dd = cyc.byDay[day.id];
-    const pl = day.exercises.reduce((a, e) => a + e.weights.length, 0);
-    const done = dd ? Object.values((data[dd] && data[dd][day.id]) || {}).filter(e => e.done).length : 0;
+    const dayEntries = (dd && data[dd] && data[dd][day.id]) || {};
+    const skipped = Object.values(dayEntries).filter(e => e.skip).length;   // skipped sets are not part of the plan
+    const pl = day.exercises.reduce((a, e) => a + e.weights.length, 0) - skipped;
+    const done = dd ? Object.values(dayEntries).filter(e => e.done).length : 0;
     total += done;
     planned += pl;
     html += `<div class="vol-row"><span>${dd ? "✅" : "⬜"} ${esc(L(day.name))}</span><span>${dd ? dd + " · " : ""}${done} / ${pl} ${tr("مجموعة", "sets")}</span></div>`;
@@ -1119,14 +1121,15 @@ function buildBackup() {
 function buildBackupMarkdown() {
   const json = buildBackup();
   const data = JSON.parse(json).data;
-  const saved = data["workout-saved-v1"] ? JSON.parse(data["workout-saved-v1"]) : {};
+  const parseStored = (k, f) => { try { return JSON.parse(data[k]); } catch (e) { return f; } };
+  const saved = parseStored("workout-saved-v1", null) || {};
   let sessions = 0;
   Object.values(saved).forEach(day => { sessions += Object.values(day || {}).filter(Boolean).length; });
-  const lib = data["wl-library-v1"] ? JSON.parse(data["wl-library-v1"]) : { programs: [] };
-  const measures = data["wl-measures-v1"] ? JSON.parse(data["wl-measures-v1"]).length : 0;
+  const lib = parseStored("wl-library-v1", null) || {};
+  const measures = (parseStored("wl-measures-v1", null) || []).length;
   return "# GEDO FIT backup\n\n"
     + "Exported: " + todayKey() + "\n\n"
-    + "- Programs: " + lib.programs.length + "\n"
+    + "- Programs: " + (lib.programs || []).length + "\n"
     + "- Saved days: " + sessions + "\n"
     + "- Measurements: " + measures + "\n\n"
     + "To restore: open the app, go to History, press \"Restore a backup\", and paste this whole file (or only the JSON inside the code block).\n\n"
@@ -1204,7 +1207,7 @@ function renderHistory() {
           ${sessNote ? `<div class="sub">📝 ${esc(String(sessNote))}</div>` : ""}
           ${sessPrs.map(p => `<div class="pr-row">🏆 ${esc(p.name)} · ${p.weight} kg</div>`).join("")}
           ${exHtml}
-          <div class="actions"><button class="btn small" data-edit-day="${date}|${dayId}">${armed(`edit|${date}|${dayId}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("✏️ تعديل", "✏️ Edit")}</button><button class="btn small danger" data-del-date="${date}" data-del-day="${dayId}">${armed(`deldate|${date}|${dayId}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("🗑️ حذف اليوم", "🗑️ Delete day")}</button></div>
+          <div class="actions"><button class="btn small" data-edit-day="${esc(date)}|${esc(dayId)}">${armed(`edit|${date}|${dayId}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("✏️ تعديل", "✏️ Edit")}</button><button class="btn small danger" data-del-date="${esc(date)}" data-del-day="${esc(dayId)}">${armed(`deldate|${date}|${dayId}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("🗑️ حذف اليوم", "🗑️ Delete day")}</button></div>
         </div>
       </details>`;
     });
@@ -1361,7 +1364,7 @@ function reportLines(r) {
     : tr("الدورة الأخيرة خلصت. ابدأ دورة جديدة عشان التقرير يبدأ من جديد.", "Last cycle is complete. Start a new cycle to begin a new report."));
   if (r.prs.length) {
     const best = r.prs[r.prs.length - 1];
-    lines.push(tr(`قوة: ${r.prs.length} رقم قياسي جديد، آخرهم ${best.name} (${best.weight} kg)`, `Strength: ${r.prs.length} new PR${r.prs.length > 1 ? "s" : ""}, latest ${best.name} (${best.weight} kg)`));
+    lines.push(tr(`قوة: ${r.prs.length} رقم قياسي جديد، آخرهم ${esc(best.name)} (${best.weight} kg)`, `Strength: ${r.prs.length} new PR${r.prs.length > 1 ? "s" : ""}, latest ${esc(best.name)} (${best.weight} kg)`));
   } else {
     lines.push(tr("قوة: مفيش أرقام قياسية في الدورة دي لسه. زوّد الوزن تدريجياً.", "Strength: no new PRs this cycle yet. Add weight gradually."));
   }
@@ -2423,7 +2426,17 @@ document.addEventListener("click", e => {
   if ((b = q("[data-go]"))) { go(b.dataset.go); return; }
   if (q("[data-restore-confirm]")) {
     if (!pendingRestore) return;
-    BACKUP_KEYS.forEach(k => { if (typeof pendingRestore.data[k] === "string") localStorage.setItem(k, pendingRestore.data[k]); });
+    const before = {};
+    BACKUP_KEYS.forEach(k => { before[k] = localStorage.getItem(k); });
+    try {
+      BACKUP_KEYS.forEach(k => localStorage.removeItem(k));
+      BACKUP_KEYS.forEach(k => { if (typeof pendingRestore.data[k] === "string") localStorage.setItem(k, pendingRestore.data[k]); });
+    } catch (err) {
+      // Roll back so a failed restore does not leave half of the old and half of the new data.
+      BACKUP_KEYS.forEach(k => { try { if (before[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, before[k]); } catch (e) {} });
+      showToast(tr("ما قدرتش أستعيد النسخة، المساحة ممكن تكون ممتلئة. البيانات زي ما هي.", "Restore failed, storage may be full. Your data is unchanged."));
+      return;
+    }
     location.reload();
     return;
   }
