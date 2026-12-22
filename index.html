@@ -622,6 +622,49 @@ const logAll = () => get("workout-log-v1", {});
 const logPut = d => { recordAchievements(todayKey()); put("workout-log-v1", d); };
 const savedAll = () => get("workout-saved-v1", {});
 const isSaved = (date, dayId) => !!savedAll()[date]?.[dayId];
+// ---- Session timing ----
+// First/last tick of each exercise is recorded while logging; the session time is derived from them.
+const MAX_SESSION_MIN = 180;
+function markExerciseSpan(date, dayId, exId) {
+  const spans = get("workout-spans-v1", {}), key = `${date}|${dayId}`;
+  const s = ((spans[key] ||= {})[exId] ||= { first: Date.now(), last: 0 });
+  s.last = Date.now();
+  put("workout-spans-v1", spans);
+}
+// Called when a session is saved. Stores total minutes and minutes per exercise; null when unreliable.
+function finishSessionDuration(date, dayId) {
+  const spans = get("workout-spans-v1", {}), key = `${date}|${dayId}`;
+  const s = spans[key] || {};
+  delete spans[key];
+  put("workout-spans-v1", spans);
+  const list = Object.values(s);
+  let total = list.length ? Math.round((Math.max(...list.map(v => v.last)) - Math.min(...list.map(v => v.first))) / 60000) : null;
+  if (total !== null && (total < 1 || total > MAX_SESSION_MIN)) total = null;
+  const ex = {};
+  Object.entries(s).forEach(([id, v]) => { ex[id] = Math.round((v.last - v.first) / 60000); });
+  const all = get("workout-durations-v1", {});
+  (all[date] ||= {})[dayId] = { total, ex };
+  put("workout-durations-v1", all);
+  return total;
+}
+// Message after a set with 10+ reps: push the weight up, or celebrate if the weight already went up.
+const feedbackShown = new Set();
+function giveSetFeedback(date, dayId, day, exId, si, entry) {
+  const ex = day.exercises.find(x => x.id === exId);
+  if (!ex || ex.unit === "sec") return;
+  if (!(Number(entry.reps) >= 10)) return;
+  const k = `${date}|${dayId}|${exId}|${si}`;
+  if (feedbackShown.has(k)) return;
+  feedbackShown.add(k);
+  const prev = lastSession(dayId, exId, date);
+  const prevW = Number(prev?.sets.find(s => s.si === si)?.e.weight);
+  const wt = Number(entry.weight);
+  if (prevW > 0 && wt > prevW) {
+    showToast(tr("ممتاز، زودت الوزن! 🔥", "Great, you increased the weight! 🔥"));
+  } else {
+    showToast(tr("زود وزن يا فحل، والمجموعة الجاية ركّز على الأداء 💪", "Increase the weight, champ! Focus on form for the next set 💪"));
+  }
+}
 function setSaved(date, dayId, v) {
   recordAchievements(todayKey());
   const s = savedAll();
@@ -1166,7 +1209,7 @@ function cycleCard(prog) {
 }
 // Every key the app stores. A backup is exactly these keys, copied as they are.
 const BACKUP_KEYS = [
-  "wl-library-v1", "workout-log-v1", "workout-saved-v1", "wl-order-v1", "wl-measures-v1", "wl-ach-v1",
+  "wl-library-v1", "workout-log-v1", "workout-saved-v1", "wl-order-v1", "wl-measures-v1", "wl-ach-v1", "workout-durations-v1",
   "wl-ui-v1", "wl-snap-v1", "wl-exnotes-v1", "wl-notes-v1", "wl-custom-exercises-v1", "wl-pr-v1",
   "workout-timer-default", "workout-timer-hidden", "workout-timer-pos", "workout-timer-zoom", "workout-cardio", "workout-lang"
 ];
@@ -1254,16 +1297,19 @@ function renderHistory() {
         return `<div class="h-line"><span class="ex-name">${idx + 1}. ${shown ? esc(L(shown.name)) : tr("تمرين محذوف", "Deleted exercise")}</span>
           <div class="h-detail">${sets.sort((a, b) => a.si - b.si).map(s2 => `${s2.si + 1}: ${fmtSet(ex, s2.e)}`).join(" | ")}</div>${exNote ? `<div class="sub">📝 ${esc(String(exNote))}</div>` : ""}</div>`;
       }).join("");
+      const durRec = (get("workout-durations-v1", {})[date] || {})[dayId];
+      const dur = durRec && typeof durRec.total === "number" ? durRec.total : null;
       const sessNote = notesAll[date] && notesAll[date][dayId];
       html += `<details class="session">
         <summary>
           <span class="s-title">${dayTitle}</span>
-          <span class="s-meta">${setCount} ${tr("مجموعة", "sets")}${sessPrs.length ? ` · 🏆 ${sessPrs.length}` : ""}</span>
+          <span class="s-meta">${setCount} ${tr("مجموعة", "sets")}${dur ? ` · ⏱ ${dur} ${tr("د", "min")}` : ""}${sessPrs.length ? ` · 🏆 ${sessPrs.length}` : ""}</span>
           <span class="s-date">${date}</span>
         </summary>
         <div class="s-body">
           ${sessNote ? `<div class="sub">📝 ${esc(String(sessNote))}</div>` : ""}
           ${sessPrs.map(p => `<div class="pr-row">🏆 ${esc(p.name)} · ${p.weight} kg</div>`).join("")}
+          <label class="sub">⏱ ${tr("مدة التمرين (دقيقة)", "Workout time (min)")} <input type="number" min="1" max="180" class="cardio-field" data-dur-date="${esc(date)}" data-dur-day="${esc(dayId)}" value="${dur ?? ""}"></label>
           ${exHtml}
           <div class="actions"><button class="btn small" data-edit-day="${esc(date)}|${esc(dayId)}">${armed(`edit|${date}|${dayId}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("✏️ تعديل", "✏️ Edit")}</button><button class="btn small danger" data-del-date="${esc(date)}" data-del-day="${esc(dayId)}">${armed(`deldate|${date}|${dayId}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("🗑️ حذف اليوم", "🗑️ Delete day")}</button></div>
         </div>
@@ -1319,6 +1365,7 @@ function showCelebration(s) {
   const prHtml = s.prs.map(p => `<div class="pr-row">🏆 ${tr("رقم قياسي جديد", "New personal record")}: <b>${esc(p.name)}</b> · ${p.weight} kg</div>`).join("");
   const achHtml = (s.newAch || []).map(t => `<div class="pr-row">🏅 ${tr("إنجاز جديد", "New achievement")}: <b>${esc(t)}</b></div>`).join("");
   const hintHtml = s.hint ? `<div class="sub">${esc(s.hint)}</div>` : "";
+  const durHtml = s.dur ? `<div class="sub">⏱ ${tr("مدة التمرين", "Workout time")}: ${s.dur} ${tr("دقيقة", "min")}</div>` : "";
   box.innerHTML = `<div class="confetti">${bits}</div>
     <div class="celebrate-card">
       <div class="cel-emoji">🎉</div>
@@ -1327,7 +1374,7 @@ function showCelebration(s) {
         <div><b>${s.sets}</b><span>${tr("مجموعة", "sets")}</span></div>
         <div><b>${s.volume}</b><span>${tr("كجم إجمالي", "kg total")}</span></div>
       </div>
-      ${achHtml}${prHtml}${hintHtml}
+      ${achHtml}${prHtml}${durHtml}${hintHtml}
       <button class="btn primary" id="celOk">${tr("تمام", "Nice")}</button>
     </div>`;
   document.body.appendChild(box);
@@ -1597,6 +1644,21 @@ function renderDashboard() {
     </div>`;
   }
 
+  const durMap = get("workout-durations-v1", {});
+  const progNow = activeProg();
+  let durHtml = "";
+  if (progNow) {
+    const rows = progNow.days.map(day => {
+      const vals = [];
+      Object.keys(durMap).forEach(d => {
+        const rec = durMap[d] && durMap[d][day.id];
+        if (rec && typeof rec.total === "number" && isSaved(d, day.id)) vals.push(rec.total);
+      });
+      return { name: L(day.name), avg: vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null, n: vals.length };
+    }).filter(r => r.avg !== null);
+    if (rows.length) durHtml = `<div class="card"><h2>⏱ ${tr("مدة التمرين", "Workout time")}</h2>${rows.map(r => `<div class="sub">${esc(r.name)}: <b>${r.avg} ${tr("دقيقة", "min")}</b> (${r.n} ${tr("مرة", "times")})</div>`).join("")}</div>`;
+  }
+  html += durHtml;
   const ach = achievementsFor(savedDates, data, saved);
   const storedAch = get("wl-ach-v1", {});
   const bestWeeks = bestStreak(savedDates, todayKey());
@@ -2421,6 +2483,17 @@ $("daytabs").addEventListener("click", e => {
   go("day");
 });
 
+document.addEventListener("change", e => {
+  const inp = e.target.closest && e.target.closest("[data-dur-date]");
+  if (!inp) return;
+  const date = inp.dataset.durDate, dayId = inp.dataset.durDay;
+  const v = Math.round(Number(inp.value));
+  const ok = v >= 1 && v <= MAX_SESSION_MIN;
+  const all = get("workout-durations-v1", {});
+  (all[date] ||= {})[dayId] = { total: ok ? v : null, ex: ((all[date] || {})[dayId] || {}).ex || {} };
+  put("workout-durations-v1", all);
+  showToast(ok ? tr("اتحفظت المدة", "Duration saved") : tr("المدة لازم تكون من 1 لـ 180 دقيقة", "Duration must be 1 to 180 min"));
+});
 $("bottomNav").addEventListener("click", e => {
   const b = e.target.closest("[data-nav]");
   if (b) go(b.dataset.nav);
@@ -2699,6 +2772,8 @@ document.addEventListener("click", e => {
     entry.done = !entry.done;
     logPut(data);
     if (entry.done) {
+      markExerciseSpan(date, curDay, b.dataset.check);
+      giveSetFeedback(date, curDay, day, b.dataset.check, +b.dataset.si, entry);
       const restEx = day.exercises.find(x => x.id === b.dataset.check);
       if (restEx) {
         stopTimer(); // a new set always restarts the rest from full
@@ -2762,8 +2837,9 @@ document.addEventListener("click", e => {
     setSaved(date, curDay, true);
     const newAch = recordAchievements(date);
     const hint = nextAchievementHint();
+    const dur = finishSessionDuration(date, curDay);
     curDay = nextDayFor(prog).id;
-    showCelebration({ ...summary, newAch, hint });
+    showCelebration({ ...summary, newAch, hint, dur });
     renderDay();
     if ($("saveMsg")) $("saveMsg").textContent = tr("تم الحفظ في السجل ✅", "Saved to history ✅");
     renderBanner();
@@ -2841,6 +2917,8 @@ document.addEventListener("click", e => {
     const s = savedAll();
     if (s[date]) { delete s[date][dayId]; if (!Object.values(s[date]).some(Boolean)) delete s[date]; }
     put("workout-saved-v1", s);
+    const dm = get("workout-durations-v1", {});
+    if (dm[date]) { delete dm[date][dayId]; if (!Object.keys(dm[date]).length) delete dm[date]; put("workout-durations-v1", dm); }
     renderHistory();
     renderBanner();
     return;
