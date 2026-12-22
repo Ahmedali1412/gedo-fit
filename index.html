@@ -660,9 +660,9 @@ function giveSetFeedback(date, dayId, day, exId, si, entry) {
   const prevW = Number(prev?.sets.find(s => s.si === si)?.e.weight);
   const wt = Number(entry.weight);
   if (prevW > 0 && wt > prevW) {
-    showToast(tr("ممتاز، زودت الوزن! 🔥", "Great, you increased the weight! 🔥"));
+    showToast(tr("ممتاز، زودت الوزن! 🔥", "Great, you increased the weight! 🔥"), 8000, true);
   } else {
-    showToast(tr("زود وزن يا فحل، والمجموعة الجاية ركّز على الأداء 💪", "Increase the weight, champ! Focus on form for the next set 💪"));
+    showToast(tr("زود وزن يا فحل، والمجموعة الجاية ركّز على الأداء 💪", "Increase the weight, champ! Focus on form for the next set 💪"), 8000, true);
   }
 }
 function setSaved(date, dayId, v) {
@@ -3125,12 +3125,14 @@ function handleRestoreFile(input) {
   reader.readAsText(f);
   input.value = ""; // allow picking the same file again later
 }
-function showToast(text) {
+function showToast(text, ms = 2200, framed = false) {
   const t = document.createElement("div");
   t.textContent = text;
-  t.style.cssText = "position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 18px;border-radius:999px;font-size:.95rem;z-index:400;max-width:90%;text-align:center;";
+  t.style.cssText = framed
+    ? "position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:var(--card);color:var(--text);border:2px solid var(--accent);box-shadow:0 8px 24px rgba(0,0,0,.35);padding:12px 20px;border-radius:14px;font-size:1rem;font-weight:700;z-index:400;max-width:90%;text-align:center;line-height:1.5;"
+    : "position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 18px;border-radius:999px;font-size:.95rem;z-index:400;max-width:90%;text-align:center;";
   document.body.appendChild(t);
-  setTimeout(() => t.remove(), 2200);
+  setTimeout(() => t.remove(), ms);
 }
 
 // ============ Start ============
