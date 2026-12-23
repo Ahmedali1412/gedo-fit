@@ -676,7 +676,7 @@ function lastSession(dayId, exId, before) {
   const dates = Object.keys(data).filter(d => d < before).sort().reverse();
   for (const d of dates) {
     const entries = data[d]?.[dayId];
-    if (!entries) continue;
+    if (!entries || !isSaved(d, dayId)) continue; // only finished, saved sessions are references
     const sets = Object.entries(entries)
       .filter(([k, e]) => keyEx(k) === exId && !e.skip && (e.reps !== "" || e.done))
       .map(([k, e]) => ({ si: keySi(k), e }))
