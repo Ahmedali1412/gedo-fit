@@ -649,19 +649,23 @@ function finishSessionDuration(date, dayId) {
 }
 // Message after a set with 10+ reps: push the weight up, or celebrate if the weight already went up.
 const feedbackShown = new Set();
-function giveSetFeedback(date, dayId, day, exId, si, entry) {
+function giveSetFeedback(date, dayId, day, exId, si, entry, data) {
   const ex = day.exercises.find(x => x.id === exId);
   if (!ex || ex.unit === "sec") return;
-  if (!(Number(entry.reps) >= 10)) return;
   const k = `${date}|${dayId}|${exId}|${si}`;
   if (feedbackShown.has(k)) return;
-  feedbackShown.add(k);
-  const prev = lastSession(dayId, exId, date);
-  const prevW = Number(prev?.sets.find(s => s.si === si)?.e.weight);
   const wt = Number(entry.weight);
+  // Reference weight: the previous set of this exercise in this session, else the same set of the last saved session.
+  let prevW = si > 0 ? Number(data[date]?.[dayId]?.[`${exId}-${si - 1}`]?.weight) : NaN;
+  if (!(prevW > 0)) {
+    const prev = lastSession(dayId, exId, date);
+    prevW = Number(prev?.sets.find(s => s.si === si)?.e.weight);
+  }
   if (prevW > 0 && wt > prevW) {
+    feedbackShown.add(k);
     showToast(tr("ممتاز، زودت الوزن! 🔥", "Great, you increased the weight! 🔥"), 8000, true);
-  } else {
+  } else if (Number(entry.reps) >= 10) {
+    feedbackShown.add(k);
     showToast(tr("زود وزن يا فحل، والمجموعة الجاية ركّز على الأداء 💪", "Increase the weight, champ! Focus on form for the next set 💪"), 8000, true);
   }
 }
@@ -2773,7 +2777,7 @@ document.addEventListener("click", e => {
     logPut(data);
     if (entry.done) {
       markExerciseSpan(date, curDay, b.dataset.check);
-      giveSetFeedback(date, curDay, day, b.dataset.check, +b.dataset.si, entry);
+      giveSetFeedback(date, curDay, day, b.dataset.check, +b.dataset.si, entry, data);
       const restEx = day.exercises.find(x => x.id === b.dataset.check);
       if (restEx) {
         stopTimer(); // a new set always restarts the rest from full
