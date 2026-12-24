@@ -627,6 +627,9 @@ const isSaved = (date, dayId) => !!savedAll()[date]?.[dayId];
 const MAX_SESSION_MIN = 180;
 function markExerciseSpan(date, dayId, exId) {
   const spans = get("workout-spans-v1", {}), key = `${date}|${dayId}`;
+  // A gap of over an hour since the last tick means an older, unsaved attempt: start a fresh timing block.
+  const lastTick = Math.max(0, ...Object.values(spans[key] || {}).map(v => v.last));
+  if (lastTick && Date.now() - lastTick > 60 * 60000) spans[key] = {};
   const s = ((spans[key] ||= {})[exId] ||= { first: Date.now(), last: 0 });
   s.last = Date.now();
   put("workout-spans-v1", spans);
@@ -1369,7 +1372,9 @@ function showCelebration(s) {
   const prHtml = s.prs.map(p => `<div class="pr-row">🏆 ${tr("رقم قياسي جديد", "New personal record")}: <b>${esc(p.name)}</b> · ${p.weight} kg</div>`).join("");
   const achHtml = (s.newAch || []).map(t => `<div class="pr-row">🏅 ${tr("إنجاز جديد", "New achievement")}: <b>${esc(t)}</b></div>`).join("");
   const hintHtml = s.hint ? `<div class="sub">${esc(s.hint)}</div>` : "";
-  const durHtml = s.dur ? `<div class="sub">⏱ ${tr("مدة التمرين", "Workout time")}: ${s.dur} ${tr("دقيقة", "min")}</div>` : "";
+  const durHtml = s.dur
+    ? `<div class="sub">⏱ ${tr("مدة التمرين", "Workout time")}: ${s.dur} ${tr("دقيقة", "min")}</div>`
+    : (s.durMissing ? `<div class="sub">⏱ ${tr("المدة مش اتسجلت. ممكن تدخلها يدوي من السجل", "Time was not recorded. You can enter it manually in History")}</div>` : "");
   box.innerHTML = `<div class="confetti">${bits}</div>
     <div class="celebrate-card">
       <div class="cel-emoji">🎉</div>
@@ -2494,6 +2499,12 @@ document.addEventListener("change", e => {
   const v = Math.round(Number(inp.value));
   const ok = v >= 1 && v <= MAX_SESSION_MIN;
   const all = get("workout-durations-v1", {});
+  const old = (all[date] || {})[dayId];
+  // A time that is already recorded is only changed after the user confirms it.
+  if (old && typeof old.total === "number" && old.total !== (ok ? v : null)) {
+    const msg = tr(`المدة المسجلة ${old.total} دقيقة هتتغير لـ ${ok ? v : "غير مسجلة"}. متأكد؟`, `Recorded time ${old.total} min will change to ${ok ? v : "not recorded"}. Are you sure?`);
+    if (!window.confirm(msg)) { inp.value = old.total; return; }
+  }
   (all[date] ||= {})[dayId] = { total: ok ? v : null, ex: ((all[date] || {})[dayId] || {}).ex || {} };
   put("workout-durations-v1", all);
   showToast(ok ? tr("اتحفظت المدة", "Duration saved") : tr("المدة لازم تكون من 1 لـ 180 دقيقة", "Duration must be 1 to 180 min"));
@@ -2843,7 +2854,7 @@ document.addEventListener("click", e => {
     const hint = nextAchievementHint();
     const dur = finishSessionDuration(date, curDay);
     curDay = nextDayFor(prog).id;
-    showCelebration({ ...summary, newAch, hint, dur });
+    showCelebration({ ...summary, newAch, hint, dur, durMissing: dur === null });
     renderDay();
     if ($("saveMsg")) $("saveMsg").textContent = tr("تم الحفظ في السجل ✅", "Saved to history ✅");
     renderBanner();
