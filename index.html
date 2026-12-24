@@ -125,6 +125,7 @@
   .bn-item span { font-size: 1.3rem; line-height: 1; }
   .bn-item small { font-size: 0.75rem; font-weight: 700; }
   .bn-item.active { background: var(--accent); color: #fff; }
+  .dur-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
   .bn-item, .btn, .check, .tab { transition: transform .12s ease, background .2s ease; }
   .bn-item:active, .btn:active, .check:active, .tab:active { transform: scale(.96); }
   .ach-card summary { cursor: pointer; list-style: none; }
@@ -635,13 +636,36 @@ function markExerciseSpan(date, dayId, exId) {
   put("workout-spans-v1", spans);
 }
 // Called when a session is saved. Stores total minutes and minutes per exercise; null when unreliable.
+// Pressing "Start workout" records the start time; saving uses the time from that press to the save.
+function markWorkoutStart(date, dayId) {
+  const starts = get("workout-start-v1", {}), key = `${date}|${dayId}`;
+  if (hasFreshStart(date, dayId)) return;
+  starts[key] = Date.now();
+  put("workout-start-v1", starts);
+}
+function hasFreshStart(date, dayId) {
+  const t = get("workout-start-v1", {})[`${date}|${dayId}`];
+  return !!t && Date.now() - t <= MAX_SESSION_MIN * 60000;
+}
+// e.g. "الخميس 24-12-2026" / "Thursday 24-12-2026"
+function fmtDayDate(date) {
+  const [y, m, d] = date.split("-");
+  const wd = new Date(Date.UTC(+y, +m - 1, +d)).toLocaleDateString(tr("ar-EG", "en-GB"), { weekday: "long", timeZone: "UTC" });
+  return `${wd} ${d}-${m}-${y}`;
+}
 function finishSessionDuration(date, dayId) {
   const spans = get("workout-spans-v1", {}), key = `${date}|${dayId}`;
   const s = spans[key] || {};
   delete spans[key];
   put("workout-spans-v1", spans);
+  const starts = get("workout-start-v1", {});
+  const startedAt = starts[key];
+  delete starts[key];
+  put("workout-start-v1", starts);
   const list = Object.values(s);
   let total = list.length ? Math.round((Math.max(...list.map(v => v.last)) - Math.min(...list.map(v => v.first))) / 60000) : null;
+  // The start button is more reliable than set ticks, so it wins when it is recent and valid.
+  if (startedAt && Date.now() - startedAt <= MAX_SESSION_MIN * 60000) total = Math.round((Date.now() - startedAt) / 60000);
   if (total !== null && (total < 1 || total > MAX_SESSION_MIN)) total = null;
   const ex = {};
   Object.entries(s).forEach(([id, v]) => { ex[id] = Math.round((v.last - v.first) / 60000); });
@@ -1099,6 +1123,12 @@ function renderDay() {
       tr(`مينفعش تسجل تمرين في ${date}. اختار النهارده أو تاريخ قبله.`, `You can't log a workout for ${date}. Pick today or an earlier date.`));
     return;
   }
+  if (date === todayKey() && !isSaved(date, curDay) && !hasFreshStart(date, curDay)) {
+    c.innerHTML = card(esc(L(day.name)),
+      tr("اضغط ابدأ التمرين الأول عشان الوقت يتحسب صح.", "Press Start workout first so the time is tracked correctly."),
+      [`<button class="btn primary" data-start-here>▶ ${tr("ابدأ التمرين", "Start workout")}</button>`]);
+    return;
+  }
   const other = prog.days.find(d => d.id !== curDay && isSaved(date, d.id));
   if (other) {
     c.innerHTML = card(esc(L(other.name)), tr(`التاريخ ${date} فيه تمرين متسجل خلاص. كل تاريخ ليه تمرين واحد بس.`, `${date} already has a saved workout. Each date holds one workout.`),
@@ -1311,12 +1341,12 @@ function renderHistory() {
         <summary>
           <span class="s-title">${dayTitle}</span>
           <span class="s-meta">${setCount} ${tr("مجموعة", "sets")}${dur ? ` · ⏱ ${dur} ${tr("د", "min")}` : ""}${sessPrs.length ? ` · 🏆 ${sessPrs.length}` : ""}</span>
-          <span class="s-date">${date}</span>
+          <span class="s-date">${fmtDayDate(date)}</span>
         </summary>
         <div class="s-body">
           ${sessNote ? `<div class="sub">📝 ${esc(String(sessNote))}</div>` : ""}
           ${sessPrs.map(p => `<div class="pr-row">🏆 ${esc(p.name)} · ${p.weight} kg</div>`).join("")}
-          <label class="sub">⏱ ${tr("مدة التمرين (دقيقة)", "Workout time (min)")} <input type="number" min="1" max="180" class="cardio-field" data-dur-date="${esc(date)}" data-dur-day="${esc(dayId)}" value="${dur ?? ""}"></label>
+          <div class="dur-row"><span class="sub">⏱ ${tr("مدة التمرين", "Workout time")}: <b>${dur ?? tr("غير مسجلة", "not recorded")}</b>${dur ? ` ${tr("دقيقة", "min")}` : ""}</span><button class="btn small" data-dur-edit="${esc(date)}|${esc(dayId)}">✏️ ${tr("تعديل", "Edit")}</button></div>
           ${exHtml}
           <div class="actions"><button class="btn small" data-edit-day="${esc(date)}|${esc(dayId)}">${armed(`edit|${date}|${dayId}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("✏️ تعديل", "✏️ Edit")}</button><button class="btn small danger" data-del-date="${esc(date)}" data-del-day="${esc(dayId)}">${armed(`deldate|${date}|${dayId}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("🗑️ حذف اليوم", "🗑️ Delete day")}</button></div>
         </div>
@@ -2492,22 +2522,41 @@ $("daytabs").addEventListener("click", e => {
   go("day");
 });
 
-document.addEventListener("change", e => {
-  const inp = e.target.closest && e.target.closest("[data-dur-date]");
-  if (!inp) return;
-  const date = inp.dataset.durDate, dayId = inp.dataset.durDay;
-  const v = Math.round(Number(inp.value));
+// Workout time editing: explicit ✏️ button. Changing an already recorded time needs confirmation.
+function applyDuration(date, dayId, v) {
   const ok = v >= 1 && v <= MAX_SESSION_MIN;
   const all = get("workout-durations-v1", {});
   const old = (all[date] || {})[dayId];
-  // A time that is already recorded is only changed after the user confirms it.
   if (old && typeof old.total === "number" && old.total !== (ok ? v : null)) {
     const msg = tr(`المدة المسجلة ${old.total} دقيقة هتتغير لـ ${ok ? v : "غير مسجلة"}. متأكد؟`, `Recorded time ${old.total} min will change to ${ok ? v : "not recorded"}. Are you sure?`);
-    if (!window.confirm(msg)) { inp.value = old.total; return; }
+    if (!window.confirm(msg)) return false;
   }
   (all[date] ||= {})[dayId] = { total: ok ? v : null, ex: ((all[date] || {})[dayId] || {}).ex || {} };
   put("workout-durations-v1", all);
   showToast(ok ? tr("اتحفظت المدة", "Duration saved") : tr("المدة لازم تكون من 1 لـ 180 دقيقة", "Duration must be 1 to 180 min"));
+  return true;
+}
+document.addEventListener("click", e => {
+  const t = e.target;
+  if (t.closest && t.closest("[data-start-here]")) { markWorkoutStart(todayKey(), curDay); renderDay(); return; }
+  const ed = t.closest && t.closest("[data-dur-edit]");
+  if (ed) {
+    const [date, dayId] = ed.dataset.durEdit.split("|");
+    const cur = ((get("workout-durations-v1", {})[date] || {})[dayId] || {}).total;
+    ed.closest(".dur-row").innerHTML = `<input type="number" min="1" max="180" class="cardio-field" value="${cur ?? ""}" data-dur-input>
+      <button class="btn small" data-dur-save="${esc(date)}|${esc(dayId)}">✅ ${tr("حفظ", "Save")}</button>
+      <button class="btn small" data-dur-cancel>${tr("إلغاء", "Cancel")}</button>`;
+    return;
+  }
+  const sv = t.closest && t.closest("[data-dur-save]");
+  if (sv) {
+    const [date, dayId] = sv.dataset.durSave.split("|");
+    const inp = sv.closest(".dur-row").querySelector("[data-dur-input]");
+    applyDuration(date, dayId, Math.round(Number(inp.value)));
+    renderHistory();
+    return;
+  }
+  if (t.closest && t.closest("[data-dur-cancel]")) renderHistory();
 });
 $("bottomNav").addEventListener("click", e => {
   const b = e.target.closest("[data-nav]");
@@ -2656,6 +2705,7 @@ document.addEventListener("click", e => {
   if (q("[data-start]")) {
     const prog = activeProg();
     if (prog) curDay = nextDayFor(prog).id;
+    markWorkoutStart(todayKey(), curDay);
     go("day");
     return;
   }
