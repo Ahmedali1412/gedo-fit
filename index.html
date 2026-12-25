@@ -220,9 +220,8 @@
 .dash-hero { background-image: linear-gradient(125deg, rgba(0,0,0,.25), rgba(0,0,0,.72)), url("icons/hero-dark.jpg"); background-size: cover; background-position: center; }
 html[data-theme="gedo"] .dash-hero { background-image: linear-gradient(125deg, rgba(0,0,0,.25), rgba(0,0,0,.72)), url("icons/hero-gedo.jpg"); }
 html[data-theme="light"] .dash-hero, html[data-theme="navy"] .dash-hero { background-image: linear-gradient(125deg, rgba(0,0,0,.3), rgba(0,0,0,.72)), url("icons/hero-navy.jpg"); }
-html[data-theme="gold"] .dash-hero { background-image: linear-gradient(125deg, rgba(255,250,240,.82), rgba(245,214,138,.78)), url("icons/hero-gold.jpg"); color: #2a1d0e; }
-.gold-quote { display: none; }
-html[data-theme="gold"] .gold-quote { display: block; margin-top: 8px; font-weight: 800; font-size: 1.05rem; color: #2a1d0e; letter-spacing: .3px; }
+html[data-theme="gold"] .dash-hero { background-image: linear-gradient(125deg, rgba(42,29,14,.35), rgba(42,29,14,.8)), url("icons/hero-gold.jpg"); color: #fff; }
+
   html[data-theme="gold"] .dash-chip { background: rgba(255,255,255,.35); }
   html[data-theme="gold"] .dash-start { background: #fffaf0; color: #3a2a1a; border-color: #fffaf0; }
 
@@ -428,6 +427,10 @@ html[data-theme="gold"] .sub, html[data-theme="gold"] .hint, html[data-theme="go
 html[data-theme="light"] .banner { background: #fffbeb; border-color: #b45309; color: #92400e; }
 html[data-theme="gold"] .tgrip, html[data-theme="gold"] .timer .unit { color: #7a6248; }
 html[data-theme="gold"] .banner { background: #fffaf0; }
+/* Glass start button over the hero photo: transparent with a light border, text stays readable. */
+.dash-hero .dash-start { background: rgba(255,255,255,.14) !important; border: 1px solid rgba(255,255,255,.75) !important; color: #fff !important; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+html[data-theme="gold"] .dash-hero .dash-start { background: rgba(245,214,138,.18) !important; border-color: rgba(245,214,138,.95) !important; color: #fff !important; }
+html[data-theme="light"] .dash-hero .dash-start { background: rgba(255,255,255,.16) !important; }
 </style>
 <base target="_blank">
 </head>
@@ -1987,7 +1990,6 @@ function renderDashboard() {
       <div><span class="dash-chip">${esc(L(prog.name))}</span></div>
       <div class="dash-hero-title">${tr("النهارده", "Next up")}: ${esc(L(nextDay.name))}</div>
       <div class="dash-hero-sub">${tr(`${nextDay.exercises.length} تمرين · ${sets} مجموعة`, `${nextDay.exercises.length} exercises · ${sets} sets`)}</div>
-      <div class="gold-quote">Consistency builds strength</div>
       <button class="btn dash-start" data-start>▶ ${tr("ابدأ التمرين", "Start workout")}</button>
     </div>`;
     html += `<div class="card rings-card">
