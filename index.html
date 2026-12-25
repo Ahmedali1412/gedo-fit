@@ -220,7 +220,7 @@
 .dash-hero { background-image: linear-gradient(125deg, rgba(0,0,0,.25), rgba(0,0,0,.72)), url("icons/hero-dark.jpg"); background-size: cover; background-position: center; }
 html[data-theme="gedo"] .dash-hero { background-image: linear-gradient(125deg, rgba(0,0,0,.25), rgba(0,0,0,.72)), url("icons/hero-gedo.jpg"); }
 html[data-theme="light"] .dash-hero, html[data-theme="navy"] .dash-hero { background-image: linear-gradient(125deg, rgba(0,0,0,.3), rgba(0,0,0,.72)), url("icons/hero-navy.jpg"); }
-html[data-theme="gold"] .dash-hero { background-image: linear-gradient(125deg, rgba(42,29,14,.35), rgba(42,29,14,.8)), url("icons/hero-gold.jpg"); color: #fff; }
+html[data-theme="gold"] .dash-hero { background-image: linear-gradient(125deg, rgba(42,29,14,.2), rgba(42,29,14,.55)), url("icons/hero-gold.jpg"); color: #fff; }
 
   html[data-theme="gold"] .dash-chip { background: rgba(255,255,255,.35); }
   html[data-theme="gold"] .dash-start { background: #fffaf0; color: #3a2a1a; border-color: #fffaf0; }
@@ -428,9 +428,16 @@ html[data-theme="light"] .banner { background: #fffbeb; border-color: #b45309; c
 html[data-theme="gold"] .tgrip, html[data-theme="gold"] .timer .unit { color: #7a6248; }
 html[data-theme="gold"] .banner { background: #fffaf0; }
 /* Glass start button over the hero photo: transparent with a light border, text stays readable. */
-.dash-hero .dash-start { background: rgba(255,255,255,.14) !important; border: 1px solid rgba(255,255,255,.75) !important; color: #fff !important; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.dash-hero .dash-start { background: transparent !important; border: 1px solid rgba(255,255,255,.75) !important; color: #fff !important; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 6px 18px rgba(0,0,0,.25); }
 html[data-theme="gold"] .dash-hero .dash-start { background: rgba(245,214,138,.18) !important; border-color: rgba(245,214,138,.95) !important; color: #fff !important; }
 html[data-theme="light"] .dash-hero .dash-start { background: rgba(255,255,255,.16) !important; }
+/* Hero text stays white and readable on every photo (overrides the gold text colours above). */
+html[data-theme="gold"] .dash-hero h2, html[data-theme="gold"] .dash-hero p, html[data-theme="gold"] .dash-hero-title, html[data-theme="gold"] .dash-hero-sub, html[data-theme="gold"] .dash-chip { color: #fff !important; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
+html[data-theme="gold"] .dash-chip { background: rgba(0,0,0,.25) !important; border-color: rgba(255,255,255,.5) !important; }
+.dash-hero-title, .dash-hero-sub, .dash-hero h2, .dash-hero p { text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+/* Start button: fully transparent, so the photo shows through; only the frame and label remain. */
+.dash-hero .dash-start, html[data-theme="gold"] .dash-hero .dash-start { background: transparent !important; color: #fff !important; text-shadow: 0 1px 4px rgba(0,0,0,.7); box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+html[data-theme="gold"] .dash-hero .dash-start { border-color: rgba(245,214,138,.95) !important; }
 </style>
 <base target="_blank">
 </head>
