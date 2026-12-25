@@ -94,7 +94,7 @@
   .timer { position: fixed; left: 0; top: 0; zoom: var(--tscale, 1); width: max-content; max-width: calc(min(440px, 100vw - 16px) / var(--tscale, 1)); border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.5); direction: ltr; padding: 6px 12px 14px; background: #0f172a; border: 2px solid #334155; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: center; z-index: 10; }
   .thide { position: absolute; top: 4px; right: 6px; background: none; border: none; color: #94a3b8; font-size: 1.2rem; cursor: pointer; padding: 4px 8px; }
   .timer.hidden { display: none; }
-  .tshow { position: fixed; left: 12px; bottom: 84px; z-index: 11; padding: 12px 16px; border-radius: 999px; border: 1px solid #334155; background: #0f172a; color: #bfdbfe; font-size: 1.1rem; font-weight: 800; cursor: pointer; font-family: inherit; display: none; }
+  .tshow { position: fixed; left: 12px; bottom: 84px; z-index: 25; padding: 12px 16px; border-radius: 999px; border: 1px solid #334155; background: #0f172a; color: #bfdbfe; font-size: 1.1rem; font-weight: 800; cursor: pointer; font-family: inherit; display: none; }
   .tgrip { width: 100%; text-align: center; color: #94a3b8; font-size: 0.95rem; padding: 6px; cursor: grab; touch-action: none; user-select: none; }
   .timer #tDisplay { width: 200px; font-size: 3.2rem; font-weight: 800; font-variant-numeric: tabular-nums; direction: ltr; background: transparent; border: none; color: #bfdbfe; text-align: center; }
   .timer #tDisplay.zero { color: #4ade80; }
@@ -1002,7 +1002,8 @@ tShowEl.style.touchAction = "none";
 function placeBubble(x, y) {
   const w = tShowEl.offsetWidth || 120, h = tShowEl.offsetHeight || 48;
   const sx = Math.min(Math.max(4, x), Math.max(4, window.innerWidth - w - 4));
-  const sy = Math.min(Math.max(4, y), Math.max(4, window.innerHeight - h - 4));
+  // Keep it above the bottom navigation bar, so it can never slide under it.
+  const sy = Math.min(Math.max(4, y), Math.max(4, window.innerHeight - h - 90));
   tShowEl.style.left = sx + "px";
   tShowEl.style.top = sy + "px";
   tShowEl.style.bottom = "auto";
@@ -2463,21 +2464,36 @@ function renderSettings() {
 
 
 // ============ One-time "what's new" message ============
-const WHATS_NEW_VERSION = "v17";
+const WHATS_NEW_VERSION = "v18";
+// Shown on every app open for WHATS_NEW_DAYS days after the first open of this version.
+const WHATS_NEW_DAYS = 7;
 function showWhatsNew() {
-  if (get("wl-whatsnew-seen", "") === WHATS_NEW_VERSION) return;
+  const seenAt = get("wl-whatsnew-first", {});
+  if (!seenAt[WHATS_NEW_VERSION]) { seenAt[WHATS_NEW_VERSION] = Date.now(); put("wl-whatsnew-first", seenAt); }
+  if (Date.now() - seenAt[WHATS_NEW_VERSION] > WHATS_NEW_DAYS * 86400000) return;
   const box = document.createElement("div");
   box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:200;";
-  box.innerHTML = `<div class="card" style="max-width:420px;width:100%;margin:0;">
-    <h2>${tr("تقرير ذكي للدورة 📊", "Smart cycle report 📊")}</h2>
-    <p>${tr("في الرئيسية بقى فيه تقرير للدورة: الالتزام، والأرقام القياسية، وتغير وزنك. وتقدر تعدّل يوم محفوظ من السجل، واستعادة النسخة من ملف.", "The home screen now has a cycle report: consistency, personal records and your weight change. You can edit a saved day from History, and restore a backup from a file.")}</p>
+  const items = [
+    [tr("⏱ وقت التمرين بيتسجل تلقائياً", "⏱ Workout time is recorded automatically"), tr("من زرار ابدأ التمرين لحد ما تحفظ اليوم، وبيظهر في السجل والرئيسية. تقدر تعدّله بزرار ✏️.", "From Start workout until you save the day. It shows in History and on Home. Edit it with the ✏️ button.")],
+    [tr("🏋️ ابدأ التمرين بزرار", "🏋️ Start with the button"), tr("لازم تضغط ابدأ التمرين عشان الوقت يتحسب صح، والرجوع للتمارين عادي بعد كده.", "Press Start workout so the time is measured correctly. Going back to your workout later works normally.")],
+    [tr("💪 رسايل تشجيع أثناء التمرين", "💪 Encouragement during your workout"), tr("\"زود وزن يا فحل\" لما تعمل 10 تكرارات أو أكتر، و\"ممتاز\" لما تزود الوزن عن المجموعة اللي قبلها.", "\"Increase the weight, champ!\" after 10+ reps, and \"Great!\" when the weight goes up from the previous set.")],
+    [tr("🔁 الملء التلقائي", "🔁 Auto-fill"), tr("الأوزان والعدادات بتتملى من آخر جلسة محفوظة لنفس التمرين، وزرار \"نفس اللي فات\" بيعملها بضغطة.", "Weights and reps fill in from your last saved session for the same exercise. \"Same as last time\" does it in one tap.")],
+    [tr("🧭 تنقل أسهل", "🧭 Easier navigation"), tr("شريط تنقل تحت (الرئيسية، التمرين، السجل، القياسات)، وتغيير اللغة من القائمة الجانبية.", "A bottom bar (Home, Workout, History, Measurements), and a language switch in the side menu.")],
+    [tr("🏅 إنجازات دايمة", "🏅 Permanent achievements"), tr("كل إنجاز بيفضل بتاريخ وصوله، ومعاه أطول سلسلة، وأقرب إنجاز بعد ما تحفظ.", "Each achievement stays with its date. Also your best streak, and the next closest one after saving.")],
+    [tr("📊 الرئيسية أوضح", "📊 A clearer home screen"), tr("زرار ابدأ التمرين، ونسبة الدورة، ومتوسط مدة كل يوم، والإنجازات في قسم مطوي.", "Start button, cycle progress, average time per day, and achievements in a collapsible section.")],
+    [tr("🎨 شكل أوضح", "🎨 Clearer look"), tr("خطوط وألوان أوضح في كل الثيمات، ورسايل التشجيع في إطار واضح.", "Clearer text and colors in all themes, and the encouragement messages in a clear frame.")],
+    [tr("🧷 المؤقت المقفول بتسحبه", "🧷 Drag the collapsed timer"), tr("اسحب زرار المؤقت لأي مكان فوق الشريط، ومكانه بيتحفظ.", "Drag the timer button anywhere above the bottom bar. Its place is saved.")],
+    [tr("🛟 نسخ احتياطي أكمل", "🛟 More complete backups"), tr("النسخة بقت فيها الإنجازات وأوقات التمرين، والاستعادة بقت أأمن.", "Backups now include achievements and workout times, and restoring is safer.")]
+  ];
+  box.innerHTML = `<div class="card" style="max-width:420px;width:100%;margin:0;max-height:85vh;overflow:auto;">
+    <h2>${tr("جديد في GEDO FIT ✨", "What's new in GEDO FIT ✨")}</h2>
+    <ul style="padding-inline-start:18px;line-height:1.6;">
+      ${items.map(([t, b]) => `<li style="margin-bottom:10px;"><b>${esc(t)}</b><br><span class="sub">${esc(b)}</span></li>`).join("")}
+    </ul>
     <div class="actions"><button class="btn primary" id="whatsNewOk">${tr("تمام", "Got it")}</button></div>
   </div>`;
   document.body.appendChild(box);
-  box.querySelector("#whatsNewOk").addEventListener("click", () => {
-    put("wl-whatsnew-seen", WHATS_NEW_VERSION);
-    box.remove();
-  });
+  box.querySelector("#whatsNewOk").addEventListener("click", () => box.remove());
 }
 
 // ============ Drawer ============
