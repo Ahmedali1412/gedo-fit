@@ -1384,7 +1384,9 @@ function renderHistory() {
       const durRec = (get("workout-durations-v1", {})[date] || {})[dayId];
       const dur = durRec && typeof durRec.total === "number" ? durRec.total : null;
       const sessNote = notesAll[date] && notesAll[date][dayId];
-      html += `<details class="session">
+      const focus = get("wl-hist-focus", null);
+      const focusOn = !!focus && focus.date === date && focus.dayId === dayId;
+      html += `<details class="session" ${focusOn ? "open data-focus" : ""}>
         <summary>
           <span class="s-title">${dayTitle}</span>
           <span class="s-meta">${setCount} ${tr("مجموعة", "sets")}${dur ? ` · ⏱ ${dur} ${tr("د", "min")}` : ""}${sessPrs.length ? ` · 🏆 ${sessPrs.length}` : ""}</span>
@@ -1571,6 +1573,28 @@ function cycleReport(prog) {
     if (dd) Object.values((data[dd] || {})[day.id] || {}).forEach(e => { if (e.done && !e.skip) done++; });
   });
   const prs = get("wl-pr-v1", []).filter(p => p.date >= start && p.date <= end);
+  // Attendance: every planned day, trained or missed, with its sets.
+  const days = prog.days.map(day => {
+    const dd = cyc.byDay[day.id];
+    const entries = dd ? Object.values((data[dd] || {})[day.id] || {}) : [];
+    return { name: L(day.name), date: dd || null,
+      setsDone: entries.filter(e => e && e.done && !e.skip).length,
+      setsPlanned: day.exercises.reduce((n, e) => n + e.weights.length, 0) };
+  });
+  // Best lift per exercise in this cycle, shown in the unit it was entered in.
+  const best = {};
+  prog.days.forEach(day => {
+    const dd = cyc.byDay[day.id];
+    if (!dd) return;
+    Object.entries((data[dd] || {})[day.id] || {}).forEach(([key, e]) => {
+      if (!e || !e.done || e.skip) return;
+      const ex = day.exercises.find(x => x.id === keyEx(key));
+      if (!ex || ex.unit === "sec") return;
+      const name = L(ex.name), kg = kgOf(e);
+      if (!best[name] || kg > best[name].kg) best[name] = { kg, label: `${e.weight} ${unitOf(e)}` };
+    });
+  });
+  const lifts = Object.entries(best).map(([name, v]) => ({ name, label: v.label }));
   const ms = loadMeasures(); // newest first
   const startM = ms.find(m => m.date <= start) || ms.slice().reverse().find(m => m.date > start) || null;
   const endM = ms.find(m => m.date <= end) || null;
@@ -1579,7 +1603,7 @@ function cycleReport(prog) {
     active: !!active, start, end, done, planned,
     pct: planned ? Math.round((done / planned) * 100) : 0,
     daysDone: prog.days.filter(d => cyc.byDay[d.id]).length, totalDays: prog.days.length,
-    prs, dw, latest: ms[0] || null
+    prs, dw, latest: ms[0] || null, days, lifts
   };
 }
 function reportLines(r) {
@@ -1624,11 +1648,11 @@ function shareCycleImage() {
   const prog = activeProg();
   const r = prog ? cycleReport(prog) : null;
   const c = document.createElement("canvas");
-  c.width = 1080; c.height = 1350;
+  c.width = 1080; c.height = 2160;
   const x = c.getContext("2d");
-  const g = x.createLinearGradient(0, 0, 1080, 1350);
+  const g = x.createLinearGradient(0, 0, 1080, 2160);
   g.addColorStop(0, "#0a0a0a"); g.addColorStop(1, "#7f1d1d");
-  x.fillStyle = g; x.fillRect(0, 0, 1080, 1350);
+  x.fillStyle = g; x.fillRect(0, 0, 1080, 2160);
   x.textAlign = "center"; x.fillStyle = "#ffffff";
   x.font = "bold 100px sans-serif"; x.fillText("GEDO FIT", 540, 200);
   x.font = "44px sans-serif"; x.fillStyle = "#fca5a5";
@@ -1654,9 +1678,33 @@ function shareCycleImage() {
       x.fillText(t, 60, 880 + i * 70);
     });
     x.textAlign = "center";
+    // Attendance: which planned days were trained and how many sets.
+    x.textAlign = "left"; x.fillStyle = "#fca5a5"; x.font = "bold 40px sans-serif";
+    x.fillText(tr("الأيام", "Days"), 60, 1230);
+    r.days.slice(0, 8).forEach((d, i) => {
+      const done = !!d.date;
+      x.fillStyle = done ? "#86efac" : "#fca5a5"; x.font = "36px sans-serif";
+      const when = done ? d.date.slice(5) : (r.active ? tr("لسه", "pending") : tr("غبت", "missed"));
+      x.fillText(`${done ? "✓" : "✗"}  ${d.name}`, 60, 1290 + i * 56);
+      x.textAlign = "right"; x.fillStyle = "#ffffff";
+      x.fillText(`${when} · ${d.setsDone}/${d.setsPlanned}`, 1020, 1290 + i * 56);
+      x.textAlign = "left";
+    });
+    // Top lifts of the cycle (in the unit each was entered in).
+    const liftTop = 1290 + Math.min(r.days.length, 8) * 56 + 60;
+    x.fillStyle = "#fca5a5"; x.font = "bold 40px sans-serif";
+    x.fillText(tr("أوزانك في الدورة", "Your lifts this cycle"), 60, liftTop);
+    r.lifts.slice(0, 6).forEach((l, i) => {
+      const col = i % 2, row = Math.floor(i / 2);
+      const lx = 60 + col * 500, ly = liftTop + 60 + row * 56;
+      let t = `${l.name}: ${l.label}`;
+      x.fillStyle = "#ffffff"; x.font = "32px sans-serif";
+      while (x.measureText(t).width > 460 && t.length > 8) t = t.slice(0, -2);
+      x.fillText(t, lx, ly);
+    });
   }
   x.fillStyle = "#9ca3af"; x.font = "34px sans-serif";
-  x.fillText(todayKey(), 540, 1290);
+  x.fillText(todayKey(), 540, 2110);
   c.toBlob(blob => {
     if (!blob) return;
     const file = new File([blob], `gedo-fit-cycle-${todayKey()}.png`, { type: "image/png" });
@@ -2825,7 +2873,18 @@ document.addEventListener("click", e => {
   const cn = t.closest && t.closest("[data-cal-nav]");
   if (cn) { const cur = get("wl-cal-month", "") || todayKey().slice(0, 7); put("wl-cal-month", shiftMonth(cur, +cn.dataset.calNav)); renderDashboard(); return; }
   const cd = t.closest && t.closest("[data-cal-date]");
-  if (cd) { go("history"); return; }
+  if (cd) {
+    const date = cd.dataset.calDate;
+    const dayId = Object.keys(savedAll()[date] || {}).find(k => savedAll()[date][k]);
+    put("wl-hist-focus", { date, dayId });
+    go("history");
+    setTimeout(() => {
+      const el = document.querySelector("details.session[data-focus]");
+      if (el) { el.open = true; if (el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "center" }); }
+      put("wl-hist-focus", null);
+    }, 150);
+    return;
+  }
   const ut = t.closest && t.closest("[data-unit-toggle]");
   if (ut) {
     const date = $("dateInput").value;
