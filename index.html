@@ -126,6 +126,14 @@
   .bn-item small { font-size: 0.75rem; font-weight: 700; }
   .bn-item.active { background: var(--accent); color: #fff; }
   .unit-toggle { display: inline-block; margin-inline-start: 6px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--accent); background: transparent; color: var(--accent); font: inherit; font-size: .85rem; font-weight: 800; cursor: pointer; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 8px 0; text-align: center; }
+  .cal-head { font-size: .8rem; color: var(--muted); font-weight: 700; }
+  .cal-cell { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 10px; font-size: .9rem; background: var(--input); border: 1px solid var(--border); color: var(--muted); font: inherit; }
+  .cal-cell.cal-done { background: var(--accent); color: #fff; font-weight: 800; border-color: var(--accent); cursor: pointer; }
+  .cal-cell.cal-today { outline: 2px solid var(--text); outline-offset: 1px; }
+  .cal-empty { visibility: hidden; }
+  .cal-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0; }
+  .phase3-card { margin-top: 12px; }
   .dur-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
   .bn-item, .btn, .check, .tab { transition: transform .12s ease, background .2s ease; }
   .bn-item:active, .btn:active, .check:active, .tab:active { transform: scale(.96); }
@@ -179,16 +187,26 @@
   html[data-theme="light"], html[data-theme="gold"] { --chart-val: #1f2937; --chart-date: #4b5563; --muted: #4b5563; }
 
   /* ===== Dashboard ===== */
-  .dash-hello { font-size: 1.3rem; font-weight: 800; margin: 4px 0 12px; }
-  .dash-hero { background: linear-gradient(135deg, var(--accent), var(--red)); color: #fff; border: none; padding: 18px; box-shadow: 0 10px 28px rgba(0,0,0,.35); }
+  .dash-hello { font-size: 1.35rem; font-weight: 800; margin: 4px 0 2px; letter-spacing: -.3px; }
+  .dash-motive { max-width: 38rem; }
+  .dash-hero { position: relative; overflow: hidden; background: linear-gradient(125deg, var(--accent), var(--done)); background: linear-gradient(125deg, color-mix(in srgb, var(--accent) 88%, #07152e), color-mix(in srgb, var(--done) 48%, #101827)); color: #fff; border: 1px solid rgba(255,255,255,.12); padding: 20px; box-shadow: 0 12px 30px rgba(0,0,0,.24); }
+  .dash-hero::after { content: ""; position: absolute; width: 180px; height: 180px; border-radius: 50%; inset-inline-end: -75px; top: -95px; background: rgba(255,255,255,.08); pointer-events: none; }
   .dash-hero h2 { color: #fff; border-inline-start-color: #fff; }
   .dash-hero p { color: rgba(255,255,255,.9); }
-  .dash-chip { display: inline-block; background: rgba(255,255,255,.2); border-radius: 999px; padding: 4px 12px; font-size: .9rem; font-weight: 700; }
-  .dash-hero-title { font-size: 1.5rem; font-weight: 800; margin: 12px 0 2px; color: #fff; }
-  .dash-hero-sub { font-size: .95rem; color: rgba(255,255,255,.88); margin-bottom: 14px; }
-  .dash-start { background: #fff; color: #111; border-color: #fff; font-weight: 800; margin-top: 0; }
-  .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-  .stat { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+  .dash-chip { display: inline-block; background: rgba(255,255,255,.17); border: 1px solid rgba(255,255,255,.2); border-radius: 999px; padding: 4px 12px; font-size: .82rem; font-weight: 700; }
+  .dash-hero-title { font-size: 1.45rem; font-weight: 800; margin: 14px 0 3px; color: #fff; }
+  .dash-hero-sub { font-size: .9rem; color: rgba(255,255,255,.88); margin-bottom: 16px; }
+  .dash-start { position: relative; z-index: 1; background: #fff; color: #111; border-color: #fff; font-weight: 800; margin-top: 0; box-shadow: 0 5px 16px rgba(0,0,0,.16); }
+  .dash-start:active { transform: scale(.99); }
+  .dash-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .stat { min-width: 0; background: var(--card); background: linear-gradient(145deg, var(--card), color-mix(in srgb, var(--card) 82%, var(--accent))); border: 1px solid var(--border); border-radius: 15px; padding: 14px; transition: border-color .2s, transform .2s; }
+  .stat:active { transform: scale(.99); }
+  .stat-val { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .dash-section { margin-top: 16px; }
+  .dash-section > h2 { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .dash-section > h2::before { content: ""; width: 4px; height: 1.1em; border-radius: 4px; background: var(--accent); }
+  .dash-quick-note { color: var(--muted); font-size: .78rem; margin-top: 5px; line-height: 1.5; }
+  @media (max-width: 360px) { .dash-grid { gap: 7px; } .stat { padding: 10px; } .stat-val { font-size: 1.15rem; } .dash-hero { padding: 15px; } }
   .stat-ico { font-size: 1.4rem; }
   .stat-val { font-size: 1.35rem; font-weight: 800; margin-top: 4px; direction: ltr; text-align: start; }
   .stat-lbl { color: var(--muted); font-size: .85rem; margin-top: 2px; }
@@ -200,6 +218,18 @@
   html[data-theme="gold"] .dash-hero p, html[data-theme="gold"] .dash-hero-sub { color: #4a3416; }
   html[data-theme="gold"] .dash-chip { background: rgba(255,255,255,.35); }
   html[data-theme="gold"] .dash-start { background: #fffaf0; color: #3a2a1a; border-color: #fffaf0; }
+
+
+  /* ===== Exercise progress analytics ===== */
+  .exercise-analytics { margin-top: 16px; }
+  .analytics-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .analytics-select { width:100%; min-height:50px; margin:8px 0 12px; background:var(--input); border:1px solid var(--border); color:var(--text); border-radius:12px; padding:10px 12px; font:inherit; }
+  .analytics-stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:10px 0; }
+  .analytics-stat { background:color-mix(in srgb,var(--accent) 9%,var(--card)); border:1px solid var(--border); border-radius:12px; padding:10px; min-width:0; }
+  .analytics-stat b { display:block; font-size:1.15rem; direction:ltr; text-align:start; overflow-wrap:anywhere; }
+  .analytics-stat small { color:var(--muted); font-size:.78rem; }
+  .analytics-chart { width:100%; display:block; overflow:visible; margin-top:8px; }
+  .analytics-empty { color:var(--muted); font-size:.88rem; line-height:1.6; padding:8px 0; }
 
   /* ===== Wow touches: greeting, rings, achievements, celebration ===== */
   .hint { color: var(--muted); font-size: .75rem; margin-top: 6px; line-height: 1.4; }
@@ -1641,6 +1671,215 @@ function shareCycleImage() {
   }, "image/png");
 }
 
+
+// Build exercise history from saved-session snapshots, so renamed/removed program
+// exercises can still be analyzed without depending on the current program blueprint.
+// Finds a day's exercises by its id across all programs (day ids are unique per program).
+function dayExercisesById(dayId) {
+  const lib = get("wl-library-v1", {});
+  for (const p of (lib.programs || [])) {
+    const day = (p.days || []).find(x => x.id === dayId);
+    if (day) return day.exercises || [];
+  }
+  return [];
+}
+function exerciseProgressData() {
+  const data = logAll(), saved = savedAll(), snaps = get("wl-snap-v1", {});
+  const byName = new Map();
+  Object.keys(saved).sort().forEach(date => {
+    Object.entries(saved[date] || {}).forEach(([dayId, isSaved]) => {
+      if (!isSaved) return;
+      const session = data[date]?.[dayId] || {};
+      // Older sessions have no snapshot: look the day up by its id in every saved program.
+      const exercises = snaps[date]?.[dayId]?.exercises || dayExercisesById(dayId);
+      exercises.forEach(ex => {
+        if (ex.unit === "sec") return;
+        const name = enOf(ex.name);
+        if (!name) return;
+        const sets = Object.entries(session).filter(([key, entry]) =>
+          keyEx(key) === ex.id && entry && entry.done && !entry.skip &&
+          Number(entry.reps) > 0 && Number(entry.weight) > 0
+        );
+        if (!sets.length) return;
+        const weights = sets.map(([, entry]) => kgOf(entry)).filter(v => Number.isFinite(v) && v > 0);
+        if (!weights.length) return;
+        const maxKg = Math.max(...weights);
+        const volume = sets.reduce((sum, [, entry]) => sum + kgOf(entry) * Number(entry.reps || 0), 0);
+        if (!byName.has(name)) byName.set(name, { name: ex.name, sessions: [] });
+        byName.get(name).sessions.push({ date, maxKg, volume, setCount: sets.length });
+      });
+    });
+  });
+  for (const item of byName.values()) item.sessions.sort((a,b) => a.date.localeCompare(b.date));
+  return [...byName.entries()].filter(([,v]) => v.sessions.length > 0)
+    .sort((a,b) => L(a[1].name).localeCompare(L(b[1].name)));
+}
+
+function exerciseProgressChart(points) {
+  if (points.length < 2) return `<div class="analytics-empty">${tr("سجّل التمرين في جلستين مختلفتين على الأقل عشان نقدر نعرض تطور الوزن.", "Log this exercise in at least two different sessions to see its progress.")}</div>`;
+  const W=320,H=164,P=30, vals=points.map(p=>p.maxKg);
+  const min=Math.max(0,Math.min(...vals)*.92), max=Math.max(...vals)*1.04, span=max-min||1;
+  const x=i=>P+i*(W-2*P)/(points.length-1), y=v=>H-P-((v-min)/span)*(H-2*P);
+  const line=points.map((p,i)=>`${x(i).toFixed(1)},${y(p.maxKg).toFixed(1)}`).join(" ");
+  const dots=points.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.maxKg)}" r="4" fill="var(--accent)"><title>${p.date}: ${p.maxKg.toFixed(1)} kg</title></circle>
+    <text x="${x(i)}" y="${y(p.maxKg)-9}" text-anchor="middle" font-size="10" class="wc-val">${p.maxKg.toFixed(1)}</text>
+    <text x="${x(i)}" y="${H-7}" text-anchor="middle" font-size="9" class="wc-date">${p.date.slice(5)}</text>`).join("");
+  return `<svg class="analytics-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${tr("تطور أعلى وزن في التمرين","Exercise top weight progress")}">
+    <line x1="${P}" y1="${H-P}" x2="${W-P}" y2="${H-P}" stroke="var(--border)"/>
+    <polyline points="${line}" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${dots}</svg>`;
+}
+
+// ===== Phase 3: calendar, weekly insights, fitness journey =====
+const sessionDatesAll = () => {
+  const saved = savedAll();
+  return Object.keys(saved).filter(d => Object.values(saved[d] || {}).some(Boolean)).sort();
+};
+const exMapOf = dayId => { const m = {}; dayExercisesById(dayId).forEach(e => { m[e.id] = e; }); return m; };
+const shiftMonth = (key, delta) => {
+  const [y, m] = key.split("-").map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + delta, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+};
+// Sessions, sets and kg volume for saved sessions from `fromAgo` to `toAgo` days ago (inclusive).
+function windowStats(fromAgo, toAgo) {
+  const today = todayKey(), data = logAll(), saved = savedAll();
+  let sessions = 0, sets = 0, volume = 0;
+  Object.keys(saved).forEach(date => {
+    const ago = dayDiff(date, today);
+    if (ago < fromAgo || ago > toAgo) return;
+    Object.entries(saved[date] || {}).forEach(([dayId, ok]) => {
+      if (!ok) return;
+      sessions++;
+      const units = exMapOf(dayId);
+      Object.entries((data[date] || {})[dayId] || {}).forEach(([key, e]) => {
+        if (!e || !e.done || e.skip) return;
+        sets++;
+        const ex = units[keyEx(key)];
+        if (ex && ex.unit === "sec") return;
+        volume += kgOf(e) * (Number(e.reps) || 0);
+      });
+    });
+  });
+  return { sessions, sets, volume: Math.round(volume) };
+}
+function consistencyPct() {
+  const prog = activeProg();
+  if (!prog || !prog.days.length) return null;
+  const last4 = windowStats(0, 27).sessions;
+  return Math.min(100, Math.round((last4 / (prog.days.length * 4)) * 100));
+}
+function calendarCard() {
+  const today = todayKey(), thisMonth = today.slice(0, 7);
+  let key = get("wl-cal-month", "");
+  if (!/^\d{4}-\d{2}$/.test(key) || key > thisMonth) key = thisMonth;
+  const [y, m] = key.split("-").map(Number);
+  const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const offset = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+  const done = new Set(sessionDatesAll());
+  const cells = [];
+  for (let i = 0; i < offset; i++) cells.push('<span class="cal-cell cal-empty"></span>');
+  for (let day = 1; day <= daysInMonth; day++) {
+    const date = `${key}-${String(day).padStart(2, "0")}`;
+    const cls = ["cal-cell", done.has(date) ? "cal-done" : "", date === today ? "cal-today" : ""].join(" ");
+    cells.push(done.has(date)
+      ? `<button type="button" class="${cls}" data-cal-date="${date}">${day}</button>`
+      : `<span class="${cls}">${day}</span>`);
+  }
+  const monthLabel = new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(tr("ar-EG", "en-GB"), { month: "long", year: "numeric", timeZone: "UTC" });
+  const trained = [...done].filter(d => d.startsWith(key)).length;
+  const names = tr("ح ن ث ر خ ج س", "Su Mo Tu We Th Fr Sa").split(" ");
+  return `<div class="card phase3-card">
+    <div class="analytics-head"><h2>${tr("التقويم", "Calendar")}</h2><span class="dash-chip">${trained} ${tr("أيام تدريب", "training days")}</span></div>
+    <div class="cal-nav">
+      <button type="button" class="btn small" data-cal-nav="-1">›</button>
+      <b>${monthLabel}</b>
+      <button type="button" class="btn small" data-cal-nav="1" ${key >= thisMonth ? "disabled" : ""}>‹</button>
+    </div>
+    <div class="cal-grid">${names.map(n => `<span class="cal-head">${n}</span>`).join("")}${cells.join("")}</div>
+    <div class="sub">${tr("اضغط على يوم عليه علامة عشان تشوف الجلسة في السجل.", "Tap a highlighted day to open that session in History.")}</div>
+  </div>`;
+}
+function weeklyCard() {
+  const cur = windowStats(0, 6), prev = windowStats(7, 13);
+  const arrow = n => (n > 0 ? "▲" : n < 0 ? "▼" : "•");
+  const pct = consistencyPct();
+  return `<div class="card phase3-card">
+    <div class="analytics-head"><h2>${tr("أسبوعك", "Your week")}</h2><span class="dash-chip">${tr("آخر 7 أيام", "Last 7 days")}</span></div>
+    <div class="analytics-stats">
+      <div class="analytics-stat"><b>${cur.sessions} ${arrow(cur.sessions - prev.sessions)}</b><small>${tr("جلسات", "sessions")}</small></div>
+      <div class="analytics-stat"><b>${cur.sets} ${arrow(cur.sets - prev.sets)}</b><small>${tr("مجموعات", "sets")}</small></div>
+      <div class="analytics-stat"><b>${cur.volume} ${arrow(cur.volume - prev.volume)}</b><small>${tr("كجم حجم تدريب", "kg volume")}</small></div>
+    </div>
+    <div class="sub">${tr("الأسبوع اللي فات:", "Previous week:")} ${prev.sessions} ${tr("جلسات", "sessions")} · ${prev.sets} ${tr("مجموعات", "sets")} · ${prev.volume} kg</div>
+    ${pct === null ? "" : `<div class="sub">${tr("نسبة الالتزام (آخر 4 أسابيع):", "Consistency (last 4 weeks):")} <b>${pct}%</b></div>`}
+  </div>`;
+}
+function journeyCard() {
+  const dates = sessionDatesAll(), saved = savedAll(), data = logAll();
+  let sessions = 0;
+  const muscles = {};
+  dates.forEach(date => Object.entries(saved[date] || {}).forEach(([dayId, ok]) => {
+    if (!ok) return;
+    sessions++;
+    const units = exMapOf(dayId);
+    const seen = new Set();
+    Object.entries((data[date] || {})[dayId] || {}).forEach(([key, e]) => {
+      if (!e || !e.done || e.skip) return;
+      const ex = units[keyEx(key)];
+      if (!ex || !ex.muscle) return;
+      const name = (typeof ex.muscle === "string" ? ex.muscle : L(ex.muscle)).split(" - ")[0].trim();
+      if (!name || seen.has(name)) return;
+      seen.add(name);
+      muscles[name] = (muscles[name] || 0) + 1;
+    });
+  }));
+  const topMuscle = Object.entries(muscles).sort((a, b) => b[1] - a[1])[0];
+  let improved = null;
+  exerciseProgressData().forEach(([, v]) => {
+    if (v.sessions.length < 2) return;
+    const delta = v.sessions[v.sessions.length - 1].maxKg - v.sessions[0].maxKg;
+    if (!improved || delta > improved.delta) improved = { name: L(v.name), delta };
+  });
+  const perMonth = {};
+  dates.forEach(d => { perMonth[d.slice(0, 7)] = (perMonth[d.slice(0, 7)] || 0) + 1; });
+  const bestMonth = Object.entries(perMonth).sort((a, b) => b[1] - a[1])[0];
+  const monthName = k => { const [y, m] = k.split("-").map(Number); return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(tr("ar-EG", "en-GB"), { month: "long", year: "numeric", timeZone: "UTC" }); };
+  const tile = (value, label) => `<div class="analytics-stat"><b>${value}</b><small>${label}</small></div>`;
+  return `<div class="card phase3-card">
+    <div class="analytics-head"><h2>${tr("رحلتك في GEDO FIT", "Your Fitness Journey")}</h2></div>
+    <div class="analytics-stats">
+      ${tile(dates.length, tr("أيام تدريب", "training days"))}
+      ${tile(sessions, tr("جلسات مكتملة", "completed sessions"))}
+      ${tile(topMuscle ? esc(topMuscle[0]) : "—", tr("أكتر عضلة تدربت", "most trained muscle"))}
+      ${tile(improved ? `${improved.delta > 0 ? "+" : ""}${improved.delta.toFixed(1)} kg` : "—", tr(`أكتر تمرين تطور${improved ? ": " + esc(improved.name) : ""}`, `Most improved${improved ? ": " + esc(improved.name) : ""}`))}
+    </div>
+    ${bestMonth ? `<div class="sub">${tr("أحسن شهر في الانتظام:", "Most consistent month:")} <b>${esc(monthName(bestMonth[0]))}</b> (${bestMonth[1]} ${tr("أيام", "days")})</div>` : ""}
+  </div>`;
+}
+function phase3Cards() { return weeklyCard() + calendarCard() + journeyCard(); }
+function exerciseProgressCard() {
+  const items = exerciseProgressData();
+  if (!items.length) return "";
+  const stored = get("wl-analytics-exercise-v1", "");
+  const selected = items.find(([name]) => name === stored) || items[items.length - 1];
+  const [name, item] = selected, points = item.sessions.slice(-8);
+  const first = points[0], last = points[points.length - 1];
+  const delta = points.length > 1 ? last.maxKg - first.maxKg : null;
+  const deltaText = delta === null ? "—" : `${delta > 0 ? "+" : ""}${delta.toFixed(1)} kg`;
+  const options = items.map(([key, value]) => `<option value="${esc(key)}" ${key===name?"selected":""}>${esc(L(value.name))}</option>`).join("");
+  return `<div class="card exercise-analytics">
+    <div class="analytics-head"><h2>${tr("تطور أداء التمارين","Exercise progress")}</h2><span class="dash-chip">${tr("آخر 8 جلسات","Last 8 sessions")}</span></div>
+    <label class="sub" for="dashExerciseSelect">${tr("اختر التمرين","Choose exercise")}</label>
+    <select id="dashExerciseSelect" class="analytics-select">${options}</select>
+    <div class="analytics-stats">
+      <div class="analytics-stat"><b>${last.maxKg.toFixed(1)} kg</b><small>${tr("أعلى وزن في آخر جلسة","Top weight in latest session")}</small></div>
+      <div class="analytics-stat"><b>${deltaText}</b><small>${tr("التغير خلال الفترة المعروضة","Change across shown period")}</small></div>
+    </div>
+    ${exerciseProgressChart(points)}
+    <div class="analytics-empty">${tr("الرسم يعرض أعلى وزن مسجّل في كل جلسة محفوظة. المقارنة بالكيلوجرام حتى لو كنت بتسجل بالرطل.", "The chart shows the top weight in each saved session. Values are normalized to kilograms, even if you log in pounds.")}</div>
+  </div>`;
+}
+
 function renderDashboard() {
   const prog = activeProg();
   const today = todayKey();
@@ -1648,9 +1887,23 @@ function renderDashboard() {
   const savedDates = Object.keys(saved).filter(d => Object.values(saved[d] || {}).some(Boolean)).sort().reverse();
   const daysSince = savedDates.length ? dayDiff(savedDates[0], today) : null;
   const weekDates = savedDates.filter(d => { const g = dayDiff(d, today); return g >= 0 && g < 7; });
-  let weekSets = 0;
-  weekDates.forEach(d => Object.values(data[d] || {}).forEach(entries =>
-    Object.values(entries).forEach(e => { if (e.done && !e.skip) weekSets++; })));
+  let weekSets = 0, weekVolume = 0;
+  weekDates.forEach(date => Object.entries(data[date] || {}).forEach(([dayId, entries]) => {
+    // Count only sessions the user explicitly saved, not unfinished drafts.
+    if (!saved[date]?.[dayId]) return;
+    const found = findDay(dayId);
+    Object.entries(entries || {}).forEach(([key, entry]) => {
+      if (!entry || !entry.done || entry.skip) return;
+      weekSets++;
+      const exId = keyEx(key);
+      const exercise = found?.day.exercises.find(ex => ex.id === exId);
+      // Training volume is load × reps for completed resistance sets only.
+      if (!exercise || exercise.unit === "sec") return;
+      const reps = Number(entry.reps);
+      const loadKg = kgOf(entry);
+      if (Number.isFinite(reps) && reps > 0 && Number.isFinite(loadKg) && loadKg > 0) weekVolume += loadKg * reps;
+    });
+  }));
   const ms = loadMeasures();
   const latest = ms[0];
   const streak = weekStreak(savedDates, today);
@@ -1690,11 +1943,11 @@ function renderDashboard() {
     </div>`;
     html += `<div class="dash-grid">
       ${dashStat("🔥", daysSince === null ? "—" : daysSince === 0 ? tr("النهارده", "Today") : tr(`${daysSince} يوم`, `${daysSince} days`), tr("من آخر تمرين", "since last workout"), lastHint)}
-      ${dashStat("💪", weekSets, tr("مجموعة منجزة", "sets done"), tr("المجموعات اللي علّمتها ✓ في آخر 7 أيام", "ticked sets in the last 7 days"))}
+      ${dashStat("💪", weekSets, tr("مجموعة منجزة", "sets done"), tr("المجموعات المكتملة خلال آخر 7 أيام", "completed sets in the last 7 days"))}
       ${dashStat("⚖️", latest ? `${latest.weight} kg` : "—", latest ? `BMI ${latest.bmi}` : tr("سجّل قياسك الأول", "Log your first measurement"), latest ? tr(`آخر وزن مسجّل بتاريخ ${latest.date}`, `Latest weight logged on ${latest.date}`) : "")}
-      ${dashStat("📋", `${doneDays}/${prog.days.length}`, tr("أيام الدورة", "cycle days"), tr("الأيام اللي خلصتها في الدورة الحالية", "days completed in the current cycle"))}
+      ${dashStat("📈", weekVolume > 0 ? Math.round(weekVolume).toLocaleString(lang === "ar" ? "ar-EG" : "en-US") : "—", tr("حجم التدريب", "Training volume"), tr("كجم × تكرارات · آخر 7 أيام", "kg × reps · last 7 days"))}
     </div>`;
-    html += `<div class="card"><h2>${tr("دورة البرنامج", "Program cycle")}</h2>
+    html += `<div class="card dash-section"><h2>${tr("دورة البرنامج", "Program cycle")}</h2>
       <div class="dash-days">${prog.days.map(d => `<span class="dash-day ${cyc && cyc.byDay[d.id] ? "done" : ""}">${cyc && cyc.byDay[d.id] ? "✅" : "⬜"} ${esc(L(d.name))}</span>`).join("")}</div>
     </div>`;
   }
@@ -1731,10 +1984,11 @@ function renderDashboard() {
   }
 
   if (prog) html += reportCardHtml(prog);
-  html += `<div class="card"><h2>${tr("تطور الوزن", "Weight trend")}</h2>${weightChart(ms)}</div>`;
+  html += exerciseProgressCard() + phase3Cards();
+  html += `<div class="card dash-section"><h2>${tr("تطور الوزن", "Weight trend")}</h2>${weightChart(ms)}</div>`;
   if (savedDates.length) {
     const snaps = get("wl-snap-v1", {});
-    html += `<div class="card"><h2>${tr("آخر جلسات", "Recent sessions")}</h2>`;
+    html += `<div class="card dash-section"><h2>${tr("آخر جلسات", "Recent sessions")}</h2>`;
     savedDates.slice(0, 3).forEach(d => {
       const names = Object.keys(saved[d]).filter(id => saved[d][id]).map(id => {
         const sn = (snaps[d] || {})[id];
@@ -2479,7 +2733,7 @@ function renderSettings() {
 
 
 // ============ One-time "what's new" message ============
-const WHATS_NEW_VERSION = "v19";
+const WHATS_NEW_VERSION = "v20";
 // Shown on every app open for WHATS_NEW_DAYS days after the first open of this version.
 const WHATS_NEW_DAYS = 7;
 function showWhatsNew() {
@@ -2489,14 +2743,14 @@ function showWhatsNew() {
   const box = document.createElement("div");
   box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:200;";
   const items = [
-    [tr("⚖️ كجم أو باوند لكل مجموعة", "⚖️ kg or lb for each set"), tr("جنب كلمة الوزن زرار kg ⇄. اختار الوحدة اللي على جهازك، والرقم بيتحفظ زي ما كتبته.", "Next to the weight, tap kg ⇄ to choose the unit on your machine. The number is saved as you typed it.")],
-    [tr("🏋️ ابدأ التمرين بزرار", "🏋️ Start with the button"), tr("لازم تضغط ابدأ التمرين عشان الوقت يتحسب صح. لو الجلسة طولت أكتر من 3 ساعات، اضغطه تاني.", "Press Start workout so the time is measured correctly. If the session goes over 3 hours, press it again.")],
-    [tr("⏱ وقت التمرين وتعديله", "⏱ Workout time and editing"), tr("الوقت بيتسجل تلقائياً، وتقدر تعدّله من السجل بزرار ✏️ تعديل. أي تغيير لوقت متسجل بيطلب تأكيد.", "The time is recorded automatically, and you can edit it in History with the ✏️ Edit button. Changing a recorded time asks for confirmation.")],
-    [tr("📅 اسم اليوم في السجل", "📅 Day name in History"), tr("التاريخ بقى بيتكتب مع اسم اليوم، مثلاً: الخميس 24-12-2026.", "Dates now show the weekday too, for example: Thursday 24-12-2026.")],
-    [tr("🎉 رسالة نهاية التمرين", "🎉 Workout complete message"), tr("الرسالة بتفضل مفتوحة لحد ما تضغط تمام، عشان تقراها على مهلك.", "The message stays open until you press Nice, so you can read it at your own pace.")],
-    [tr("💪 رسايل التشجيع", "💪 Encouragement messages"), tr("\"زود وزن يا فحل\" بعد 10 تكرارات أو أكتر، و\"ممتاز\" لما تزود الوزن عن المجموعة اللي قبلها. بتظهر 5 ثواني في إطار واضح.", "\"Increase the weight, champ!\" after 10+ reps, and \"Great!\" when the weight goes up from the previous set. Shown for 5 seconds in a clear frame.")],
-    [tr("🔁 الملء التلقائي", "🔁 Auto-fill"), tr("الأوزان والعدادات بتتملى من آخر جلسة محفوظة لنفس التمرين، و\"نفس اللي فات\" بيعملها بضغطة.", "Weights and reps fill in from your last saved session for the same exercise. \"Same as last time\" does it in one tap.")],
-    [tr("🧷 زرار المؤقت", "🧷 Timer button"), tr("اسحبه لأي مكان فوق الشريط السفلي، ومكانه بيتحفظ.", "Drag it anywhere above the bottom bar. Its place is saved.")]
+    [tr("📈 تطور أداء التمارين", "📈 Exercise progress"), tr("اختار أي تمرين وشوف رسم لأعلى وزن في كل جلسة، والفرق من أول جلسة لآخر جلسة.", "Pick any exercise to see the top weight in each session and the change from the first to the latest.")],
+    [tr("📅 أسبوعك والتقويم", "📅 Your week and calendar"), tr("ملخص آخر 7 أيام مقارنة بالأسبوع اللي فات، وتقويم شهري بأيام تدريبك.", "A summary of the last 7 days against the week before, and a monthly calendar of your training days.")],
+    [tr("🏅 رحلتك في GEDO FIT", "🏅 Your Fitness Journey"), tr("أيام تدريبك، وجلساتك المكتملة، وأكتر عضلة اتدربت، وأحسن شهر في الانتظام.", "Your training days, completed sessions, most trained muscle and most consistent month.")],
+    [tr("⚖️ كجم أو باوند لكل مجموعة", "⚖️ kg or lb for each set"), tr("زرار kg ⇄ جنب الوزن. الرقم بيتحفظ زي ما كتبته، والتحويل جنبه رقم صحيح.", "The kg ⇄ button next to the weight. The number is saved as you typed it, with the other unit shown as a whole number.")],
+    [tr("🏋️ ابدأ التمرين بزرار", "🏋️ Start with the button"), tr("لازم تضغط ابدأ التمرين عشان الوقت يتحسب صح.", "Press Start workout so the time is measured correctly.")],
+    [tr("⏱ وقت التمرين وتعديله", "⏱ Workout time and editing"), tr("الوقت بيتسجل تلقائياً، وتعدّله من السجل بزرار ✏️.", "The time is recorded automatically, and you can edit it in History with the ✏️ button.")],
+    [tr("💪 رسايل التشجيع", "💪 Encouragement messages"), tr("\"زود وزن يا فحل\" و\"ممتاز\" أثناء التمرين، بتظهر 5 ثواني في إطار واضح.", "\"Increase the weight, champ!\" and \"Great!\" during workouts, shown for 5 seconds in a clear frame.")],
+    [tr("🎉 رسالة نهاية التمرين", "🎉 Workout complete message"), tr("بتفضل مفتوحة لحد ما تضغط تمام.", "Stays open until you press Nice.")]
   ];
   box.innerHTML = `<div class="card" style="max-width:420px;width:100%;margin:0;max-height:85vh;overflow:auto;">
     <h2>${tr("جديد في GEDO FIT ✨", "What's new in GEDO FIT ✨")}</h2>
@@ -2568,6 +2822,10 @@ function applyDuration(date, dayId, v) {
 document.addEventListener("click", e => {
   const t = e.target;
   if (t.closest && t.closest("[data-start-here]")) { markWorkoutStart(todayKey(), curDay); renderDay(); return; }
+  const cn = t.closest && t.closest("[data-cal-nav]");
+  if (cn) { const cur = get("wl-cal-month", "") || todayKey().slice(0, 7); put("wl-cal-month", shiftMonth(cur, +cn.dataset.calNav)); renderDashboard(); return; }
+  const cd = t.closest && t.closest("[data-cal-date]");
+  if (cd) { go("history"); return; }
   const ut = t.closest && t.closest("[data-unit-toggle]");
   if (ut) {
     const date = $("dateInput").value;
@@ -2636,6 +2894,7 @@ $("content").addEventListener("input", e => {
 // Program editor: field changes save right away.
 $("content").addEventListener("change", e => {
   const el = e.target;
+  if (el.id === "dashExerciseSelect") { put("wl-analytics-exercise-v1", el.value); renderDashboard(); return; }
   if (el.id === "restoreFile") { handleRestoreFile(el); return; }
   if (el.dataset.exnote) {
     const all = exNotesAll(), date = $("dateInput").value;
