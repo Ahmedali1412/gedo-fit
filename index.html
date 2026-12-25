@@ -1106,9 +1106,16 @@ const UNIT_KEY = "wl-unit-v1";
 const curUnit = () => (get(UNIT_KEY, "kg") === "lb" ? "lb" : "kg");
 const unitOf = e => (e && e.u === "lb" ? "lb" : "kg");
 const kgOf = e => (Number(e && e.weight) || 0) * (unitOf(e) === "lb" ? LB_TO_KG : 1);
+// The other unit, shown as the nearest whole number (.5 goes down). Display only: the saved value is never changed.
+const otherLabel = e => {
+  const v = Number(e && e.weight) || 0;
+  if (!v) return "";
+  const nearest = x => { const r = Math.round(x * 1000) / 1000, f = Math.floor(r); return r - f === 0.5 ? f : Math.round(r); };
+  return unitOf(e) === "lb" ? `${nearest(v * LB_TO_KG)} kg` : `${nearest(v / LB_TO_KG)} lb`;
+};
 const fmtSet = (ex, e) => ex && ex.unit === "sec"
   ? `${e.weight}${unitOf(e)} × ${e.reps ? fmtMMSS(e.reps) : "—"}`
-  : `${e.weight}${unitOf(e)} × ${e.reps || "—"}`;
+  : `${e.weight}${unitOf(e)}${otherLabel(e) ? ` (${otherLabel(e)})` : ""} × ${e.reps || "—"}`;
 
 function renderDay() {
   const c = $("content");
@@ -1173,7 +1180,7 @@ function renderDay() {
       if (e.done) doneSets++;
       html += `<div class="set-row ${e.skip ? "skipped" : ""}">
         <button type="button" class="set-label ${e.skip ? "skip-on" : ""}" data-skip="${ex.id}" data-si="${si}" title="${tr("اضغط للتخطي لو مش هتعمل المجموعة دي", "Tap to skip if you won't do this set")}">${tr("مجموعة", "Set")} ${si + 1}</button>
-        <label>${tr("الوزن", "Weight")} <button type="button" class="unit-toggle" data-unit-toggle data-ex="${ex.id}" data-si="${si}">${unitOf(e)} ⇄</button><input type="number" step="0.5" inputmode="decimal" value="${e.weight}" data-field="weight" data-ex="${ex.id}" data-si="${si}"></label>
+        <label>${tr("الوزن", "Weight")} <button type="button" class="unit-toggle" data-unit-toggle data-ex="${ex.id}" data-si="${si}">${unitOf(e)} ⇄</button><input type="number" step="0.5" inputmode="decimal" value="${e.weight}" data-field="weight" data-ex="${ex.id}" data-si="${si}"><small class="sub">${otherLabel(e) ? `≈ ${otherLabel(e)}` : ""}</small></label>
         <label>${ex.unit === "sec" ? tr("الثواني", "Seconds") : tr("التكرار", "Reps")}${ex.unit === "sec"
             ? `<input type="text" inputmode="numeric" value="${e.reps ? fmtMMSS(e.reps) : ""}" list="durList" placeholder="0:30" data-field="reps" data-time="1" data-ex="${ex.id}" data-si="${si}">`
             : `<input type="number" inputmode="numeric" value="${e.reps}" placeholder="—" data-field="reps" data-ex="${ex.id}" data-si="${si}">`}</label>
