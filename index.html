@@ -125,6 +125,7 @@
   .bn-item span { font-size: 1.3rem; line-height: 1; }
   .bn-item small { font-size: 0.75rem; font-weight: 700; }
   .bn-item.active { background: var(--accent); color: #fff; }
+  .unit-toggle { display: inline-block; margin-inline-start: 6px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--accent); background: transparent; color: var(--accent); font: inherit; font-size: .85rem; font-weight: 800; cursor: pointer; }
   .dur-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 8px 0; }
   .bn-item, .btn, .check, .tab { transition: transform .12s ease, background .2s ease; }
   .bn-item:active, .btn:active, .check:active, .tab:active { transform: scale(.96); }
@@ -681,12 +682,14 @@ function giveSetFeedback(date, dayId, day, exId, si, entry, data) {
   if (!ex || ex.unit === "sec") return;
   const k = `${date}|${dayId}|${exId}|${si}`;
   if (feedbackShown.has(k)) return;
-  const wt = Number(entry.weight);
+  const wt = kgOf(entry);
   // Reference weight: the previous set of this exercise in this session, else the same set of the last saved session.
-  let prevW = si > 0 ? Number(data[date]?.[dayId]?.[`${exId}-${si - 1}`]?.weight) : NaN;
+  const prevEntry = si > 0 ? data[date]?.[dayId]?.[`${exId}-${si - 1}`] : null;
+  let prevW = prevEntry ? kgOf(prevEntry) : NaN;
   if (!(prevW > 0)) {
     const prev = lastSession(dayId, exId, date);
-    prevW = Number(prev?.sets.find(s => s.si === si)?.e.weight);
+    const prevSet = prev?.sets.find(s => s.si === si)?.e;
+    prevW = prevSet ? kgOf(prevSet) : NaN;
   }
   if (prevW > 0 && wt > prevW) {
     feedbackShown.add(k);
@@ -724,7 +727,7 @@ function getEntry(data, date, dayId, day, exId, si) {
     const prev = lastSession(dayId, exId, date);
     const src = prev?.sets.find(s => s.si === si)?.e;
     const ex = day.exercises.find(e => e.id === exId);
-    dd[key] = { reps: src ? src.reps : "", weight: src ? src.weight : (ex?.weights[si] ?? 0), done: false };
+    dd[key] = { reps: src ? src.reps : "", weight: src ? src.weight : (ex?.weights[si] ?? 0), u: src ? unitOf(src) : curUnit(), done: false };
   }
   return dd[key];
 }
@@ -1097,9 +1100,15 @@ function parseDuration(str) {
   if (t.includes(":")) { const [m, sec] = t.split(":"); return (parseInt(m, 10) || 0) * 60 + (parseInt(sec, 10) || 0); }
   return Math.round(parseFloat(t) || 0);
 }
+// Units: each set keeps the unit it was entered in (u: "kg" | "lb"). Comparisons always use kg.
+const LB_TO_KG = 0.45359237;
+const UNIT_KEY = "wl-unit-v1";
+const curUnit = () => (get(UNIT_KEY, "kg") === "lb" ? "lb" : "kg");
+const unitOf = e => (e && e.u === "lb" ? "lb" : "kg");
+const kgOf = e => (Number(e && e.weight) || 0) * (unitOf(e) === "lb" ? LB_TO_KG : 1);
 const fmtSet = (ex, e) => ex && ex.unit === "sec"
-  ? `${e.weight}kg × ${e.reps ? fmtMMSS(e.reps) : "—"}`
-  : `${e.weight}kg × ${e.reps || "—"}`;
+  ? `${e.weight}${unitOf(e)} × ${e.reps ? fmtMMSS(e.reps) : "—"}`
+  : `${e.weight}${unitOf(e)} × ${e.reps || "—"}`;
 
 function renderDay() {
   const c = $("content");
@@ -1164,7 +1173,7 @@ function renderDay() {
       if (e.done) doneSets++;
       html += `<div class="set-row ${e.skip ? "skipped" : ""}">
         <button type="button" class="set-label ${e.skip ? "skip-on" : ""}" data-skip="${ex.id}" data-si="${si}" title="${tr("اضغط للتخطي لو مش هتعمل المجموعة دي", "Tap to skip if you won't do this set")}">${tr("مجموعة", "Set")} ${si + 1}</button>
-        <label>${tr("الوزن (كجم)", "Weight (kg)")}<input type="number" step="0.5" inputmode="decimal" value="${e.weight}" data-field="weight" data-ex="${ex.id}" data-si="${si}"></label>
+        <label>${tr("الوزن", "Weight")} <button type="button" class="unit-toggle" data-unit-toggle data-ex="${ex.id}" data-si="${si}">${unitOf(e)} ⇄</button><input type="number" step="0.5" inputmode="decimal" value="${e.weight}" data-field="weight" data-ex="${ex.id}" data-si="${si}"></label>
         <label>${ex.unit === "sec" ? tr("الثواني", "Seconds") : tr("التكرار", "Reps")}${ex.unit === "sec"
             ? `<input type="text" inputmode="numeric" value="${e.reps ? fmtMMSS(e.reps) : ""}" list="durList" placeholder="0:30" data-field="reps" data-time="1" data-ex="${ex.id}" data-si="${si}">`
             : `<input type="number" inputmode="numeric" value="${e.reps}" placeholder="—" data-field="reps" data-ex="${ex.id}" data-si="${si}">`}</label>
@@ -1369,7 +1378,7 @@ function sessionSummary(date, dayId, day) {
     const e = entries[`${ex.id}-${si}`];
     if (!e || e.skip || !e.done) return;
     sets++;
-    const w = Number(e.weight) || 0;
+    const w = kgOf(e);
     const r = ex.unit === "sec" ? 0 : (Number(e.reps) || 0);
     volume += w * r;
     if (!bestNow[ex.id] || w > bestNow[ex.id].w) bestNow[ex.id] = { w, name: L(ex.name) };
@@ -1382,7 +1391,7 @@ function sessionSummary(date, dayId, day) {
       if (d === date) return;
       Object.values(all[d] || {}).forEach(dayEntries => Object.entries(dayEntries).forEach(([k, e]) => {
         if (keyEx(k) !== exId || !e.done || e.skip) return;
-        const w = Number(e.weight) || 0;
+        const w = kgOf(e);
         if (w > 0 && (prev === null || w > prev)) prev = w;
       }));
     });
@@ -1420,8 +1429,7 @@ function showCelebration(s) {
   document.body.appendChild(box);
   const close = () => box.remove();
   box.querySelector("#celOk").addEventListener("click", close);
-  box.addEventListener("click", e => { if (e.target === box) close(); });
-  setTimeout(close, 9000);
+  // Stays open until the user presses the button (no auto-close, no close on outside tap).
 }
 
 // ============ Dashboard (home screen) ============
@@ -2464,7 +2472,7 @@ function renderSettings() {
 
 
 // ============ One-time "what's new" message ============
-const WHATS_NEW_VERSION = "v18";
+const WHATS_NEW_VERSION = "v19";
 // Shown on every app open for WHATS_NEW_DAYS days after the first open of this version.
 const WHATS_NEW_DAYS = 7;
 function showWhatsNew() {
@@ -2474,16 +2482,14 @@ function showWhatsNew() {
   const box = document.createElement("div");
   box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:200;";
   const items = [
-    [tr("⏱ وقت التمرين بيتسجل تلقائياً", "⏱ Workout time is recorded automatically"), tr("من زرار ابدأ التمرين لحد ما تحفظ اليوم، وبيظهر في السجل والرئيسية. تقدر تعدّله بزرار ✏️.", "From Start workout until you save the day. It shows in History and on Home. Edit it with the ✏️ button.")],
-    [tr("🏋️ ابدأ التمرين بزرار", "🏋️ Start with the button"), tr("لازم تضغط ابدأ التمرين عشان الوقت يتحسب صح، والرجوع للتمارين عادي بعد كده.", "Press Start workout so the time is measured correctly. Going back to your workout later works normally.")],
-    [tr("💪 رسايل تشجيع أثناء التمرين", "💪 Encouragement during your workout"), tr("\"زود وزن يا فحل\" لما تعمل 10 تكرارات أو أكتر، و\"ممتاز\" لما تزود الوزن عن المجموعة اللي قبلها.", "\"Increase the weight, champ!\" after 10+ reps, and \"Great!\" when the weight goes up from the previous set.")],
-    [tr("🔁 الملء التلقائي", "🔁 Auto-fill"), tr("الأوزان والعدادات بتتملى من آخر جلسة محفوظة لنفس التمرين، وزرار \"نفس اللي فات\" بيعملها بضغطة.", "Weights and reps fill in from your last saved session for the same exercise. \"Same as last time\" does it in one tap.")],
-    [tr("🧭 تنقل أسهل", "🧭 Easier navigation"), tr("شريط تنقل تحت (الرئيسية، التمرين، السجل، القياسات)، وتغيير اللغة من القائمة الجانبية.", "A bottom bar (Home, Workout, History, Measurements), and a language switch in the side menu.")],
-    [tr("🏅 إنجازات دايمة", "🏅 Permanent achievements"), tr("كل إنجاز بيفضل بتاريخ وصوله، ومعاه أطول سلسلة، وأقرب إنجاز بعد ما تحفظ.", "Each achievement stays with its date. Also your best streak, and the next closest one after saving.")],
-    [tr("📊 الرئيسية أوضح", "📊 A clearer home screen"), tr("زرار ابدأ التمرين، ونسبة الدورة، ومتوسط مدة كل يوم، والإنجازات في قسم مطوي.", "Start button, cycle progress, average time per day, and achievements in a collapsible section.")],
-    [tr("🎨 شكل أوضح", "🎨 Clearer look"), tr("خطوط وألوان أوضح في كل الثيمات، ورسايل التشجيع في إطار واضح.", "Clearer text and colors in all themes, and the encouragement messages in a clear frame.")],
-    [tr("🧷 المؤقت المقفول بتسحبه", "🧷 Drag the collapsed timer"), tr("اسحب زرار المؤقت لأي مكان فوق الشريط، ومكانه بيتحفظ.", "Drag the timer button anywhere above the bottom bar. Its place is saved.")],
-    [tr("🛟 نسخ احتياطي أكمل", "🛟 More complete backups"), tr("النسخة بقت فيها الإنجازات وأوقات التمرين، والاستعادة بقت أأمن.", "Backups now include achievements and workout times, and restoring is safer.")]
+    [tr("⚖️ كجم أو باوند لكل مجموعة", "⚖️ kg or lb for each set"), tr("جنب كلمة الوزن زرار kg ⇄. اختار الوحدة اللي على جهازك، والرقم بيتحفظ زي ما كتبته.", "Next to the weight, tap kg ⇄ to choose the unit on your machine. The number is saved as you typed it.")],
+    [tr("🏋️ ابدأ التمرين بزرار", "🏋️ Start with the button"), tr("لازم تضغط ابدأ التمرين عشان الوقت يتحسب صح. لو الجلسة طولت أكتر من 3 ساعات، اضغطه تاني.", "Press Start workout so the time is measured correctly. If the session goes over 3 hours, press it again.")],
+    [tr("⏱ وقت التمرين وتعديله", "⏱ Workout time and editing"), tr("الوقت بيتسجل تلقائياً، وتقدر تعدّله من السجل بزرار ✏️ تعديل. أي تغيير لوقت متسجل بيطلب تأكيد.", "The time is recorded automatically, and you can edit it in History with the ✏️ Edit button. Changing a recorded time asks for confirmation.")],
+    [tr("📅 اسم اليوم في السجل", "📅 Day name in History"), tr("التاريخ بقى بيتكتب مع اسم اليوم، مثلاً: الخميس 24-12-2026.", "Dates now show the weekday too, for example: Thursday 24-12-2026.")],
+    [tr("🎉 رسالة نهاية التمرين", "🎉 Workout complete message"), tr("الرسالة بتفضل مفتوحة لحد ما تضغط تمام، عشان تقراها على مهلك.", "The message stays open until you press Nice, so you can read it at your own pace.")],
+    [tr("💪 رسايل التشجيع", "💪 Encouragement messages"), tr("\"زود وزن يا فحل\" بعد 10 تكرارات أو أكتر، و\"ممتاز\" لما تزود الوزن عن المجموعة اللي قبلها. بتظهر 5 ثواني في إطار واضح.", "\"Increase the weight, champ!\" after 10+ reps, and \"Great!\" when the weight goes up from the previous set. Shown for 5 seconds in a clear frame.")],
+    [tr("🔁 الملء التلقائي", "🔁 Auto-fill"), tr("الأوزان والعدادات بتتملى من آخر جلسة محفوظة لنفس التمرين، و\"نفس اللي فات\" بيعملها بضغطة.", "Weights and reps fill in from your last saved session for the same exercise. \"Same as last time\" does it in one tap.")],
+    [tr("🧷 زرار المؤقت", "🧷 Timer button"), tr("اسحبه لأي مكان فوق الشريط السفلي، ومكانه بيتحفظ.", "Drag it anywhere above the bottom bar. Its place is saved.")]
   ];
   box.innerHTML = `<div class="card" style="max-width:420px;width:100%;margin:0;max-height:85vh;overflow:auto;">
     <h2>${tr("جديد في GEDO FIT ✨", "What's new in GEDO FIT ✨")}</h2>
@@ -2555,6 +2561,19 @@ function applyDuration(date, dayId, v) {
 document.addEventListener("click", e => {
   const t = e.target;
   if (t.closest && t.closest("[data-start-here]")) { markWorkoutStart(todayKey(), curDay); renderDay(); return; }
+  const ut = t.closest && t.closest("[data-unit-toggle]");
+  if (ut) {
+    const date = $("dateInput").value;
+    if (isSaved(date, curDay) || date > todayKey()) return;
+    const data = logAll();
+    const day = activeProg()?.days.find(d => d.id === curDay);
+    const e = getEntry(data, date, curDay, day, ut.dataset.ex, +ut.dataset.si);
+    e.u = unitOf(e) === "lb" ? "kg" : "lb";
+    put(UNIT_KEY, e.u);   // the last choice becomes the default for the next sets
+    logPut(data);
+    refreshAll();
+    return;
+  }
   const ed = t.closest && t.closest("[data-dur-edit]");
   if (ed) {
     const [date, dayId] = ed.dataset.durEdit.split("|");
@@ -2598,6 +2617,7 @@ $("content").addEventListener("input", e => {
   const data = logAll();
   const entry = getEntry(data, date, curDay, day, el.dataset.ex, +el.dataset.si);
   entry[el.dataset.field] = el.value;
+  if (el.dataset.field === "weight") entry.u = entry.u || curUnit();
   logPut(data);
   renderBanner();
 });
@@ -2839,6 +2859,7 @@ document.addEventListener("click", e => {
       if (entry.done) return; // never overwrite a set already ticked
       entry.reps = src.reps;
       entry.weight = src.weight;
+      entry.u = unitOf(src);
     });
     logPut(data);
     renderDay();
