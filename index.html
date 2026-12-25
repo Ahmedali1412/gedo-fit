@@ -216,6 +216,13 @@
   html[data-theme="gold"] .dash-hero { background: linear-gradient(135deg, #f5d68a, #c8963e); color: #2a1d0e; }
   html[data-theme="gold"] .dash-hero h2, html[data-theme="gold"] .dash-hero-title, html[data-theme="gold"] .dash-chip { color: #2a1d0e; }
   html[data-theme="gold"] .dash-hero p, html[data-theme="gold"] .dash-hero-sub { color: #4a3416; }
+/* Hero photos per theme (files in icons/, so they work offline). Overlay keeps text readable. */
+.dash-hero { background-image: linear-gradient(125deg, rgba(0,0,0,.25), rgba(0,0,0,.72)), url("icons/hero-dark.jpg"); background-size: cover; background-position: center; }
+html[data-theme="gedo"] .dash-hero { background-image: linear-gradient(125deg, rgba(0,0,0,.25), rgba(0,0,0,.72)), url("icons/hero-gedo.jpg"); }
+html[data-theme="light"] .dash-hero, html[data-theme="navy"] .dash-hero { background-image: linear-gradient(125deg, rgba(0,0,0,.3), rgba(0,0,0,.72)), url("icons/hero-navy.jpg"); }
+html[data-theme="gold"] .dash-hero { background-image: linear-gradient(125deg, rgba(255,250,240,.82), rgba(245,214,138,.78)), url("icons/hero-gold.jpg"); color: #2a1d0e; }
+.gold-quote { display: none; }
+html[data-theme="gold"] .gold-quote { display: block; margin-top: 8px; font-weight: 800; font-size: 1.05rem; color: #2a1d0e; letter-spacing: .3px; }
   html[data-theme="gold"] .dash-chip { background: rgba(255,255,255,.35); }
   html[data-theme="gold"] .dash-start { background: #fffaf0; color: #3a2a1a; border-color: #fffaf0; }
 
@@ -1980,6 +1987,7 @@ function renderDashboard() {
       <div><span class="dash-chip">${esc(L(prog.name))}</span></div>
       <div class="dash-hero-title">${tr("النهارده", "Next up")}: ${esc(L(nextDay.name))}</div>
       <div class="dash-hero-sub">${tr(`${nextDay.exercises.length} تمرين · ${sets} مجموعة`, `${nextDay.exercises.length} exercises · ${sets} sets`)}</div>
+      <div class="gold-quote">Consistency builds strength</div>
       <button class="btn dash-start" data-start>▶ ${tr("ابدأ التمرين", "Start workout")}</button>
     </div>`;
     html += `<div class="card rings-card">
