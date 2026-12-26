@@ -461,6 +461,19 @@ html[data-theme="light"] .drawer .drawer-brand img { box-shadow: 0 2px 8px rgba(
 html[data-theme="gold"] .drawer .drawer-item, html[data-theme="gold"] .drawer .drawer-stats { border-color: rgba(245,214,138,.8) !important; }
 .drawer .drawer-item.active { background: var(--accent) !important; border-color: var(--accent) !important; color: #fff !important; }
 .drawer .sub { color: inherit; opacity: .9; }
+/* Brand block (logo + name) in the side menu: plain colours, no gradient text, always visible. */
+.drawer .drawer-brand { display: flex !important; align-items: center; gap: 12px; min-height: 56px; margin: 0 0 18px !important; padding: 0 !important; background: none !important; }
+.drawer .drawer-brand img { display: block !important; width: 48px !important; height: 48px !important; border-radius: 12px; flex-shrink: 0; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+.drawer .drawer-brand .drawer-title { background: none !important; -webkit-background-clip: border-box !important; background-clip: border-box !important; color: #ffffff !important; font-size: 1.25rem; font-weight: 900; margin: 0 !important; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
+html[data-theme="light"] .drawer .drawer-brand .drawer-title { color: #1a1a1a !important; text-shadow: none; }
+html[data-theme="light"] .drawer .drawer-brand img { box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+/* Lighter veil so the photo shows through the transparent buttons. */
+.drawer { background-image: linear-gradient(rgba(0,0,0,.12), rgba(0,0,0,.12)), url("icons/side-dark.jpg") !important; }
+html[data-theme="gedo"] .drawer { background-image: linear-gradient(rgba(0,0,0,.1), rgba(0,0,0,.2)), url("icons/side-gedo.jpg") !important; }
+html[data-theme="navy"] .drawer { background-image: linear-gradient(rgba(0,0,0,.1), rgba(0,0,0,.2)), url("icons/side-navy.jpg") !important; }
+html[data-theme="light"] .drawer { background-image: none, url("icons/side-light.jpg") !important; }
+html[data-theme="gold"] .drawer { background-image: linear-gradient(rgba(20,12,4,.05), rgba(20,12,4,.35)), url("icons/side-gold.jpg") !important; }
+.drawer .drawer-item, .drawer .drawer-stats { background-color: transparent !important; }
 </style>
 <base target="_blank">
 </head>
