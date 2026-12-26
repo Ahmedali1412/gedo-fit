@@ -476,19 +476,20 @@ html[data-theme="light"] .drawer { background-image: none, url("icons/side-light
 html[data-theme="gold"] .drawer { background-image: linear-gradient(rgba(20,12,4,.05), rgba(20,12,4,.35)), url("icons/side-gold.jpg") !important; }
 .drawer .drawer-item, .drawer .drawer-stats { background-color: transparent !important; }
 /* Decorative background for pages without a photo (Workout, History, Measures, Programs, Settings).
-   Pure CSS, no images: soft aurora glows, a faceted crease and fine diagonal lines, tuned per theme. */
-:root { --deco-a: rgba(20,184,166,.16); --deco-b: rgba(37,99,235,.10); --deco-line: rgba(255,255,255,.028); --deco-crease: rgba(255,255,255,.035); }
-html[data-theme="gedo"] { --deco-a: rgba(220,38,38,.26); --deco-b: rgba(127,29,29,.22); --deco-line: rgba(255,255,255,.03); --deco-crease: rgba(255,80,80,.05); }
-html[data-theme="navy"] { --deco-a: rgba(37,99,235,.28); --deco-b: rgba(14,165,233,.14); --deco-line: rgba(147,197,253,.035); --deco-crease: rgba(147,197,253,.05); }
-html[data-theme="light"] { --deco-a: rgba(59,130,246,.10); --deco-b: rgba(148,163,184,.20); --deco-line: rgba(15,23,42,.03); --deco-crease: rgba(15,23,42,.035); }
-html[data-theme="gold"] { --deco-a: rgba(212,160,60,.22); --deco-b: rgba(120,80,20,.14); --deco-line: rgba(212,160,60,.06); --deco-crease: rgba(212,160,60,.07); }
+   Pure CSS, no images: a multi-colour mesh of soft glows, a faceted crease and fine diagonal lines, tuned per theme. */
+:root { --m1: rgba(20,184,166,.42); --m2: rgba(37,99,235,.34); --m3: rgba(139,92,246,.26); --deco-line: rgba(255,255,255,.035); --deco-crease: rgba(255,255,255,.05); }
+html[data-theme="gedo"] { --m1: rgba(239,68,68,.46); --m2: rgba(127,29,29,.42); --m3: rgba(249,115,22,.22); --deco-line: rgba(255,255,255,.04); --deco-crease: rgba(255,90,90,.08); }
+html[data-theme="navy"] { --m1: rgba(37,99,235,.50); --m2: rgba(14,165,233,.36); --m3: rgba(56,189,248,.22); --deco-line: rgba(147,197,253,.05); --deco-crease: rgba(147,197,253,.07); }
+html[data-theme="light"] { --m1: rgba(59,130,246,.22); --m2: rgba(14,165,233,.16); --m3: rgba(148,163,184,.28); --deco-line: rgba(15,23,42,.04); --deco-crease: rgba(15,23,42,.05); }
+html[data-theme="gold"] { --m1: rgba(212,160,60,.50); --m2: rgba(234,179,8,.30); --m3: rgba(120,80,20,.34); --deco-line: rgba(212,160,60,.08); --deco-crease: rgba(212,160,60,.10); }
 html { background: var(--bg); }
 body { background: transparent !important; }
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background-image:
-    linear-gradient(125deg, transparent 49.6%, var(--deco-crease) 50%, transparent 50.4%),
-    radial-gradient(ellipse 75% 45% at 88% 0%, var(--deco-a), transparent 70%),
-    radial-gradient(ellipse 65% 42% at 0% 100%, var(--deco-b), transparent 70%),
+    linear-gradient(125deg, transparent 49.5%, var(--deco-crease) 50%, transparent 50.5%),
+    radial-gradient(ellipse 60% 40% at 85% 6%, var(--m1), transparent 72%),
+    radial-gradient(ellipse 55% 45% at 8% 92%, var(--m2), transparent 72%),
+    radial-gradient(ellipse 45% 35% at 60% 55%, var(--m3), transparent 70%),
     repeating-linear-gradient(135deg, transparent 0 22px, var(--deco-line) 22px 23px);
 }
 body[data-view="dashboard"]::before { display: none; }
