@@ -1260,7 +1260,7 @@ function renderDay() {
       if (e.done) doneSets++;
       html += `<div class="set-row ${e.skip ? "skipped" : ""}">
         <button type="button" class="set-label ${e.skip ? "skip-on" : ""}" data-skip="${ex.id}" data-si="${si}" title="${tr("اضغط للتخطي لو مش هتعمل المجموعة دي", "Tap to skip if you won't do this set")}">${tr("مجموعة", "Set")} ${si + 1}</button>
-        <label>${tr("الوزن", "Weight")} <button type="button" class="unit-toggle" data-unit-toggle data-ex="${ex.id}" data-si="${si}">${unitOf(e)} ⇄</button><input type="number" step="0.5" inputmode="decimal" value="${e.weight}" data-field="weight" data-ex="${ex.id}" data-si="${si}"><small class="sub">${otherLabel(e) ? `≈ ${otherLabel(e)}` : ""}</small></label>
+        <label>${tr("الوزن", "Weight")} <button type="button" class="unit-toggle" data-unit-toggle data-ex="${ex.id}" data-si="${si}">${unitOf(e)} ⇄</button><input type="number" step="0.5" inputmode="decimal" value="${e.weight}" data-field="weight" data-ex="${ex.id}" data-si="${si}"></label>
         <label>${ex.unit === "sec" ? tr("الثواني", "Seconds") : tr("التكرار", "Reps")}${ex.unit === "sec"
             ? `<input type="text" inputmode="numeric" value="${e.reps ? fmtMMSS(e.reps) : ""}" list="durList" placeholder="0:30" data-field="reps" data-time="1" data-ex="${ex.id}" data-si="${si}">`
             : `<input type="number" inputmode="numeric" value="${e.reps}" placeholder="—" data-field="reps" data-ex="${ex.id}" data-si="${si}">`}</label>
@@ -2943,7 +2943,12 @@ document.addEventListener("click", e => {
     const data = logAll();
     const day = activeProg()?.days.find(d => d.id === curDay);
     const e = getEntry(data, date, curDay, day, ut.dataset.ex, +ut.dataset.si);
-    e.u = unitOf(e) === "lb" ? "kg" : "lb";
+    // Switching unit converts the number in the box (whole pounds, or 0.5 kg steps), so the box always shows the value in the unit it is labelled with.
+    const from = unitOf(e), to = from === "lb" ? "kg" : "lb";
+    const v = Number(e.weight) || 0;
+    const conv = to === "lb" ? Math.round(v / LB_TO_KG) : Math.round((v * LB_TO_KG) * 2) / 2;
+    if (v) e.weight = String(conv);
+    e.u = to;
     put(UNIT_KEY, e.u);   // the last choice becomes the default for the next sets
     logPut(data);
     refreshAll();
