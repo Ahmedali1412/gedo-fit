@@ -1,5 +1,5 @@
 // GEDO FIT service worker: offline app shell, network-first pages, cache-first assets.
-const CACHE = "gedo-fit-v15";
+const CACHE = "gedo-fit-v16";
 const ASSETS = [
   "./",
   "./index.html",
@@ -9,7 +9,12 @@ const ASSETS = [
   "./icons/hero-dark.jpg",
   "./icons/hero-gedo.jpg",
   "./icons/hero-navy.jpg",
-  "./icons/hero-gold.jpg"
+  "./icons/hero-gold.jpg",
+  "./icons/side-dark.jpg",
+  "./icons/side-light.jpg",
+  "./icons/side-gold.jpg",
+  "./icons/side-navy.jpg",
+  "./icons/side-gedo.jpg"
 ];
 
 self.addEventListener("install", (e) => {

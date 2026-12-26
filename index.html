@@ -438,6 +438,13 @@ html[data-theme="gold"] .dash-chip { background: rgba(0,0,0,.25) !important; bor
 /* Start button: fully transparent, so the photo shows through; only the frame and label remain. */
 .dash-hero .dash-start, html[data-theme="gold"] .dash-hero .dash-start { background: transparent !important; color: #fff !important; text-shadow: 0 1px 4px rgba(0,0,0,.7); box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
 html[data-theme="gold"] .dash-hero .dash-start { border-color: rgba(245,214,138,.95) !important; }
+/* Side menu photo per theme: the photo fades into the menu background at the bottom. */
+.drawer-brand { position: relative; min-height: 210px; margin: 0 0 14px; padding: 16px; border-radius: 18px; overflow: hidden; display: flex; align-items: flex-end; gap: 12px; background-color: var(--bg); background-image: linear-gradient(to bottom, rgba(0,0,0,.05) 0%, rgba(0,0,0,.25) 40%, var(--bg) 100%), url("icons/side-dark.jpg"); background-size: cover; background-position: center; }
+html[data-theme="gedo"] .drawer-brand { background-image: linear-gradient(to bottom, rgba(0,0,0,.05) 0%, rgba(0,0,0,.25) 40%, var(--bg) 100%), url("icons/side-gedo.jpg"); }
+html[data-theme="light"] .drawer-brand { background-image: linear-gradient(to bottom, rgba(255,255,255,.05) 0%, rgba(255,255,255,.2) 40%, var(--bg) 100%), url("icons/side-light.jpg"); }
+html[data-theme="navy"] .drawer-brand { background-image: linear-gradient(to bottom, rgba(0,0,0,.05) 0%, rgba(0,0,0,.25) 40%, var(--bg) 100%), url("icons/side-navy.jpg"); }
+html[data-theme="gold"] .drawer-brand { background-image: linear-gradient(to bottom, rgba(0,0,0,.05) 0%, rgba(0,0,0,.2) 40%, var(--bg) 100%), url("icons/side-gold.jpg"); }
+.drawer-brand .drawer-title { text-shadow: 0 1px 4px rgba(0,0,0,.6); }
 </style>
 <base target="_blank">
 </head>
