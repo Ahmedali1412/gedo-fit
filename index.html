@@ -452,9 +452,12 @@ html[data-theme="navy"] .drawer { background-image: linear-gradient(rgba(0,0,0,.
 html[data-theme="light"] .drawer { background-image: linear-gradient(rgba(255,255,255,.25), rgba(255,255,255,.25)), url("icons/side-light.jpg") !important; color: #1a1a1a; }
 html[data-theme="gold"] .drawer { background-image: linear-gradient(rgba(20,12,4,.2), rgba(20,12,4,.6)), url("icons/side-gold.jpg") !important; color: #fff; }
 .drawer-brand { min-height: 0 !important; margin: 0 0 18px !important; padding: 0 !important; background: none !important; border-radius: 0 !important; display: flex; align-items: center; gap: 12px; }
-.drawer-brand .drawer-title { color: inherit; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
-.drawer .drawer-item, .drawer .drawer-stats { background: rgba(0,0,0,.28) !important; border: 1px solid rgba(255,255,255,.4) !important; color: #fff !important; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); text-shadow: 0 1px 3px rgba(0,0,0,.6); }
-html[data-theme="light"] .drawer .drawer-item, html[data-theme="light"] .drawer .drawer-stats { background: rgba(255,255,255,.45) !important; border-color: rgba(0,0,0,.18) !important; color: #1a1a1a !important; text-shadow: none; }
+.drawer-brand .drawer-title { color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+.drawer .drawer-item, .drawer .drawer-stats { background: transparent !important; border: 1px solid rgba(255,255,255,.6) !important; color: #fff !important; -webkit-backdrop-filter: none; backdrop-filter: none; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+html[data-theme="gedo"] .drawer .drawer-item, html[data-theme="gedo"] .drawer .drawer-stats { border-color: rgba(255,255,255,.55) !important; }
+html[data-theme="light"] .drawer .drawer-item, html[data-theme="light"] .drawer .drawer-stats { background: transparent !important; border-color: rgba(0,0,0,.35) !important; color: #1a1a1a !important; text-shadow: none; }
+html[data-theme="light"] .drawer .drawer-brand .drawer-title { color: #1a1a1a; text-shadow: none; }
+html[data-theme="light"] .drawer .drawer-brand img { box-shadow: 0 2px 8px rgba(0,0,0,.25); }
 html[data-theme="gold"] .drawer .drawer-item, html[data-theme="gold"] .drawer .drawer-stats { border-color: rgba(245,214,138,.8) !important; }
 .drawer .drawer-item.active { background: var(--accent) !important; border-color: var(--accent) !important; color: #fff !important; }
 .drawer .sub { color: inherit; opacity: .9; }
