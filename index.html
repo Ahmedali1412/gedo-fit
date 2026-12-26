@@ -493,10 +493,6 @@ html[data-theme="gold"] .drawer { background-image: linear-gradient(rgba(20,12,4
 <nav class="bottomnav" id="bottomNav"></nav>
 <div class="overlay" id="overlay"></div>
 <nav class="drawer" id="drawer">
-  <div class="drawer-brand" style="display:flex;align-items:center;gap:12px;min-height:56px;margin:0 0 18px;visibility:visible;opacity:1;">
-    <img src="icons/icon-192-v2.png" alt="GEDO FIT" width="48" height="48" style="display:block;width:48px;height:48px;border-radius:12px;flex-shrink:0;" onerror="this.style.display='none'">
-    <div class="drawer-title" style="background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#ffffff;font-size:1.25rem;font-weight:900;margin:0;">GEDO FIT</div>
-  </div>
   <div id="drawerStats"></div>
   <div id="drawerItems"></div>
 </nav>
@@ -2201,13 +2197,14 @@ function renderEditor() {
 
 function renderDrawerStats() {
   const prog = activeProg();
+const BRAND_HTML = `<div class="drawer-brand" style="display:flex;align-items:center;gap:12px;min-height:56px;margin:0 0 18px;"><img src="icons/icon-192-v2.png" alt="GEDO FIT" width="48" height="48" style="display:block;width:48px;height:48px;border-radius:12px;flex-shrink:0;" onerror="this.style.display='none'"><div class="drawer-title" style="background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#ffffff;font-size:1.25rem;font-weight:900;margin:0;">GEDO FIT</div></div>`;
   const box = $("drawerStats");
-  if (!prog) { box.innerHTML = `<div class="drawer-stats">${tr("مفيش برنامج نشط", "No active program")}</div>`; return; }
+  if (!prog) { box.innerHTML = BRAND_HTML + `<div class="drawer-stats">${tr("مفيش برنامج نشط", "No active program")}</div>`; return; }
   const { active, lastDone } = cycleInfo(prog);
   const cyc = active || lastDone;
   const done = cyc ? prog.days.filter(d => cyc.byDay[d.id]).length : 0;
   const state = cyc ? (active ? tr("جارية", "in progress") : tr("اكتملت", "completed")) : tr("لسه ما بدأتش", "not started");
-  box.innerHTML = `<div class="drawer-stats"><div style="font-weight:800">${tr("الدورة", "Cycle")}: ${done} / ${prog.days.length} ${tr("أيام", "days")}</div><div class="sub">${state}</div></div>`;
+  box.innerHTML = BRAND_HTML + `<div class="drawer-stats"><div style="font-weight:800">${tr("الدورة", "Cycle")}: ${done} / ${prog.days.length} ${tr("أيام", "days")}</div><div class="sub">${state}</div></div>`;
 }
 
 // ============ Body measurements ============
