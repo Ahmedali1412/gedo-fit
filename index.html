@@ -1377,6 +1377,8 @@ function extractBackupJson(text) {
 }
 let historyFilter = "all";
 function renderHistory() {
+  // Keep the sessions the user has open open after a re-render.
+  const openNow = new Set([...document.querySelectorAll("details.session[open]")].map(x => x.dataset.sess));
   const prog = activeProg();
   let html = `<button class="btn primary" data-go="day">🏋️ ${tr("رجوع للتمرين", "Back to workout")}</button>`;
   if (prog) html += cycleCard(prog);
@@ -1436,7 +1438,7 @@ function renderHistory() {
       const sessNote = notesAll[date] && notesAll[date][dayId];
       const focus = get("wl-hist-focus", null);
       const focusOn = !!focus && focus.date === date && focus.dayId === dayId;
-      html += `<details class="session" ${focusOn ? "open data-focus" : ""}>
+      html += `<details class="session" data-sess="${esc(date)}|${esc(dayId)}" ${focusOn || openNow.has(`${date}|${dayId}`) ? "open" : ""} ${focusOn ? "data-focus" : ""}>
         <summary>
           <span class="s-title">${dayTitle}</span>
           <span class="s-meta">${setCount} ${tr("مجموعة", "sets")}${dur ? ` · ⏱ ${dur} ${tr("د", "min")}` : ""}${sessPrs.length ? ` · 🏆 ${sessPrs.length}` : ""}</span>
@@ -2405,7 +2407,8 @@ function renderTabsAndDrawer() {
   else if (view === "measures") renderMeasures();
   updateTimerUI();
 }
-function go(v) { view = v; refreshAll(); }
+// Leaving a screen cancels any pending two-tap confirmation, so a stale "tap again" never fires later.
+function go(v) { pend.k = null; view = v; refreshAll(); }
 
 // Exercise library: [English name, Arabic name, primary muscle, equipment]
 // Exercise library: [English name, Arabic name, primary muscle, equipment]
@@ -3393,7 +3396,8 @@ document.addEventListener("click", e => {
   if ((b = q("[data-del-date]"))) {
     // Deletes only THIS day of the date, not the whole date.
     const date = b.dataset.delDate, dayId = b.dataset.delDay;
-    if (!confirmTap(`deldate|${date}|${dayId}`)) { renderHistory(); return; }
+    // First tap only changes the button text; nothing is re-rendered, so the session stays open.
+    if (!confirmTap(`deldate|${date}|${dayId}`)) { b.textContent = tr("اضغط تاني للتأكيد", "Tap again to confirm"); return; }
     const data = logAll();
     if (data[date]) { delete data[date][dayId]; if (!Object.keys(data[date]).length) delete data[date]; }
     logPut(data);
