@@ -493,6 +493,10 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
     repeating-linear-gradient(135deg, transparent 0 22px, var(--deco-line) 22px 23px);
 }
 /* The mesh background now also sits behind the home page; the photo cards stay opaque on top of it. */
+/* Weight header: the unit button sits on the same line as "Weight", so Weight and Reps boxes line up. */
+label:has(> .unit-toggle) { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 6px; }
+label:has(> .unit-toggle) > input { grid-column: 1 / -1; }
+label:has(> .unit-toggle) .unit-toggle { margin: 0; padding: 1px 8px; font-size: .72rem; line-height: 1.3; }
 </style>
 <base target="_blank">
 </head>
