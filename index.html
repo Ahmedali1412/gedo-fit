@@ -793,12 +793,14 @@ function giveSetFeedback(date, dayId, day, exId, si, entry, data) {
     const prevSet = prev?.sets.find(s => s.si === si)?.e;
     prevW = prevSet ? kgOf(prevSet) : NaN;
   }
+  const g = goalWords();
   if (prevW > 0 && wt > prevW) {
     feedbackShown.add(k);
-    showToast(tr("ممتاز، زودت الوزن! 🔥", "Great, you increased the weight! 🔥"), 5000, true);
+    showToast(tr(`ممتاز، ${g.up.ar} 🔥`, `Great, ${g.up.en} 🔥`), 5000, true);
   } else if (Number(entry.reps) >= 10) {
     feedbackShown.add(k);
-    showToast(tr("زود وزن يا فحل، والمجموعة الجاية ركّز على الأداء 💪", "Increase the weight, champ! Focus on form for the next set 💪"), 5000, true);
+    const cw = callWord();
+    showToast(tr(`زود وزن يا ${cw.ar}، ${g.next.ar} 💪`, `Increase the weight, ${cw.en}! ${g.next.en} 💪`), 5000, true);
   }
 }
 function setSaved(date, dayId, v) {
@@ -946,7 +948,8 @@ function saveTimerState() {
 function notifyTimerDone() {
   if (!("Notification" in window) || Notification.permission !== "granted") return;
   const title = tr("انتهت فترة الراحة ⏱", "Rest time is over ⏱");
-  const opts = { body: tr("يلا نكمل التمرين 💪", "Time for the next set 💪"), icon: "icons/icon-192-v2.png", tag: "gedo-timer" };
+  const n = profileOf().name;
+  const opts = { body: tr(`${n ? n + "، " : ""}يلا نكمل التمرين 💪`, `${n ? n + ", " : ""}time for the next set 💪`), icon: "icons/icon-192-v2.png", tag: "gedo-timer" };
   if (navigator.serviceWorker) {
     navigator.serviceWorker.ready
       .then((reg) => reg.showNotification(title, opts))
@@ -1368,7 +1371,7 @@ function cycleCard(prog) {
 // Every key the app stores. A backup is exactly these keys, copied as they are.
 const BACKUP_KEYS = [
   "wl-library-v1", "workout-log-v1", "workout-saved-v1", "wl-order-v1", "wl-measures-v1", "wl-ach-v1", "workout-durations-v1",
-  "wl-ui-v1", "wl-snap-v1", "wl-exnotes-v1", "wl-notes-v1", "wl-custom-exercises-v1", "wl-pr-v1",
+  "wl-ui-v1", "wl-snap-v1", "wl-exnotes-v1", "wl-notes-v1", "wl-custom-exercises-v1", "wl-pr-v1", "wl-profile-v1",
   "workout-timer-default", "workout-timer-hidden", "workout-timer-pos", "workout-timer-zoom", "workout-cardio", "workout-lang"
 ];
 function buildBackup() {
@@ -1425,7 +1428,7 @@ function renderHistory() {
     <button class="btn small ${historyFilter === "all" ? "primary" : ""}" data-hfilter="all">${tr("كل الجلسات", "All sessions")}</button>
     <button class="btn small ${historyFilter === "pr" ? "primary" : ""}" data-hfilter="pr">🏆 ${tr("الأرقام القياسية", "Personal records")}</button>
   </div>`;
-  if (!dates.length) html += `<div class="sub">${historyFilter === "pr" ? tr("مفيش أرقام قياسية لسه.", "No personal records yet.") : tr("مفيش تسجيلات محفوظة لسه.", "No logs saved yet.")}</div>`;
+  if (!dates.length) html += `<div class="sub">${historyFilter === "pr" ? tr(`${youPre("، ")}مفيش أرقام قياسية لسه.`, `${youPre("")}no personal records yet.`) : tr(`${youPre("، ")}مفيش تسجيلات محفوظة لسه.`, `${youPre("")}no logs saved yet.`)}</div>`;
 
   let lastMonth = "";
   dates.forEach(date => {
@@ -1525,7 +1528,7 @@ function showCelebration(s) {
   const bits = Array.from({ length: 45 }, () =>
     `<span style="left:${(Math.random() * 100).toFixed(1)}%;background:hsl(${Math.floor(Math.random() * 360)},90%,60%);animation-delay:${(Math.random() * 0.7).toFixed(2)}s"></span>`).join("");
   const prHtml = s.prs.map(p => `<div class="pr-row">🏆 ${tr("رقم قياسي جديد", "New personal record")}: <b>${esc(p.name)}</b> · ${p.weight} kg</div>`).join("");
-  const achHtml = (s.newAch || []).map(t => `<div class="pr-row">🏅 ${tr("إنجاز جديد", "New achievement")}: <b>${esc(t)}</b></div>`).join("");
+  const achHtml = (s.newAch || []).map(t => `<div class="pr-row">🏅 ${tr(`${youPre("، ")}إنجاز جديد`, `${youPre("")}new achievement`)}: <b>${esc(t)}</b></div>`).join("");
   const hintHtml = s.hint ? `<div class="sub">${esc(s.hint)}</div>` : "";
   const durHtml = s.dur
     ? `<div class="sub">⏱ ${tr("مدة التمرين", "Workout time")}: ${s.dur} ${tr("دقيقة", "min")}</div>`
@@ -1533,7 +1536,8 @@ function showCelebration(s) {
   box.innerHTML = `<div class="confetti">${bits}</div>
     <div class="celebrate-card">
       <div class="cel-emoji">🎉</div>
-      <h2>${tr("أحسنت! خلصت التمرين", "Well done! Workout complete")}</h2>
+      <h2>${tr(`أحسنت${profileOf().name ? " يا " + profileOf().name : ""}! خلصت التمرين`, `Well done${profileOf().name ? ", " + profileOf().name : ""}! Workout complete`)}</h2>
+      <div class="sub" style="margin-bottom:8px;">${tr(GOAL_COPY[goalKey()].close[0], GOAL_COPY[goalKey()].close[1])}</div>
       <div class="cel-stats">
         <div><b>${s.sets}</b><span>${tr("مجموعة", "sets")}</span></div>
         <div><b>${s.volume}</b><span>${tr("كجم إجمالي", "kg total")}</span></div>
@@ -1557,15 +1561,51 @@ const MOTIVATION = [
   ["خطوة صغيرة كل يوم بتعمل فرق كبير", "Small steps every day make a big difference"],
   ["النهارده فرصة تكون أحسن من إمبارح", "Today is a chance to be better than yesterday"]
 ];
+// Copy that matches the goal chosen in the profile (used on Home, after a workout and in the timer).
+const GOAL_COPY = {
+  muscle: { home: [["كل تمرين بيكبّر عضلتك خطوة", "Every session builds your muscle a step further"], ["العضلة بتتبني بالتكرار والوزن، وإنت بتعمل الاتنين", "Muscle grows from repetition and load, and you are doing both"]], close: ["العضلة بتتبني في الجيم، وإنت بتبنيها دلوقتي", "Muscle is built in the gym, and you are building it right now"] },
+  fat:    { home: [["كل جلسة بتقربك من وزنك المستهدف", "Every session brings you closer to your target weight"], ["الاستمرار هو اللي بيحرق الدهون على المدى الطويل", "Consistency is what burns fat over the long run"]], close: ["كل جلسة بتقربك من هدفك، كمّل", "Every session brings you closer to your goal, keep going"] },
+  fit:    { home: [["اللياقة بتيجي من الانتظام", "Fitness comes from consistency"], ["كل يوم بتتمرن فيه بتبني جسم أقوى", "Every day you train builds a stronger body"]], close: ["خطوة كبيرة النهارده، كمّل", "A big step today, keep it up"] }
+};
+const goalKey = () => profileOf().goal || "muscle";
+// Short personal prefix: "يا أحمد، " / "Ahmed, " (empty when no name is set).
+const youPre = (sep = "، ") => { const n = profileOf().name; return n ? tr(`يا ${n}${sep}`, `${n}, `) : ""; };
 function motivationLine() {
-  const q = MOTIVATION[Math.floor(Date.now() / 86400000) % MOTIVATION.length];
-  return tr(q[0], q[1]);
+  const day = Math.floor(Date.now() / 86400000);
+  const n = profileOf().name;
+  // Half of the days show a goal line; the name is used when it is known.
+  const pool = day % 2 === 0 ? GOAL_COPY[goalKey()].home : MOTIVATION;
+  const q = pool[day % pool.length];
+  const line = tr(q[0], q[1]);
+  return n ? tr(`${n}، ${line}`, `${n}, ${line}`) : line;
+}
+// Personal details the user gives once (name, age, how to be called, goal). Stored on the phone, editable in Settings.
+const PROFILE_KEY = "wl-profile-v1";
+const profileOf = () => get(PROFILE_KEY, {});
+const CALL_WORDS = { champ: ["بطل", "champ"], captain: ["كابتن", "captain"], legend: ["أسطورة", "legend"] };
+// Motivational lines that match the goal chosen in the profile.
+function goalWords() {
+  const goal = profileOf().goal || "muscle";
+  const map = {
+    muscle: { up: ["زودت الوزن! زي ما العضلة محتاجة", "you increased the weight, that is how muscle grows"], next: ["والمجموعة الجاية ركّز على الأداء عشان العضلة تكبر", "for the next set focus on form so the muscle grows"] },
+    fat: { up: ["قوتك بتزيد، وده بيساعدك تحرق أكتر", "your strength is rising, which helps you burn more"], next: ["والمجموعة الجاية استمر بنفس الإيقاع", "keep the same rhythm for the next set"] },
+    fit: { up: ["إنت بتتقدم خطوة بخطوة", "you are progressing step by step"], next: ["والمجموعة الجاية ركّز على الأداء والإحساس بالعضلة", "for the next set focus on form and feeling the muscle"] }
+  };
+  const m = map[goal] || map.muscle;
+  return { up: { ar: m.up[0], en: m.up[1] }, next: { ar: m.next[0], en: m.next[1] } };
+}
+// The word used in motivational lines: the chosen name or form of address.
+function callWord() {
+  const p = profileOf();
+  if (p.call === "name" && p.name) return { ar: p.name, en: p.name };
+  if (CALL_WORDS[p.call]) return { ar: CALL_WORDS[p.call][0], en: CALL_WORDS[p.call][1] };
+  return { ar: "فحل", en: "champ" };
 }
 function greetingLine() {
-  const h = new Date().getHours();
-  if (h < 12) return tr("صباح الخير ☀️", "Good morning ☀️");
-  if (h < 17) return tr("أهلاً بيك 🌤️", "Good afternoon 🌤️");
-  return tr("مساء الخير 🌙", "Good evening 🌙");
+  const h = new Date().getHours(), n = profileOf().name;
+  if (h < 12) return tr(`صباح الخير${n ? " يا " + n : ""} ☀️`, `Good morning${n ? ", " + n : ""} ☀️`);
+  if (h < 17) return tr(`أهلاً بيك${n ? " يا " + n : ""} 🌤️`, `Good afternoon${n ? ", " + n : ""} 🌤️`);
+  return tr(`مساء الخير${n ? " يا " + n : ""} 🌙`, `Good evening${n ? ", " + n : ""} 🌙`);
 }
 // Weeks in a row with at least one training day (the current week counts, or the streak continues from last week).
 function weekStreak(savedDates, today) {
@@ -1732,7 +1772,9 @@ function shareCycleImage() {
   x.textAlign = "center"; x.fillStyle = "#ffffff";
   x.font = "bold 100px sans-serif"; x.fillText("GEDO FIT", 540, 200);
   x.font = "44px sans-serif"; x.fillStyle = "#fca5a5";
+  const who = profileOf().name;
   x.fillText(r ? `${r.start} → ${r.end}` : tr("تقرير الدورة", "Cycle report"), 540, 280);
+  if (who) { x.font = "bold 48px sans-serif"; x.fillStyle = "#ffffff"; x.fillText(tr(`تقرير ${who}`, `${who}'s report`), 540, 350); }
   if (r) {
     const boxes = [
       [`${r.daysDone}/${r.totalDays}`, tr("أيام", "days")],
@@ -2036,7 +2078,7 @@ function renderDashboard() {
   const dayName = d => new Date(d + "T00:00:00").toLocaleDateString(lang === "ar" ? "ar-EG" : "en-GB", { weekday: "long" });
   const lastHint = savedDates.length
     ? tr(`آخر تمرين كان ${dayName(savedDates[0])} ${savedDates[0]}`, `Last workout: ${dayName(savedDates[0])} ${savedDates[0]}`)
-    : tr("لسه ما سجلتش تمرين", "No workout logged yet");
+    : tr(`${youPre("، ")}لسه ما سجلتش تمرين`, `${youPre("")}no workout logged yet`);
 
   let html = `<div class="dash-hello">${greetingLine()}</div>
     <div class="dash-motive">${motivationLine()}</div>`;
@@ -2062,7 +2104,7 @@ function renderDashboard() {
       ${ringSvg(pct, `${pct}%`, tr("الدورة", "cycle"), tr(`${doneDays} من ${prog.days.length} أيام خلصوا`, `${doneDays} of ${prog.days.length} days done`))}
       ${ringSvg((weekDates.length / 7) * 100, `${weekDates.length}/7`, tr("آخر 7 أيام", "last 7 days"), tr("أيام فيها تمرين", "days with a workout"))}
       <div class="streak-line">🔥 ${streak === 0
-        ? tr("ابدأ سلسلتك هذا الأسبوع 💪", "Start your streak this week 💪")
+        ? tr(`${youPre("، ")}ابدأ سلسلتك هذا الأسبوع 💪`, `${youPre("")}start your streak this week 💪`)
         : tr(`${streak} ${streak === 1 ? "أسبوع متتالي" : "أسابيع متتالية"} بتتمرّن فيهم`, `${streak} ${streak === 1 ? "week" : "weeks"} in a row with training`)}</div>
     </div>`;
     html += `<div class="dash-grid">
@@ -2304,7 +2346,7 @@ function renderMeasures() {
       <div class="msg" id="mMsg"></div>
     </div>`;
   if (!list.length) {
-    html += `<div class="sub">${tr("مفيش قياسات لسه. سجّل أول قياس عشان تبدأ تتابع.", "No measurements yet. Log your first one to start tracking.")}</div>`;
+    html += `<div class="sub">${tr(`${youPre("، ")}مفيش قياسات لسه. سجّل أول قياس عشان تبدأ تتابع.`, `${youPre("")}no measurements yet. Log your first one to start tracking.`)}</div>`;
   } else {
     html += `<div class="card"><h2>${tr("كل القياسات", "All measurements")}</h2>`;
     list.forEach((m, i) => {
@@ -2837,6 +2879,9 @@ function renderSettings() {
   }).join("");
   $("content").innerHTML = `<div class="section-title">${tr("الإعدادات", "Settings")}</div>
 
+    <h2 class="sec-h">👤 ${tr("معلوماتي", "My info")}</h2>
+    <div class="card"><div class="sub">${tr("اسمك وعمرك وإزاي نناديك وهدفك. الرسايل بتتكتب على حسبهم.", "Your name, age, how we call you and your goal. Messages are written around them.")}</div>
+    <div class="actions"><button class="btn" data-profile-edit>✏️ ${tr("تعديل معلوماتي", "Edit my info")}</button></div></div>
     <h2 class="sec-h">🎨 ${tr("المظهر", "Appearance")}</h2>
     <div class="card"><div class="sub">${tr("اختار الثيم اللي يريحك", "Pick the theme you like")}</div>
       <div class="theme-grid">${themeCards}</div></div>
@@ -2920,6 +2965,49 @@ function showGuide(mandatory) {
     unlock(); // short content: already at the end
   }
 }
+// Asks once for name, age, how to be called and goal. Skipping keeps the message away; Settings can change it any time.
+function showProfileIfNeeded(done) {
+  const p = profileOf();
+  if (p.name || p.skipped) { if (done) done(); return; }
+  showProfileForm(true, done);
+}
+function showProfileForm(first, done) {
+  const p = profileOf();
+  let call = p.call || "champ", goal = p.goal || "muscle";
+  const callOpts = [["name", tr("باسمي", "By my name")], ["champ", tr("يا بطل", "Champ")], ["captain", tr("يا كابتن", "Captain")], ["legend", tr("يا أسطورة", "Legend")]];
+  const goalOpts = [["muscle", tr("زيادة عضلة", "Build muscle")], ["fat", tr("خسارة وزن", "Lose weight")], ["fit", tr("لياقة عامة", "General fitness")]];
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:210;";
+  box.innerHTML = `<div class="card" style="max-width:440px;width:100%;margin:0;max-height:88vh;overflow:auto;">
+    <h2>${first ? tr("أهلاً بيك في GEDO FIT 👋", "Welcome to GEDO FIT 👋") : tr("معلوماتي", "My info")}</h2>
+    <p class="sub">${tr("عشان الرسايل تكلمك بشكل مخصص. تقدر تعدّل أي حاجة من الإعدادات.", "So the messages speak to you personally. You can change this any time in Settings.")}</p>
+    <label>${tr("اسمك", "Your name")}<input id="pfName" type="text" maxlength="20" value="${esc(p.name || "")}"></label>
+    <label style="margin-top:8px;">${tr("عمرك", "Your age")}<input id="pfAge" type="number" min="10" max="99" value="${p.age || ""}"></label>
+    <div class="sub" style="margin-top:12px;">${tr("إزاي تحب نناديك؟", "How should we call you?")}</div>
+    <div class="actions" id="pfCall">${callOpts.map(([k, l]) => `<button type="button" class="btn small${call === k ? " primary" : ""}" data-pf-call="${k}">${l}</button>`).join(" ")}</div>
+    <div class="sub" style="margin-top:12px;">${tr("هدفك إيه؟", "What is your goal?")}</div>
+    <div class="actions" id="pfGoal">${goalOpts.map(([k, l]) => `<button type="button" class="btn small${goal === k ? " primary" : ""}" data-pf-goal="${k}">${l}</button>`).join(" ")}</div>
+    <div class="actions" style="margin-top:14px;">
+      <button type="button" class="btn primary" id="pfSave">${tr("حفظ", "Save")}</button>
+      ${first ? `<button type="button" class="btn small" id="pfSkip">${tr("تخطي", "Skip")}</button>` : `<button type="button" class="btn small" id="pfClose">${tr("إلغاء", "Cancel")}</button>`}
+    </div></div>`;
+  document.body.appendChild(box);
+  const mark = (attr, val) => box.querySelectorAll(`[${attr}]`).forEach(b => b.classList.toggle("primary", b.getAttribute(attr) === val));
+  const close = () => { box.remove(); if (done) done(); };
+  box.addEventListener("click", e => {
+    const c = e.target.closest("[data-pf-call]"), g = e.target.closest("[data-pf-goal]");
+    if (c) { call = c.dataset.pfCall; mark("data-pf-call", call); return; }
+    if (g) { goal = g.dataset.pfGoal; mark("data-pf-goal", goal); return; }
+    if (e.target.closest("#pfSave")) {
+      const name = box.querySelector("#pfName").value.trim();
+      const age = Math.round(Number(box.querySelector("#pfAge").value));
+      put(PROFILE_KEY, { name, age: age >= 10 && age <= 99 ? age : "", call, goal, skipped: false });
+      refreshAll(); close(); return;
+    }
+    if (e.target.closest("#pfSkip")) { put(PROFILE_KEY, { ...profileOf(), skipped: true }); close(); return; }
+    if (e.target.closest("#pfClose")) { box.remove(); return; }
+  });
+}
 function showWhatsNew() {
   const seenAt = get("wl-whatsnew-first", {});
   if (!seenAt[WHATS_NEW_VERSION]) { seenAt[WHATS_NEW_VERSION] = Date.now(); put("wl-whatsnew-first", seenAt); }
@@ -2986,6 +3074,7 @@ function applyDuration(date, dayId, v) {
 document.addEventListener("click", e => {
   const t = e.target;
   if (t.closest && t.closest("[data-open-guide]")) { setDrawer(false); showGuide(false); return; }
+  if (t.closest && t.closest("[data-profile-edit]")) { showProfileForm(false, null); return; }
   if (t.closest && t.closest("[data-start-here]")) { markWorkoutStart(todayKey(), curDay); renderDay(); return; }
   const gd = t.closest && t.closest("[data-gate-day]");
   if (gd) { curDay = gd.dataset.gateDay; go("day"); return; }
@@ -3696,7 +3785,7 @@ function showToast(text, ms = 2200, framed = false) {
 // ============ Start ============
 applyUI();
 restoreTimer();
-showWhatsNew();
+showProfileIfNeeded(() => showWhatsNew());
 document.addEventListener("visibilitychange", () => { if (document.hidden) saveTimerState(); else resumeTimer(); syncWakeLock(); });
 refreshAll();
 for (let sec = 15; sec <= 600; sec += 15) $("durList").insertAdjacentHTML("beforeend", `<option value="${fmtMMSS(sec)}">`);
