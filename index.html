@@ -2356,6 +2356,7 @@ function renderDrawer() {
   $("drawerItems").innerHTML = items.map(i => `<button class="drawer-item ${view === i.id || (view === "editor" && i.id === "programs") ? "active" : ""}" data-nav="${i.id}">${i.icon} ${i.label}</button>`).join("")
     + `<button class="drawer-item" data-lang-toggle>🌐 ${tr("English", "عربي")}</button>`
     + `<button class="drawer-item" data-open-guide>📘 ${tr("دليل الاستخدام", "User guide")}</button>`
+    + `<a class="drawer-item" href="https://wa.me/201069530726" target="_blank" rel="noopener">💬 ${tr("تواصل مع المطور", "Contact the developer")}</a>`
     + `<a class="drawer-item" href="https://coach-gedo.vercel.app/" target="_blank" rel="noopener">🏋️ ${tr("اشترك مع الكابتن جدو", "Train with Coach Gedo")}</a>`
     + `<div class="sub" style="padding:6px 12px;">${tr("التطبيق مجاني بالكامل. الاشتراك مع الكابتن اختياري.", "The app is completely free. Coaching with the captain is optional.")}</div>`;
   const bottomItems = [
