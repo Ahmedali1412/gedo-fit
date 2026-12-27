@@ -1277,7 +1277,7 @@ function renderDay() {
     const prevNote = lastExNote(curDay, ex.id, date);
     if (prevNote) html += `<div class="last">📝 ${tr("ملاحظة من", "Note from")} ${prevNote.date}: ${esc(prevNote.text)}</div>`;
     const todayNote = esc((((exNotesAll()[date] || {})[curDay]) || {})[ex.id] || "");
-    html += `<input type="text" class="ex-note" data-exnote="${ex.id}" value="${todayNote}" placeholder="${tr("ملاحظة على التمرين ده", "Note for this exercise")}" style="margin-top:8px;font-size:1rem;font-weight:400">`;
+    html += `<textarea class="ex-note" data-exnote="${ex.id}" rows="1" placeholder="${tr("ملاحظة على التمرين ده", "Note for this exercise")}" style="margin-top:8px;font-size:1rem;font-weight:400;resize:none;overflow:hidden;white-space:pre-wrap;width:100%;box-sizing:border-box;line-height:1.5;font-family:inherit;">${esc(todayNote)}</textarea>`;
     ex.weights.forEach((w, si) => {
       const e = getEntry(data, date, curDay, day, ex.id, si);
       if (e.skip) skippedSets++; else totalSets++;
@@ -3003,6 +3003,11 @@ document.addEventListener("click", e => {
   }
   if (t.closest && t.closest("[data-dur-cancel]")) renderHistory();
 });
+// Note box grows while you type, so every line you write stays visible.
+$("content").addEventListener("input", e => {
+  const el = e.target;
+  if (el.dataset && el.dataset.exnote) { el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; }
+});
 $("bottomNav").addEventListener("click", e => {
   const b = e.target.closest("[data-nav]");
   if (b) go(b.dataset.nav);
@@ -3042,6 +3047,7 @@ $("content").addEventListener("change", e => {
   if (el.id === "dashExerciseSelect") { put("wl-analytics-exercise-v1", el.value); renderDashboard(); return; }
   if (el.id === "restoreFile") { handleRestoreFile(el); return; }
   if (el.dataset.exnote) {
+    el.style.height = "auto"; el.style.height = el.scrollHeight + "px";
     const all = exNotesAll(), date = $("dateInput").value;
     ((all[date] ||= {})[curDay] ||= {})[el.dataset.exnote] = el.value;
     put("wl-exnotes-v1", all);
