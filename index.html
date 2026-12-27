@@ -2887,7 +2887,13 @@ function guideHtml() {
     <div class="sub" style="margin-bottom:6px;"><b>${tr("إيه الجديد", "What is new")}</b></div>
     <ul style="padding-inline-start:18px;line-height:1.6;">${news.map(row).join("")}</ul>
     <div class="sub" style="margin:10px 0 6px;"><b>${tr("إزاي تستخدم التطبيق", "How to use the app")}</b></div>
-    <ul style="padding-inline-start:18px;line-height:1.6;">${howto.map(row).join("")}</ul>`;
+    <ul style="padding-inline-start:18px;line-height:1.6;">${howto.map(row).join("")}</ul>
+    <div class="sub" style="margin:12px 0 6px;"><b>${tr("عايز تفاصيل أكتر؟", "Want more details?")}</b></div>
+    <p class="sub">${tr("الشرح الكامل والتفصيلي موجود على GitHub.", "The full, detailed guide is on GitHub.")}</p>
+    <div class="actions" style="margin-top:6px;"><a class="btn small" href="https://github.com/Ahmedali1412/gedo-fit#readme" target="_blank" rel="noopener">📖 ${tr("الشرح الكامل", "Full guide")}</a></div>
+    <div class="sub" style="margin:12px 0 6px;"><b>${tr("تواصل معايا", "Contact us")}</b></div>
+    <p class="sub">${tr("عايز تضيف حاجة أو تعدّل في التطبيق؟ كلمني.", "Want to add or change something in the app? Get in touch.")}</p>
+    <div class="actions" style="margin-top:6px;"><a class="btn small" href="https://wa.me/201069530726" target="_blank" rel="noopener">💬 WhatsApp</a> <a class="btn small" href="tel:+201069530726">📞 ${tr("اتصال", "Call")}</a></div>`;
 }
 function showGuide(mandatory) {
   const box = document.createElement("div");
