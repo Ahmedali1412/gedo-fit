@@ -1239,9 +1239,11 @@ function renderDay() {
     return;
   }
   if (date === todayKey() && !isSaved(date, curDay) && !hasFreshStart(date, curDay)) {
+    // The start screen lets you pick any day of the program, not only the next one in the cycle.
+    const pick = prog.days.map(d => ({ cls: d.id === curDay ? "btn primary" : "btn small", attr: `data-gate-day="${esc(d.id)}"`, label: esc(L(d.name)) }));
     c.innerHTML = card(esc(L(day.name)),
-      tr("اضغط ابدأ التمرين الأول عشان الوقت يتحسب صح.", "Press Start workout first so the time is tracked correctly."),
-      [`<button class="btn primary" data-start-here>▶ ${tr("ابدأ التمرين", "Start workout")}</button>`]);
+      tr("اختار اليوم اللي هتتمرن فيه، وبعدين اضغط ابدأ التمرين.", "Choose the day you are training, then press Start workout."),
+      [...pick, goBtn(`▶ ${tr("ابدأ التمرين", "Start workout")}`, "data-start-here")]);
     return;
   }
   const other = prog.days.find(d => d.id !== curDay && isSaved(date, d.id));
@@ -2943,6 +2945,8 @@ function applyDuration(date, dayId, v) {
 document.addEventListener("click", e => {
   const t = e.target;
   if (t.closest && t.closest("[data-start-here]")) { markWorkoutStart(todayKey(), curDay); renderDay(); return; }
+  const gd = t.closest && t.closest("[data-gate-day]");
+  if (gd) { curDay = gd.dataset.gateDay; go("day"); return; }
   const cn = t.closest && t.closest("[data-cal-nav]");
   if (cn) { const cur = get("wl-cal-month", "") || todayKey().slice(0, 7); put("wl-cal-month", shiftMonth(cur, +cn.dataset.calNav)); renderDashboard(); return; }
   const cd = t.closest && t.closest("[data-cal-date]");
