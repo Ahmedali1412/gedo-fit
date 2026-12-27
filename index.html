@@ -2355,7 +2355,7 @@ function renderDrawer() {
   ];
   $("drawerItems").innerHTML = items.map(i => `<button class="drawer-item ${view === i.id || (view === "editor" && i.id === "programs") ? "active" : ""}" data-nav="${i.id}">${i.icon} ${i.label}</button>`).join("")
     + `<button class="drawer-item" data-lang-toggle>🌐 ${tr("English", "عربي")}</button>`
-    + `<a class="drawer-item" href="https://github.com/Ahmedali1412/gedo-fit#readme" target="_blank" rel="noopener">📘 ${tr("دليل الاستخدام", "User guide")}</a>`
+    + `<button class="drawer-item" data-open-guide>📘 ${tr("دليل الاستخدام", "User guide")}</button>`
     + `<a class="drawer-item" href="https://coach-gedo.vercel.app/" target="_blank" rel="noopener">🏋️ ${tr("اشترك مع الكابتن جدو", "Train with Coach Gedo")}</a>`
     + `<div class="sub" style="padding:6px 12px;">${tr("التطبيق مجاني بالكامل. الاشتراك مع الكابتن اختياري.", "The app is completely free. Coaching with the captain is optional.")}</div>`;
   const bottomItems = [
@@ -2863,31 +2863,61 @@ function renderSettings() {
 const WHATS_NEW_VERSION = "v20";
 // Shown on every app open for WHATS_NEW_DAYS days after the first open of this version.
 const WHATS_NEW_DAYS = 7;
+// One combined message: what is new + how to use the app.
+// Shown on every open for WHATS_NEW_DAYS days; "Got it" is enabled only after the user reads to the end.
+// The same content stays available any time from the side menu ("User guide").
+function guideHtml() {
+  const news = [
+    [tr("📈 تطور أداء التمارين", "📈 Exercise progress"), tr("اختار أي تمرين وشوف أعلى وزن رفعته في كل جلسة، والفرق من أول جلسة لآخر جلسة.", "Pick any exercise to see the top weight in each session and the change from the first to the latest.")],
+    [tr("📅 أسبوعك والتقويم", "📅 Your week and calendar"), tr("ملخص آخر 7 أيام مقارنة بالأسبوع اللي فات، وتقويم شهري بأيام تدريبك.", "A summary of the last 7 days against the week before, and a monthly calendar of your training days.")],
+    [tr("🏅 رحلتك في GEDO FIT", "🏅 Your Fitness Journey"), tr("أيام تدريبك، وجلساتك المكتملة، وأكتر عضلة اتدربت، وأحسن شهر في الانتظام.", "Your training days, completed sessions, most trained muscle and most consistent month.")],
+    [tr("⚖️ كجم أو باوند لكل مجموعة", "⚖️ kg or lb for each set"), tr("زرار kg ⇄ جنب الوزن. الرقم بيتحول معاك، والسجل بيعرض الوزنين.", "The kg ⇄ button next to the weight. The number converts with you, and History shows both units.")]
+  ];
+  const howto = [
+    [tr("🏋️ ابدأ التمرين الأول", "🏋️ Press Start first"), tr("قبل ما تسجل أي مجموعة النهارده اضغط ابدأ التمرين، واختار اليوم اللي هتتمرن فيه.", "Before logging a set today, press Start workout and choose the day you are training.")],
+    [tr("💪 نفس اللي فات", "💪 Same as last time"), tr("زرار بيملّي المجموعات بنفس أوزان وتكرارات آخر مرة، بضغطة واحدة.", "Fills the sets with last time's weights and reps in one tap.")],
+    [tr("🎉 رسايل التشجيع", "🎉 Encouragement"), tr("10 تكرارات أو أكتر: \"زود وزن يا فحل\". وزيادة في الوزن: \"ممتاز\".", "10+ reps: \"Increase the weight, champ!\". A heavier set: \"Great!\".")],
+    [tr("⏱ الوقت والمدة", "⏱ Time"), tr("الوقت بيتحسب لوحده من ابدأ لحد احفظ. تقدر تعدّله من السجل بزرار ✏️.", "Time is measured from Start to Save. Edit it in History with the ✏️ button.")],
+    [tr("📋 السجل", "📋 History"), tr("كل الجلسات بتاريخها واسم اليوم. تقدر تعدّل جلسة، أو تمسح يوم بضغطتين.", "All sessions with date and day name. Edit a session, or delete a day with two taps.")],
+    [tr("💾 خد نسخة احتياطية كل أسبوع", "💾 Back up every week"), tr("من السجل: Download backup. بياناتك على موبايلك بس، ولو اتمسحت من غير نسخة مش هترجع.", "From History: Download backup. Your data lives only on this phone, so a backup is the only way to get it back.")],
+    [tr("📤 شارك تقرير الدورة", "📤 Share the cycle report"), tr("صورة فيها أيام الدورة، وأوزانك، وقياساتك، ونسبة التزامك، ابعتها للمدرب.", "An image with your cycle days, lifts, measurements and consistency, to send to your coach.")]
+  ];
+  const row = ([t, b]) => `<li style="margin-bottom:10px;"><b>${esc(t)}</b><br><span class="sub">${esc(b)}</span></li>`;
+  return `<h2>${tr("جديد في GEDO FIT وإزاي تستخدمه ✨", "What's new and how to use GEDO FIT ✨")}</h2>
+    <div class="sub" style="margin-bottom:6px;"><b>${tr("إيه الجديد", "What is new")}</b></div>
+    <ul style="padding-inline-start:18px;line-height:1.6;">${news.map(row).join("")}</ul>
+    <div class="sub" style="margin:10px 0 6px;"><b>${tr("إزاي تستخدم التطبيق", "How to use the app")}</b></div>
+    <ul style="padding-inline-start:18px;line-height:1.6;">${howto.map(row).join("")}</ul>`;
+}
+function showGuide(mandatory) {
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:200;";
+  box.innerHTML = `<div class="card" id="guideCard" style="max-width:440px;width:100%;margin:0;max-height:85vh;overflow:auto;">
+    ${guideHtml()}
+    <div class="actions" style="position:sticky;bottom:0;background:var(--card);padding-top:8px;">
+      ${mandatory ? `<div class="sub" id="guideHint" style="margin-bottom:6px;">${tr("اقرا لحد الآخر عشان تكمل.", "Read to the end to continue.")}</div>` : ""}
+      <button class="btn primary" id="guideOk" ${mandatory ? "disabled" : ""}>${tr("تمام", "Got it")}</button>
+    </div>
+  </div>`;
+  document.body.appendChild(box);
+  const card = box.querySelector("#guideCard"), ok = box.querySelector("#guideOk");
+  ok.addEventListener("click", () => box.remove());
+  if (mandatory) {
+    const unlock = () => {
+      if (card.scrollTop + card.clientHeight >= card.scrollHeight - 12) {
+        ok.disabled = false;
+        const h = box.querySelector("#guideHint"); if (h) h.remove();
+      }
+    };
+    card.addEventListener("scroll", unlock);
+    unlock(); // short content: already at the end
+  }
+}
 function showWhatsNew() {
   const seenAt = get("wl-whatsnew-first", {});
   if (!seenAt[WHATS_NEW_VERSION]) { seenAt[WHATS_NEW_VERSION] = Date.now(); put("wl-whatsnew-first", seenAt); }
   if (Date.now() - seenAt[WHATS_NEW_VERSION] > WHATS_NEW_DAYS * 86400000) return;
-  const box = document.createElement("div");
-  box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:200;";
-  const items = [
-    [tr("📈 تطور أداء التمارين", "📈 Exercise progress"), tr("اختار أي تمرين وشوف رسم لأعلى وزن في كل جلسة، والفرق من أول جلسة لآخر جلسة.", "Pick any exercise to see the top weight in each session and the change from the first to the latest.")],
-    [tr("📅 أسبوعك والتقويم", "📅 Your week and calendar"), tr("ملخص آخر 7 أيام مقارنة بالأسبوع اللي فات، وتقويم شهري بأيام تدريبك.", "A summary of the last 7 days against the week before, and a monthly calendar of your training days.")],
-    [tr("🏅 رحلتك في GEDO FIT", "🏅 Your Fitness Journey"), tr("أيام تدريبك، وجلساتك المكتملة، وأكتر عضلة اتدربت، وأحسن شهر في الانتظام.", "Your training days, completed sessions, most trained muscle and most consistent month.")],
-    [tr("⚖️ كجم أو باوند لكل مجموعة", "⚖️ kg or lb for each set"), tr("زرار kg ⇄ جنب الوزن. الرقم بيتحفظ زي ما كتبته، والتحويل جنبه رقم صحيح.", "The kg ⇄ button next to the weight. The number is saved as you typed it, with the other unit shown as a whole number.")],
-    [tr("🏋️ ابدأ التمرين بزرار", "🏋️ Start with the button"), tr("لازم تضغط ابدأ التمرين عشان الوقت يتحسب صح.", "Press Start workout so the time is measured correctly.")],
-    [tr("⏱ وقت التمرين وتعديله", "⏱ Workout time and editing"), tr("الوقت بيتسجل تلقائياً، وتعدّله من السجل بزرار ✏️.", "The time is recorded automatically, and you can edit it in History with the ✏️ button.")],
-    [tr("💪 رسايل التشجيع", "💪 Encouragement messages"), tr("\"زود وزن يا فحل\" و\"ممتاز\" أثناء التمرين، بتظهر 5 ثواني في إطار واضح.", "\"Increase the weight, champ!\" and \"Great!\" during workouts, shown for 5 seconds in a clear frame.")],
-    [tr("🎉 رسالة نهاية التمرين", "🎉 Workout complete message"), tr("بتفضل مفتوحة لحد ما تضغط تمام.", "Stays open until you press Nice.")]
-  ];
-  box.innerHTML = `<div class="card" style="max-width:420px;width:100%;margin:0;max-height:85vh;overflow:auto;">
-    <h2>${tr("جديد في GEDO FIT ✨", "What's new in GEDO FIT ✨")}</h2>
-    <ul style="padding-inline-start:18px;line-height:1.6;">
-      ${items.map(([t, b]) => `<li style="margin-bottom:10px;"><b>${esc(t)}</b><br><span class="sub">${esc(b)}</span></li>`).join("")}
-    </ul>
-    <div class="actions"><button class="btn primary" id="whatsNewOk">${tr("تمام", "Got it")}</button></div>
-  </div>`;
-  document.body.appendChild(box);
-  box.querySelector("#whatsNewOk").addEventListener("click", () => box.remove());
+  showGuide(true);
 }
 
 // ============ Drawer ============
@@ -2948,6 +2978,7 @@ function applyDuration(date, dayId, v) {
 }
 document.addEventListener("click", e => {
   const t = e.target;
+  if (t.closest && t.closest("[data-open-guide]")) { setDrawer(false); showGuide(false); return; }
   if (t.closest && t.closest("[data-start-here]")) { markWorkoutStart(todayKey(), curDay); renderDay(); return; }
   const gd = t.closest && t.closest("[data-gate-day]");
   if (gd) { curDay = gd.dataset.gateDay; go("day"); return; }
