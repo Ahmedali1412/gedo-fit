@@ -508,6 +508,7 @@ label:has(> .unit-toggle) .unit-toggle { margin: 0; padding: 1px 8px; font-size:
     <div class="sub" id="subtitle"></div>
   </div>
   <div class="hdr">
+    <button class="menu-btn" id="backBtn" aria-label="Back" style="display:none">→</button>
     <button class="menu-btn" id="menuBtn" aria-label="Menu">☰</button>
     <button class="lang-btn" id="langBtn"></button>
   </div>
@@ -2447,6 +2448,8 @@ async function syncWakeLock() {
 }
 function refreshAll() {
   document.body.dataset.view = view;
+  const bb = document.getElementById("backBtn");
+  if (bb) bb.style.display = view === "dashboard" ? "none" : "";
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
   $("langBtn").textContent = tr("English", "عربي");
@@ -2476,7 +2479,14 @@ function renderTabsAndDrawer() {
   updateTimerUI();
 }
 // Leaving a screen cancels any pending two-tap confirmation, so a stale "tap again" never fires later.
-function go(v) { pend.k = null; view = v; refreshAll(); }
+let navSuppress = false;
+function go(v) {
+  pend.k = null;
+  const changed = v !== view;
+  view = v;
+  refreshAll();
+  if (changed && !navSuppress) history.pushState({ view: v }, "");
+}
 
 // Exercise library: [English name, Arabic name, primary muscle, equipment]
 // Exercise library: [English name, Arabic name, primary muscle, equipment]
@@ -2944,6 +2954,7 @@ function guideHtml() {
 function showGuide(mandatory) {
   const box = document.createElement("div");
   box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:200;";
+  box.dataset.overlay = "1"; if (mandatory) box.dataset.mandatory = "1";
   box.innerHTML = `<div class="card" id="guideCard" style="max-width:440px;width:100%;margin:0;max-height:85vh;overflow:auto;">
     ${guideHtml()}
     <div class="actions" style="position:sticky;bottom:0;background:var(--card);padding-top:8px;">
@@ -2978,6 +2989,7 @@ function showProfileForm(first, done) {
   const goalOpts = [["muscle", tr("زيادة عضلة", "Build muscle")], ["fat", tr("خسارة وزن", "Lose weight")], ["fit", tr("لياقة عامة", "General fitness")]];
   const box = document.createElement("div");
   box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:210;";
+  box.dataset.overlay = "1"; if (first) box.dataset.mandatory = "1";
   box.innerHTML = `<div class="card" style="max-width:440px;width:100%;margin:0;max-height:88vh;overflow:auto;">
     <h2>${first ? tr("أهلاً بيك في GEDO FIT 👋", "Welcome to GEDO FIT 👋") : tr("معلوماتي", "My info")}</h2>
     <p class="sub">${tr("عشان الرسايل تكلمك بشكل مخصص. تقدر تعدّل أي حاجة من الإعدادات.", "So the messages speak to you personally. You can change this any time in Settings.")}</p>
@@ -3135,6 +3147,20 @@ $("content").addEventListener("input", e => {
   const el = e.target;
   if (el.dataset && el.dataset.exnote) { el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; }
 });
+$("backBtn").addEventListener("click", () => history.back());
+// Phone Back button: close an open message first, otherwise go back one page inside the app.
+// Mandatory messages cannot be closed by Back; the user must press the button.
+window.addEventListener("popstate", () => {
+  const mandatory = document.querySelector('body > div[data-mandatory="1"]');
+  if (mandatory) { history.pushState({ view }, ""); return; }
+  const overlay = document.querySelector('body > div[data-overlay="1"]');
+  if (overlay) { overlay.remove(); history.pushState({ view }, ""); return; }
+  if (view !== "dashboard") {
+    navSuppress = true; go("dashboard"); navSuppress = false;
+    history.replaceState({ view: "dashboard" }, "");
+  }
+});
+history.replaceState({ view }, "");
 $("bottomNav").addEventListener("click", e => {
   const b = e.target.closest("[data-nav]");
   if (b) go(b.dataset.nav);
