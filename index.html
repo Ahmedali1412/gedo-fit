@@ -125,6 +125,7 @@
   .bn-item span { font-size: 1.3rem; line-height: 1; }
   .bn-item small { font-size: 0.75rem; font-weight: 700; }
   .bn-item.active { background: var(--accent); color: #fff; }
+  .bn-item.bn-dim { opacity: .4; }
   .unit-toggle { display: inline-block; margin-inline-start: 6px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--accent); background: transparent; color: var(--accent); font: inherit; font-size: .85rem; font-weight: 800; cursor: pointer; }
   .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 8px 0; text-align: center; }
   .cal-head { font-size: .8rem; color: var(--muted); font-weight: 700; }
@@ -508,7 +509,6 @@ label:has(> .unit-toggle) .unit-toggle { margin: 0; padding: 1px 8px; font-size:
     <div class="sub" id="subtitle"></div>
   </div>
   <div class="hdr">
-    <button class="menu-btn" id="backBtn" aria-label="Back" style="display:none">→</button>
     <button class="menu-btn" id="menuBtn" aria-label="Menu">☰</button>
     <button class="lang-btn" id="langBtn"></button>
   </div>
@@ -2408,7 +2408,9 @@ function renderDrawer() {
     { id: "history", icon: "📋", label: tr("السجل", "History") },
     { id: "measures", icon: "📏", label: tr("القياسات", "Measures") }
   ];
-  $("bottomNav").innerHTML = bottomItems.map(i => `<button class="bn-item ${view === i.id ? "active" : ""}" data-nav="${i.id}"><span>${i.icon}</span><small>${i.label}</small></button>`).join("");
+  // The back arrow is always there; on Home it opens the side menu.
+  const backItem = `<button class="bn-item" data-nav="__back"><span>→</span><small>${tr("رجوع", "Back")}</small></button>`;
+  $("bottomNav").innerHTML = bottomItems.map(i => `<button class="bn-item ${view === i.id ? "active" : ""}" data-nav="${i.id}"><span>${i.icon}</span><small>${i.label}</small></button>`).join("") + backItem;
   $("histBtn").textContent = "📋 " + tr("السجل", "History");
   renderDrawerStats();
 }
@@ -2448,8 +2450,7 @@ async function syncWakeLock() {
 }
 function refreshAll() {
   document.body.dataset.view = view;
-  const bb = document.getElementById("backBtn");
-  if (bb) bb.style.display = view === "dashboard" ? "none" : "";
+
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
   $("langBtn").textContent = tr("English", "عربي");
@@ -2479,13 +2480,18 @@ function renderTabsAndDrawer() {
   updateTimerUI();
 }
 // Leaving a screen cancels any pending two-tap confirmation, so a stale "tap again" never fires later.
-let navSuppress = false;
+// In-app back: remembers the pages you came from (the arrow in the bottom bar uses it).
+let navStack = [], navBack = false;
 function go(v) {
   pend.k = null;
-  const changed = v !== view;
+  if (v !== view && !navBack) { navStack.push(view); if (navStack.length > 30) navStack.shift(); }
   view = v;
   refreshAll();
-  if (changed && !navSuppress) history.pushState({ view: v }, "");
+}
+function goBack() {
+  if (view === "dashboard" && !navStack.length) { setDrawer(true); return; }   // on Home: open the side menu
+  const prev = navStack.pop();
+  navBack = true; go(prev || "dashboard"); navBack = false;
 }
 
 // Exercise library: [English name, Arabic name, primary muscle, equipment]
@@ -3147,23 +3153,10 @@ $("content").addEventListener("input", e => {
   const el = e.target;
   if (el.dataset && el.dataset.exnote) { el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; }
 });
-$("backBtn").addEventListener("click", () => history.back());
-// Phone Back button: close an open message first, otherwise go back one page inside the app.
-// Mandatory messages cannot be closed by Back; the user must press the button.
-window.addEventListener("popstate", () => {
-  const mandatory = document.querySelector('body > div[data-mandatory="1"]');
-  if (mandatory) { history.pushState({ view }, ""); return; }
-  const overlay = document.querySelector('body > div[data-overlay="1"]');
-  if (overlay) { overlay.remove(); history.pushState({ view }, ""); return; }
-  if (view !== "dashboard") {
-    navSuppress = true; go("dashboard"); navSuppress = false;
-    history.replaceState({ view: "dashboard" }, "");
-  }
-});
-history.replaceState({ view }, "");
 $("bottomNav").addEventListener("click", e => {
   const b = e.target.closest("[data-nav]");
-  if (b) go(b.dataset.nav);
+  if (!b) return;
+  if (b.dataset.nav === "__back") goBack(); else go(b.dataset.nav);
 });
 $("drawerItems").addEventListener("click", e => {
   if (e.target.closest("[data-lang-toggle]")) { $("langBtn").click(); return; }
@@ -3719,61 +3712,6 @@ document.addEventListener("click", e => {
     renderEditor();
     return;
   }
-});
-
-// ============ Android back button ============
-// Several guard entries sit on top of the page's own entry. Each back press removes one guard,
-// the handler decides what happens, and puts one guard back. So the app never reaches the point
-// where the phone would close it, unless the user confirms in the exit dialog.
-const GUARDS = 3;
-let confirmOpen = false, leaving = false;
-const pushGuard = () => history.pushState({ gedoGuard: true }, "");
-for (let i = 0; i < GUARDS; i++) pushGuard();
-function closeExitConfirm() {
-  confirmOpen = false;
-  const box = document.getElementById("exitConfirm");
-  if (box) box.remove();
-}
-// Two dialogs share one component:
-//  - not on Home: "Return to Home?" (Yes goes Home, No stays on the screen)
-//  - on Home:     "Exit GEDO FIT?" (Yes leaves the app, No stays)
-function showExitConfirm(isHome = true) {
-  if (document.getElementById("exitConfirm")) return;
-  confirmOpen = true;
-  const title = isHome ? tr("تخرج من GEDO FIT؟", "Exit GEDO FIT?") : tr("ترجع للرئيسية؟", "Return to Home?");
-  const sub = isHome ? tr("تقدر ترجع في أي وقت، وبياناتك محفوظة على الجهاز.", "You can come back anytime. Your data stays saved on this device.")
-                     : tr("عايز ترجع للشاشة الرئيسية؟", "Do you want to return to the Home screen?");
-  const yesLabel = isHome ? tr("نعم، اخرج", "Yes, exit") : tr("نعم، روح للرئيسية", "Yes, go Home");
-  const noLabel = tr("لا، ابقى", "No, stay");
-  const box = document.createElement("div");
-  box.id = "exitConfirm";
-  box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:350;";
-  box.innerHTML = `<div class="card" style="max-width:380px;width:100%;margin:0;text-align:center;">
-    <h2>${title}</h2>
-    <p class="sub">${sub}</p>
-    <div class="actions" style="justify-content:center;flex-direction:column;">
-      <button class="btn" id="exitStay">${noLabel}</button>
-      <button class="btn primary" id="exitYes">${yesLabel}</button>
-    </div></div>`;
-  document.body.appendChild(box);
-  box.querySelector("#exitStay").addEventListener("click", () => closeExitConfirm());
-  box.querySelector("#exitYes").addEventListener("click", () => {
-    if (isHome) {
-      leaving = true;
-      closeExitConfirm();
-      history.go(-GUARDS);   // drop every guard; the popstate below then steps out of the app
-    } else {
-      closeExitConfirm();
-      go("dashboard");
-    }
-  });
-}
-window.addEventListener("popstate", () => {
-  if (leaving) return;                                            // history is at the first entry: nothing left to undo
-  if (drawerOpen) { setDrawer(false); pushGuard(); return; }      // 1) menu open: back closes it
-  if (confirmOpen) { closeExitConfirm(); pushGuard(); return; }   // 2) dialog open: back = stay
-  if (view !== "dashboard") { showExitConfirm(false); pushGuard(); return; } // 3) other screen: ask "Return to Home?"
-  showExitConfirm(true); pushGuard();                              // 4) Home: ask before leaving
 });
 
 let pendingRestore = null;
