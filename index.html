@@ -1007,7 +1007,8 @@ function startTimer() {
 // Runs when the app loads or comes back to the front: finishes a timer whose time already passed.
 function resumeTimer() {
   if (!timer.running) return;
-  if (Date.now() >= timer.endAt) { finishTimer(false); return; }
+  // Came back after the time ended: ring now, since the user is here to hear it.
+  if (Date.now() >= timer.endAt) { finishTimer(true); return; }
   clearInterval(timer.handle);
   timer.handle = setInterval(tickTimer, 1000);
   updateTimerUI();
@@ -2902,6 +2903,9 @@ function renderSettings() {
   }).join("");
   $("content").innerHTML = `<div class="section-title">${tr("الإعدادات", "Settings")}</div>
 
+    <h2 class="sec-h">🔔 ${tr("الإشعارات والتنبيه", "Notifications & alerts")}</h2>
+    <div class="card"><div class="sub">${("Notification" in window) ? (Notification.permission === "granted" ? tr("الإشعارات مفعّلة ✅. ملاحظة: التنبيه بيشتغل والتطبيق مفتوح أو على الشاشة.", "Notifications are on ✅. Note: the alert works while the app is open or on screen.") : tr("الإشعارات مش مفعّلة. فعّلها عشان تعرف لما فترة الراحة تخلص.", "Notifications are off. Turn them on so you know when the rest time is over.")) : tr("المتصفح ده مش بيدعم الإشعارات.", "This browser does not support notifications.")}</div>
+    ${("Notification" in window) && Notification.permission !== "granted" ? `<div class="actions"><button class="btn" data-notif-enable>🔔 ${tr("فعّل الإشعارات", "Turn on notifications")}</button></div>` : ""}</div>
     <h2 class="sec-h">👤 ${tr("معلوماتي", "My info")}</h2>
     <div class="card"><div class="sub">${tr("اسمك وعمرك وإزاي نناديك وهدفك. الرسايل بتتكتب على حسبهم.", "Your name, age, how we call you and your goal. Messages are written around them.")}</div>
     <div class="actions"><button class="btn" data-profile-edit>✏️ ${tr("تعديل معلوماتي", "Edit my info")}</button></div></div>
@@ -3100,6 +3104,7 @@ document.addEventListener("click", e => {
   const t = e.target;
   if (t.closest && t.closest("[data-open-guide]")) { setDrawer(false); showGuide(false); return; }
   if (t.closest && t.closest("[data-profile-edit]")) { showProfileForm(false, null); return; }
+  if (t.closest && t.closest("[data-notif-enable]")) { Notification.requestPermission().then(() => refreshAll()); return; }
   if (t.closest && t.closest("[data-start-here]")) { markWorkoutStart(todayKey(), curDay); renderDay(); return; }
   const gd = t.closest && t.closest("[data-gate-day]");
   if (gd) { curDay = gd.dataset.gateDay; go("day"); return; }
