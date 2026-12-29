@@ -503,6 +503,8 @@ label:has(> .unit-toggle) .unit-toggle { margin: 0; padding: 1px 8px; font-size:
 .ex-note-sum { cursor: pointer; list-style: none; font-size: .9rem; color: var(--muted); padding: 6px 2px; }
 .ex-note-sum::-webkit-details-marker { display: none; }
 .ex-note-prev { color: var(--text); opacity: .85; }
+/* Warning shown next to backup actions: clearing browser data deletes the app's data. */
+.backup-warn { background: rgba(245,158,11,.14); border: 1px solid rgba(245,158,11,.6); color: var(--text); border-radius: 12px; padding: 10px 12px; margin: 8px 0; line-height: 1.6; font-size: .92rem; }
 </style>
 <base target="_blank">
 </head>
@@ -1422,6 +1424,7 @@ function renderHistory() {
   html += `<button class="btn" data-newweek>🔄 ${tr("ابدأ دورة جديدة من النهارده", "Start a new cycle from today")}</button>`;
   html += `<div class="card"><h2>${tr("النسخة الاحتياطية", "Backup")}</h2>
     <div class="sub">${tr("كل بياناتك على الموبايل ده بس. خد نسخة كل أسبوع.", "Your data lives on this phone only. Save a backup every week.")}</div>
+      <div class="backup-warn">⚠️ ${tr("مهم: لو مسحت «بيانات الموقع» أو «سجل المتصفح» أو «الكوكيز» من إعدادات المتصفح، بيانات التطبيق كلها هتتمسح. خد نسخة احتياطية الأول، وبعدين تقدر ترجعها بزرار «استعادة من ملف».", "Important: if you clear «Site data», «Browsing history» or «Cookies» in your browser settings, all app data will be deleted. Download a backup first, then restore it with «Restore from a file».")}</div>
     <button class="btn primary" data-backup-download>📦 ${tr("تحميل النسخة", "Download backup")}</button>
     <div class="msg" id="downloadMsg"></div>
     <label class="btn file-btn">📥 ${tr("استعادة من ملف", "Restore from a file")}<input type="file" id="restoreFile" accept=".md,.json,text/markdown,application/json" hidden></label>
@@ -2903,6 +2906,9 @@ function renderSettings() {
   }).join("");
   $("content").innerHTML = `<div class="section-title">${tr("الإعدادات", "Settings")}</div>
 
+    <h2 class="sec-h">💾 ${tr("النسخ الاحتياطي", "Backup")}</h2>
+    <div class="card"><div class="backup-warn">⚠️ ${tr("بياناتك متخزنة في المتصفح على الموبايل ده. مسح «بيانات الموقع» أو «سجل المتصفح» بيمسحها. خد نسخة قبل أي مسح.", "Your data is stored in this browser on this phone. Clearing «Site data» or «Browsing history» deletes it. Download a backup before any clearing.")}</div>
+    <div class="actions"><button class="btn primary" data-backup-download>📦 ${tr("تحميل النسخة الآن", "Download backup now")}</button></div></div>
     <h2 class="sec-h">🔔 ${tr("الإشعارات والتنبيه", "Notifications & alerts")}</h2>
     <div class="card"><div class="sub">${("Notification" in window) ? (Notification.permission === "granted" ? tr("الإشعارات مفعّلة ✅. ملاحظة: التنبيه بيشتغل والتطبيق مفتوح أو على الشاشة.", "Notifications are on ✅. Note: the alert works while the app is open or on screen.") : tr("الإشعارات مش مفعّلة. فعّلها عشان تعرف لما فترة الراحة تخلص.", "Notifications are off. Turn them on so you know when the rest time is over.")) : tr("المتصفح ده مش بيدعم الإشعارات.", "This browser does not support notifications.")}</div>
     ${("Notification" in window) && Notification.permission !== "granted" ? `<div class="actions"><button class="btn" data-notif-enable>🔔 ${tr("فعّل الإشعارات", "Turn on notifications")}</button></div>` : ""}</div>
