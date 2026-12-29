@@ -3144,7 +3144,12 @@ document.addEventListener("click", e => {
     return;
   }
   if (t.closest && t.closest("[data-share-app]")) {
-    const data = { title: "GEDO FIT", text: tr("جرّب GEDO FIT لتسجيل تمرينك ومتابعة تقدّمك 💪", "Try GEDO FIT to log your workouts and track progress 💪"), url: "https://ahmedali1412.github.io/gedo-fit/" };
+    // The message a friend receives on WhatsApp: what the app is, the link, and how to install it.
+    const shareText = tr(
+      "جرّب GEDO FIT لتسجيل تمرينك ومتابعة تقدّمك 💪\n\nافتح الرابط، وبعدين ثبّته على الشاشة الرئيسية:\n• أندرويد (Chrome): النقط ⋮ ← Install app أو Add to Home screen\n• آيفون (Safari): زر المشاركة ⬆️ ← Add to Home Screen\n• كمبيوتر: أيقونة ⊕ في شريط العنوان ← Install",
+      "Try GEDO FIT to log your workouts and track progress 💪\n\nOpen the link, then install it on your home screen:\n• Android (Chrome): the dots ⋮ ← Install app or Add to Home screen\n• iPhone (Safari): Share ⬆️ ← Add to Home Screen\n• Computer: the ⊕ icon in the address bar ← Install"
+    );
+    const data = { title: "GEDO FIT", text: shareText, url: "https://ahmedali1412.github.io/gedo-fit/" };
     if (navigator.share) navigator.share(data).catch(() => {});
     else if (navigator.clipboard) navigator.clipboard.writeText(data.url).then(() => showToast(tr("اتنسخ الرابط", "Link copied")));
     return;
