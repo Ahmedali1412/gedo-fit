@@ -498,6 +498,11 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 label:has(> .unit-toggle) { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 6px; }
 label:has(> .unit-toggle) > input { grid-column: 1 / -1; }
 label:has(> .unit-toggle) .unit-toggle { margin: 0; padding: 1px 8px; font-size: .72rem; line-height: 1.3; }
+/* Collapsible exercise note: one line when closed, so it takes no room from the exercise cards. */
+.ex-note-wrap { margin-top: 8px; }
+.ex-note-sum { cursor: pointer; list-style: none; font-size: .9rem; color: var(--muted); padding: 6px 2px; }
+.ex-note-sum::-webkit-details-marker { display: none; }
+.ex-note-prev { color: var(--text); opacity: .85; }
 </style>
 <base target="_blank">
 </head>
@@ -1281,7 +1286,9 @@ function renderDay() {
     const prevNote = lastExNote(curDay, ex.id, date);
     if (prevNote) html += `<div class="last">📝 ${tr("ملاحظة من", "Note from")} ${prevNote.date}: ${esc(prevNote.text)}</div>`;
     const todayNote = esc((((exNotesAll()[date] || {})[curDay]) || {})[ex.id] || "");
-    html += `<textarea class="ex-note" data-exnote="${ex.id}" rows="1" placeholder="${tr("ملاحظة على التمرين ده", "Note for this exercise")}" style="margin-top:8px;font-size:1rem;font-weight:400;resize:none;overflow:hidden;white-space:pre-wrap;width:100%;box-sizing:border-box;line-height:1.5;font-family:inherit;">${esc(todayNote)}</textarea>`;
+    // Collapsible note: closed when empty, shows a one-line preview when it has text.
+    const notePreview = todayNote ? esc(String(todayNote).replace(/\s+/g, " ").slice(0, 40)) : "";
+    html += `<details class="ex-note-wrap"${todayNote ? " open" : ""}><summary class="ex-note-sum">📝 ${tr("ملاحظة", "Note")}${notePreview ? `: <span class="ex-note-prev">${notePreview}</span>` : ""}</summary><textarea class="ex-note" data-exnote="${ex.id}" rows="2" placeholder="${tr("ملاحظة على التمرين ده", "Note for this exercise")}" style="margin-top:8px;font-size:1rem;font-weight:400;resize:none;overflow:hidden;white-space:pre-wrap;width:100%;box-sizing:border-box;line-height:1.5;font-family:inherit;min-height:44px;">${esc(todayNote)}</textarea></details>`;
     ex.weights.forEach((w, si) => {
       const e = getEntry(data, date, curDay, day, ex.id, si);
       if (e.skip) skippedSets++; else totalSets++;
@@ -3151,7 +3158,7 @@ document.addEventListener("click", e => {
 // Note box grows while you type, so every line you write stays visible.
 $("content").addEventListener("input", e => {
   const el = e.target;
-  if (el.dataset && el.dataset.exnote) { el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; }
+  if (el.dataset && el.dataset.exnote) { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 180) + "px"; }
 });
 $("bottomNav").addEventListener("click", e => {
   const b = e.target.closest("[data-nav]");
@@ -3193,7 +3200,7 @@ $("content").addEventListener("change", e => {
   if (el.id === "dashExerciseSelect") { put("wl-analytics-exercise-v1", el.value); renderDashboard(); return; }
   if (el.id === "restoreFile") { handleRestoreFile(el); return; }
   if (el.dataset.exnote) {
-    el.style.height = "auto"; el.style.height = el.scrollHeight + "px";
+    el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 180) + "px";
     const all = exNotesAll(), date = $("dateInput").value;
     ((all[date] ||= {})[curDay] ||= {})[el.dataset.exnote] = el.value;
     put("wl-exnotes-v1", all);
