@@ -13,7 +13,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>GEDO FIT</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap');
+/* Cairo is bundled in fonts/ so Arabic text looks the same offline. */
+@font-face { font-family: "Cairo"; src: url("fonts/Cairo-Variable.ttf") format("truetype"); font-weight: 200 1000; font-style: normal; font-display: swap; }
   :root {
     --bg: #000000; --card: #111113; --text: #ffffff; --muted: #b8bec8;
     --accent: #2563eb; --done: #22c55e; --danger: #ef4444; --warn: #eab308; --border: #26262b;
@@ -1233,9 +1234,13 @@ const otherLabel = e => {
   const nearest = x => { const r = Math.round(x * 1000) / 1000, f = Math.floor(r); return r - f === 0.5 ? f : Math.round(r); };
   return unitOf(e) === "lb" ? `${nearest(v * LB_TO_KG)} kg` : `${nearest(v / LB_TO_KG)} lb`;
 };
-const fmtSet = (ex, e) => ex && ex.unit === "sec"
-  ? `${e.weight}${unitOf(e)} × ${e.reps ? fmtMMSS(e.reps) : "—"}`
-  : `${e.weight}${unitOf(e)}${otherLabel(e) ? ` (${otherLabel(e)})` : ""} × ${e.reps || "—"}`;
+// Numbers are coerced first, so a tampered backup cannot inject markup through a set's values.
+const fmtSet = (ex, e) => {
+  const w = Number(e.weight) || 0, r = Number(e.reps) || 0;
+  return ex && ex.unit === "sec"
+    ? `${w}${unitOf(e)} × ${r ? fmtMMSS(r) : "—"}`
+    : `${w}${unitOf(e)}${otherLabel(e) ? ` (${otherLabel(e)})` : ""} × ${r || "—"}`;
+};
 
 function renderDay() {
   const c = $("content");
@@ -1749,7 +1754,7 @@ function reportLines(r) {
     : tr("الدورة الأخيرة خلصت. ابدأ دورة جديدة عشان التقرير يبدأ من جديد.", "Last cycle is complete. Start a new cycle to begin a new report."));
   if (r.prs.length) {
     const best = r.prs[r.prs.length - 1];
-    lines.push(tr(`قوة: ${r.prs.length} رقم قياسي جديد، آخرهم ${esc(best.name)} (${best.weight} kg)`, `Strength: ${r.prs.length} new PR${r.prs.length > 1 ? "s" : ""}, latest ${esc(best.name)} (${best.weight} kg)`));
+    lines.push(tr(`قوة: ${r.prs.length} رقم قياسي جديد، آخرهم ${best.name} (${best.weight} kg)`, `Strength: ${r.prs.length} new PR${r.prs.length > 1 ? "s" : ""}, latest ${best.name} (${best.weight} kg)`));
   } else {
     lines.push(tr("قوة: مفيش أرقام قياسية في الدورة دي لسه. زوّد الوزن تدريجياً.", "Strength: no new PRs this cycle yet. Add weight gradually."));
   }
@@ -2130,7 +2135,7 @@ function renderDashboard() {
     html += `<div class="dash-grid">
       ${dashStat("🔥", daysSince === null ? "—" : daysSince === 0 ? tr("النهارده", "Today") : tr(`${daysSince} يوم`, `${daysSince} days`), tr("من آخر تمرين", "since last workout"), lastHint)}
       ${dashStat("💪", weekSets, tr("مجموعة منجزة", "sets done"), tr("المجموعات المكتملة خلال آخر 7 أيام", "completed sets in the last 7 days"))}
-      ${dashStat("⚖️", latest ? `${latest.weight} kg` : "—", latest ? `BMI ${latest.bmi}` : tr("سجّل قياسك الأول", "Log your first measurement"), latest ? tr(`آخر وزن مسجّل بتاريخ ${latest.date}`, `Latest weight logged on ${latest.date}`) : "")}
+      ${dashStat("⚖️", latest ? `${latest.weight} kg` : "—", latest ? `BMI ${latest.bmi}` : tr("سجّل قياسك الأول", "Log your first measurement"), latest ? tr(`آخر وزن مسجّل بتاريخ ${esc(latest.date)}`, `Latest weight logged on ${esc(latest.date)}`) : "")}
       ${dashStat("📈", weekVolume > 0 ? Math.round(weekVolume).toLocaleString(lang === "ar" ? "ar-EG" : "en-US") : "—", tr("حجم التدريب", "Training volume"), tr("كجم × تكرارات · آخر 7 أيام", "kg × reps · last 7 days"))}
     </div>`;
     html += `<div class="card dash-section"><h2>${tr("دورة البرنامج", "Program cycle")}</h2>
@@ -2181,7 +2186,7 @@ function renderDashboard() {
         const f = findDay(id);
         return sn ? L(sn.dayName) : f ? L(f.day.name) : tr("يوم", "Day");
       });
-      html += `<div class="vol-row"><span>${d}</span><span>${esc(names.join(" · "))}</span></div>`;
+      html += `<div class="vol-row"><span>${esc(d)}</span><span>${esc(names.join(" · "))}</span></div>`;
     });
     html += `<button class="btn small" data-go="history">${tr("كل السجل", "Full history")}</button></div>`;
   }
@@ -2373,7 +2378,7 @@ function renderMeasures() {
       const prev = list[i + 1];
       const diff = prev ? m.weight - prev.weight : null;
       html += `<div class="tl-row">
-        <div class="tl-date">${m.date}</div>
+        <div class="tl-date">${esc(m.date)}</div>
         <div class="tl-main"><b>${m.weight} kg</b> · BMI <span style="color:${bmiColor(m.bmi)}">${m.bmi}</span> · <span class="sub">${bmiCat(m.bmi)}</span></div>
         <div class="tl-delta">${diff === null ? "" : `${arrow(diff)} ${diff > 0 ? "+" : ""}${diff.toFixed(1)}`}</div>
         <button class="btn small danger" data-mdel="${m.id}">${armed(`mdel|${m.id}`) ? tr("تأكيد؟", "Confirm?") : "✕"}</button>
@@ -2759,7 +2764,7 @@ function attachExerciseAutocomplete(input, handlers) {
     items = res.items;
     const exactName = allItems().some(it => normQ(it.en) === normQ(typed) || normQ(it.ar) === normQ(typed));
     const addRow = !exactName && handlers.onCustom
-      ? `<div class="ac-add" style="padding:12px;cursor:pointer;border-top:1px solid var(--border);color:var(--accent);font-weight:700;">+ ${tr(`أضف "${typed}" كتمرين جديد`, `Add "${typed}" as a new exercise`)}</div>`
+      ? `<div class="ac-add" style="padding:12px;cursor:pointer;border-top:1px solid var(--border);color:var(--accent);font-weight:700;">+ ${tr(`أضف "${esc(typed)}" كتمرين جديد`, `Add "${esc(typed)}" as a new exercise`)}</div>`
       : "";
     const head = res.approx ? `<div class="sub" style="padding:8px 12px;">${tr("ما لقيناش الاسم ده بالظبط، أقرب الأسماء:", "No exact match. Closest names:")}</div>` : "";
     const rows = items.map((it, i) => {
