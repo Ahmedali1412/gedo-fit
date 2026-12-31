@@ -2972,41 +2972,80 @@ function renderSettings() {
 
 
 // ============ One-time "what's new" message ============
-const WHATS_NEW_VERSION = "v21";
+const WHATS_NEW_VERSION = "v22";
 // Shown on every app open for WHATS_NEW_DAYS days after the first open of this version.
 const WHATS_NEW_DAYS = 7;
 // One combined message: what is new + how to use the app.
 // Shown on every open for WHATS_NEW_DAYS days; "Got it" is enabled only after the user reads to the end.
 // The same content stays available any time from the side menu ("User guide").
 function guideHtml() {
+  const T = (ar, en) => tr(ar, en);
   const news = [
-    [tr("📈 تطور أداء التمارين", "📈 Exercise progress"), tr("اختار أي تمرين وشوف أعلى وزن رفعته في كل جلسة، والفرق من أول جلسة لآخر جلسة.", "Pick any exercise to see the top weight in each session and the change from the first to the latest.")],
-    [tr("📅 أسبوعك والتقويم", "📅 Your week and calendar"), tr("ملخص آخر 7 أيام مقارنة بالأسبوع اللي فات، وتقويم شهري بأيام تدريبك.", "A summary of the last 7 days against the week before, and a monthly calendar of your training days.")],
-    [tr("🏅 رحلتك في GEDO FIT", "🏅 Your Fitness Journey"), tr("أيام تدريبك، وجلساتك المكتملة، وأكتر عضلة اتدربت، وأحسن شهر في الانتظام.", "Your training days, completed sessions, most trained muscle and most consistent month.")],
-    [tr("🗒️ ملاحظات تفكّرك بيها أو لا", "🗒️ Notes: remind me or keep in History"), tr("لكل تمرين مفتاح «افتكرني بيها في الجلسة الجاية». لو مقفول، الملاحظة بتفضل في السجل بس.", "Each exercise has a «Remind me next time» switch. When it is off, the note stays in History only.")],
-    [tr("⚖️ كجم أو باوند لكل مجموعة", "⚖️ kg or lb for each set"), tr("زرار kg ⇄ جنب الوزن. الرقم بيتحول معاك، والسجل بيعرض الوزنين.", "The kg ⇄ button next to the weight. The number converts with you, and History shows both units.")]
+    [T("🧭 تنقل أسهل", "🧭 Easier navigation"), T("الإعدادات بقت في الشريط اللي تحت. زر → رجوع بيرجعك للصفحة اللي كنت فيها. زر الرجوع في الموبايل بيخرجك من التطبيق. تقدر ترتّب صفحات القائمة الجانبية زي ما تحب.", "Settings is now in the bottom bar. The → Back button returns you to the previous page. The phone Back button exits the app. You can reorder the side menu.")],
+    [T("🏋️ التمرين", "🏋️ Workout"), T("عرض فقط بعد ما تخلص تمرين النهارده، ملاحظات تفكّرك بيها أو لا، ملاحظات مطوية، وتايمر بيرن لما ترجع للتطبيق.", "View-only after today's workout, notes with a remind switch, collapsible notes, and a timer that rings when you return.")],
+    [T("⚙️ الإعدادات", "⚙️ Settings"), T("وقت الراحة الافتراضي، الإشعارات، اللغة، النسخ الاحتياطي، إزاي تثبّت التطبيق، وشارك التطبيق.", "Default rest time, notifications, language, backup, how to install, and share the app.")]
   ];
-  const howto = [
-    [tr("🏋️ ابدأ التمرين الأول", "🏋️ Press Start first"), tr("قبل ما تسجل أي مجموعة النهارده اضغط ابدأ التمرين، واختار اليوم اللي هتتمرن فيه.", "Before logging a set today, press Start workout and choose the day you are training.")],
-    [tr("💪 نفس اللي فات", "💪 Same as last time"), tr("زرار بيملّي المجموعات بنفس أوزان وتكرارات آخر مرة، بضغطة واحدة.", "Fills the sets with last time's weights and reps in one tap.")],
-    [tr("🎉 رسايل التشجيع", "🎉 Encouragement"), tr("10 تكرارات أو أكتر: \"زود وزن يا فحل\". وزيادة في الوزن: \"ممتاز\".", "10+ reps: \"Increase the weight, champ!\". A heavier set: \"Great!\".")],
-    [tr("⏱ الوقت والمدة", "⏱ Time"), tr("الوقت بيتحسب لوحده من ابدأ لحد احفظ. تقدر تعدّله من السجل بزرار ✏️.", "Time is measured from Start to Save. Edit it in History with the ✏️ button.")],
-    [tr("📋 السجل", "📋 History"), tr("كل الجلسات بتاريخها واسم اليوم. تقدر تعدّل جلسة، أو تمسح يوم بضغطتين.", "All sessions with date and day name. Edit a session, or delete a day with two taps.")],
-    [tr("💾 خد نسخة احتياطية كل أسبوع", "💾 Back up every week"), tr("من السجل: Download backup. بياناتك على موبايلك بس، ولو اتمسحت من غير نسخة مش هترجع.", "From History: Download backup. Your data lives only on this phone, so a backup is the only way to get it back.")],
-    [tr("📤 شارك تقرير الدورة", "📤 Share the cycle report"), tr("صورة فيها أيام الدورة، وأوزانك، وقياساتك، ونسبة التزامك، ابعتها للمدرب.", "An image with your cycle days, lifts, measurements and consistency, to send to your coach.")]
+  const sec = (title, items) => `<div class="sub" style="margin:14px 0 4px;"><b>${title}</b></div>
+    <ul style="padding-inline-start:18px;line-height:1.7;">${items.map(([t, b]) => `<li style="margin-bottom:8px;"><b>${esc(t)}</b><br><span class="sub">${esc(b)}</span></li>`).join("")}</ul>`;
+  const guide = [
+    [T("🏠 الرئيسية", "🏠 Home"), [
+      [T("التمرين الجاي", "Next workout"), T("اسم اليوم اللي عليه الدور وزرار ابدأ التمرين.", "The next day in your program and the Start button.")],
+      [T("الدوائر", "Rings"), T("نسبة إنجازك في الدورة، وعدد الأيام اللي اتمرنت فيها آخر 7 أيام.", "Your cycle progress, and days trained in the last 7 days.")],
+      [T("أسبوعك والتقويم", "Your week & calendar"), T("ملخص آخر 7 أيام مقارنة بالأسبوع اللي قبله، وتقويم شهري بأيام تدريبك. اضغط على يوم متدرب يفتح جلسته.", "Last 7 days against the week before, and a monthly calendar. Tap a training day to open its session.")],
+      [T("رحلتك", "Your journey"), T("أيام تدريبك وجلساتك وأكتر عضلة اتدربت وأحسن شهر في الانتظام.", "Your training days, sessions, most trained muscle and most consistent month.")],
+      [T("تطور أداء التمارين", "Exercise progress"), T("اختار أي تمرين وشوف أعلى وزن في كل جلسة والفرق من أول جلسة لآخر جلسة.", "Pick any exercise to see the top weight per session and the change from first to latest.")]
+    ]],
+    [T("🏋️ التمرين", "🏋️ Workout"), [
+      [T("ابدأ التمرين الأول", "Press Start first"), T("قبل ما تسجل النهارده اضغط ابدأ التمرين واختار اليوم اللي هتتمرن فيه. الوقت بيتحسب من ابدأ لحد احفظ.", "Before logging today, press Start and choose your day. Time is measured from Start to Save.")],
+      [T("نفس اللي فات", "Same as last time"), T("بيملّي المجموعات بأوزان وتكرارات آخر جلسة محفوظة لنفس التمرين.", "Fills the sets with last saved session's weights and reps.")],
+      [T("الكيلو والباوند", "kg & lb"), T("زرار kg ⇄ جنب الوزن. الرقم بيتحول معاك، وفي السجل بتشوف الوزنين.", "The kg ⇄ button converts the number; History shows both.")],
+      [T("رسايل التشجيع", "Encouragement"), T("10 تكرارات أو أكتر تظهر «زود وزن»، وزيادة في الوزن تظهر «ممتاز». الكلام بيتكتب بالاسم والهدف اللي اخترتهم.", "10+ reps show «Increase the weight»; a heavier set shows «Great». Messages use your name and goal.")],
+      [T("ملاحظات", "Notes"), T("اكتب ملاحظة على التمرين، ومفتاح «افتكرني بيها» يحدد لو تظهر في الجلسة الجاية أو تفضل في السجل بس.", "Write a note per exercise; the «Remind me» switch decides if it shows next time or stays in History.")],
+      [T("عرض فقط", "View only"), T("بعد ما تخلص تمرين النهارده، تقدر تشوف أي يوم بتمارينه من غير تعديل. زرار «اسمح بالتعديل» موجود لو احتجت.", "After today's workout, you can view any day without changing it. Use «Allow editing» if needed.")],
+      [T("المؤقت", "Timer"), T("زرار عايم تقدر تسحبه لأي مكان، وبيرن ويهتز لما الراحة تخلص. لو رجعت للتطبيق بعد ما الوقت خلص بيرن فوراً.", "A floating button you can drag anywhere; it rings and vibrates when rest ends. Returning after it ended rings immediately.")]
+    ]],
+    [T("📋 السجل", "📋 History"), [
+      [T("الجلسات", "Sessions"), T("كل جلسة بتاريخها واسم اليوم ومدتها وتمارينها ومجموعاتها.", "Each session with date, day name, duration, exercises and sets.")],
+      [T("تعديل", "Editing"), T("تقدر تعدّل جلسة، وتعدّل المدة بزرار ✏️ (وبيطلب تأكيد لو المدة متسجلة).", "Edit a session; change the duration with ✏️ (confirmation needed if already recorded).")],
+      [T("مسح يوم", "Deleting a day"), T("اضغط «مسح اليوم» مرتين للتأكيد. الضغطة الأولى ما بتمسحش حاجة.", "Tap «Delete day» twice to confirm. The first tap deletes nothing.")]
+    ]],
+    [T("📏 القياسات", "📏 Measurements"), [
+      [T("سجّل قياساتك", "Log measurements"), T("طولك ووزنك بتاريخ القياس، والتطبيق بيحسب BMI ويوضح تصنيفك ورسم تغيّر وزنك.", "Height and weight with date. The app computes BMI, shows your category and a weight chart.")],
+      [T("تذكير", "Reminder"), T("لو فاتك وقت من آخر قياس، التطبيق هيفكّرك.", "If it has been a while since your last measurement, the app reminds you.")]
+    ]],
+    [T("🏅 الإنجازات", "🏅 Achievements"), [
+      [T("إزاي تتفتح", "How to unlock"), T("أول تمرين، 10 و25 تمرين، 100 و500 مجموعة، أول رقم قياسي، و4 أسابيع متتالية.", "First workout, 10 and 25 workouts, 100 and 500 sets, first PR, and a 4-week streak.")],
+      [T("دايمة", "Permanent"), T("الإنجاز بيفضل مفتوح بتاريخ وصوله حتى لو حذفت جلسة.", "Once unlocked, it stays with its date even if you delete a session.")]
+    ]],
+    [T("⚙️ الإعدادات", "⚙️ Settings"), [
+      [T("وقت الراحة الافتراضي", "Default rest"), T("حدده مرة واحدة ويتطبق على التمارين اللي مش ليها وقت خاص.", "Set it once; it applies to exercises without their own rest time.")],
+      [T("الإشعارات", "Notifications"), T("فعّلها عشان تعرف لما الراحة تخلص. ملاحظة: التنبيه بيشتغل والتطبيق مفتوح أو على الشاشة.", "Turn them on to know when rest ends. Note: the alert works while the app is open or on screen.")],
+      [T("معلوماتي", "My info"), T("اسمك وعمرك وإزاي نناديك وهدفك. تقدر تعدّلهم في أي وقت.", "Your name, age, how we call you, and your goal. Edit any time.")],
+      [T("اللغة والمظهر", "Language & appearance"), T("عربي أو English، و5 ثيمات، وحجم الخط.", "Arabic or English, 5 themes, and font size.")]
+    ]],
+    [T("💾 النسخ الاحتياطي والأمان", "💾 Backup & safety"), [
+      [T("بياناتك على موبايلك بس", "Your data is on your phone only"), T("مفيش حساب ولا سيرفر. عشان كده خد نسخة احتياطية كل أسبوع.", "No account or server. So back up every week.")],
+      [T("تحميل النسخة", "Download backup"), T("من السجل أو الإعدادات: «تحميل النسخة». بتتحمل ملف فيه كل بياناتك.", "From History or Settings: «Download backup». You get a file with all your data.")],
+      [T("استعادة", "Restore"), T("من السجل: «استعادة من ملف». تحذير: الاستعادة بتستبدل البيانات الحالية.", "From History: «Restore from a file». Warning: restoring replaces current data.")],
+      [T("⚠️ مسح المتصفح", "⚠️ Clearing the browser"), T("مسح «بيانات الموقع» أو «سجل المتصفح» بيمسح بيانات التطبيق. خد نسخة الأول.", "Clearing «Site data» or «Browsing history» deletes app data. Back up first.")]
+    ]],
+    [T("📲 التثبيت والمشاركة", "📲 Install & share"), [
+      [T("تثبيت", "Install"), T("أندرويد Chrome: النقط ⋮ ← Install app. آيفون: من Safari فقط ← زر المشاركة ⬆️ ← Add to Home Screen.", "Android Chrome: ⋮ ← Install app. iPhone: Safari only ← Share ⬆️ ← Add to Home Screen.")],
+      [T("شارك التطبيق", "Share the app"), T("زرار في الإعدادات يبعت الرابط وخطوات التثبيت لصاحبك.", "A button in Settings sends the link and install steps to a friend.")]
+    ]]
   ];
-  const row = ([t, b]) => `<li style="margin-bottom:10px;"><b>${esc(t)}</b><br><span class="sub">${esc(b)}</span></li>`;
-  return `<h2>${tr("جديد في GEDO FIT وإزاي تستخدمه ✨", "What's new and how to use GEDO FIT ✨")}</h2>
-    <div class="sub" style="margin-bottom:6px;"><b>${tr("إيه الجديد", "What is new")}</b></div>
-    <ul style="padding-inline-start:18px;line-height:1.6;">${news.map(row).join("")}</ul>
-    <div class="sub" style="margin:10px 0 6px;"><b>${tr("إزاي تستخدم التطبيق", "How to use the app")}</b></div>
-    <ul style="padding-inline-start:18px;line-height:1.6;">${howto.map(row).join("")}</ul>
-    <div class="sub" style="margin:12px 0 6px;"><b>${tr("عايز تفاصيل أكتر؟", "Want more details?")}</b></div>
-    <p class="sub">${tr("الشرح الكامل والتفصيلي موجود على GitHub.", "The full, detailed guide is on GitHub.")}</p>
-    <div class="actions" style="margin-top:6px;"><a class="btn small" href="https://github.com/Ahmedali1412/gedo-fit#readme" target="_blank" rel="noopener">📖 ${tr("الشرح الكامل", "Full guide")}</a></div>
-    <div class="sub" style="margin:12px 0 6px;"><b>${tr("تواصل معايا", "Contact us")}</b></div>
-    <p class="sub">${tr("عايز تضيف حاجة أو تعدّل في التطبيق؟ كلمني.", "Want to add or change something in the app? Get in touch.")}</p>
-    <div class="actions" style="margin-top:6px;"><a class="btn small" href="https://wa.me/201069530726" target="_blank" rel="noopener">💬 WhatsApp</a> <a class="btn small" href="tel:+201069530726">📞 ${tr("اتصال", "Call")}</a></div>`;
+  const contact = `<div class="sub" style="margin:16px 0 4px;"><b>${T("📖 الشرح الكامل", "📖 Full guide")}</b></div>
+    <p class="sub">${T("الشرح المفصّل كله موجود على GitHub.", "The full detailed guide is on GitHub.")}</p>
+    <div class="actions" style="margin-top:6px;"><a class="btn small" href="https://github.com/Ahmedali1412/gedo-fit#readme" target="_blank" rel="noopener">📖 ${T("الشرح الكامل", "Full guide")}</a></div>
+    <div class="sub" style="margin:14px 0 4px;"><b>${T("💬 تواصل معايا", "💬 Contact us")}</b></div>
+    <p class="sub">${T("عايز تضيف حاجة أو تعدّل في التطبيق؟ كلمني.", "Want to add or change something in the app? Get in touch.")}</p>
+    <div class="actions" style="margin-top:6px;"><a class="btn small" href="https://wa.me/201069530726" target="_blank" rel="noopener">💬 WhatsApp</a> <a class="btn small" href="tel:+201069530726">📞 ${T("اتصال", "Call")}</a></div>`;
+  return `<h2>${T("🆕 جديد في GEDO FIT", "🆕 What's new in GEDO FIT")}</h2>
+    <div class="sub" style="margin:6px 0 2px;"><b>${T("إيه الجديد", "What is new")}</b></div>
+    <ul style="padding-inline-start:18px;line-height:1.7;">${news.map(([t, b]) => `<li style="margin-bottom:8px;"><b>${esc(t)}</b><br><span class="sub">${esc(b)}</span></li>`).join("")}</ul>
+    <h3 style="margin:18px 0 0;">${T("📘 دليل الاستخدام", "📘 User guide")}</h3>
+    ${guide.map(([t, items]) => sec(esc(t), items)).join("")}
+    ${contact}`;
 }
 function showGuide(mandatory) {
   const box = document.createElement("div");
