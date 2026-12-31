@@ -505,6 +505,9 @@ label:has(> .unit-toggle) .unit-toggle { margin: 0; padding: 1px 8px; font-size:
 .ex-note-prev { color: var(--text); opacity: .85; }
 /* Warning shown next to backup actions: clearing browser data deletes the app's data. */
 .backup-warn { background: rgba(245,158,11,.14); border: 1px solid rgba(245,158,11,.6); color: var(--text); border-radius: 12px; padding: 10px 12px; margin: 8px 0; line-height: 1.6; font-size: .92rem; }
+/* View-only day: everything is shown, nothing can be changed (except the banner's "allow editing"). */
+.view-only input, .view-only textarea, .view-only select, .view-only .exercise button, .view-only .actions button, .view-only [data-save], .view-only [data-add], .view-only [data-reset] { pointer-events: none; opacity: .65; }
+.view-only [data-unlock] { pointer-events: auto !important; opacity: 1 !important; }
 </style>
 <base target="_blank">
 </head>
@@ -1257,7 +1260,9 @@ function renderDay() {
       tr(`مينفعش تسجل تمرين في ${date}. اختار النهارده أو تاريخ قبله.`, `You can't log a workout for ${date}. Pick today or an earlier date.`));
     return;
   }
-  if (date === todayKey() && !isSaved(date, curDay) && !hasFreshStart(date, curDay)) {
+  // Today already has a saved workout: the screen stays open for looking only (any day of the program).
+  const viewOnly = date === todayKey() && prog.days.some(d => isSaved(date, d.id));
+  if (date === todayKey() && !viewOnly && !isSaved(date, curDay) && !hasFreshStart(date, curDay)) {
     // The start screen lets you pick any day of the program, not only the next one in the cycle.
     const pick = prog.days.map(d => ({ cls: d.id === curDay ? "btn primary" : "btn small", attr: `data-gate-day="${esc(d.id)}"`, label: esc(L(d.name)) }));
     c.innerHTML = card(esc(L(day.name)),
@@ -1265,13 +1270,7 @@ function renderDay() {
       [...pick, goBtn(`▶ ${tr("ابدأ التمرين", "Start workout")}`, "data-start-here")]);
     return;
   }
-  const other = prog.days.find(d => d.id !== curDay && isSaved(date, d.id));
-  if (other) {
-    c.innerHTML = card(esc(L(other.name)), tr(`التاريخ ${date} فيه تمرين متسجل خلاص. كل تاريخ ليه تمرين واحد بس.`, `${date} already has a saved workout. Each date holds one workout.`),
-      [goBtn(tr("روح للسجل", "Go to History"), 'data-go="history"')]);
-    return;
-  }
-  if (isSaved(date, curDay)) {
+  if (!viewOnly && isSaved(date, curDay)) {
     c.innerHTML = card(`🔒 ${esc(L(day.name))}`,
       tr(`اليوم ده (${date}) اتسجل وتم حفظه في السجل.`, `This day (${date}) was saved to history.`) + "<br>" +
       tr("لو عايز تسجله من تاني، امسحه من السجل الأول، أو اسمح بالتعديل.", "To record it again, delete it from History first, or allow editing."),
@@ -1328,7 +1327,11 @@ function renderDay() {
       <div class="msg" id="addMsg"></div>
     </div></details>`;
   html += `<button class="btn muted" data-reset>${armed(`reset|${date}|${curDay}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("امسح تسجيل اليوم ده لهذا التاريخ", "Clear this day for this date")}</button>`;
+  if (viewOnly) {
+    html = `<div class="backup-warn" style="border-color:rgba(96,165,250,.6);background:rgba(96,165,250,.1);">👁️ ${tr("عرض فقط: تمرين النهارده اتسجل خلاص. تقدر تشوف تمارين أي يوم، من غير ما تعدّل.", "View only: today's workout is already saved. You can look at any day's exercises without changing them.")}${isSaved(date, curDay) ? ` <button class="btn small" data-unlock>${armed(`unlock|${date}|${curDay}`) ? tr("🔓 اضغط تاني للتأكيد", "🔓 Tap again to confirm") : tr("🔓 اسمح بالتعديل", "🔓 Allow editing")}</button>` : ""}</div>` + html;
+  }
   c.innerHTML = html;
+  c.classList.toggle("view-only", viewOnly);
   attachAddFormAutocomplete();
 }
 
