@@ -1197,11 +1197,14 @@ function nextDayFor(prog) {
 // Notes per exercise: { date: { dayId: { exerciseId: text } } }
 const exNotesAll = () => get("wl-exnotes-v1", {});
 // The latest note written for this exercise before the given date.
+// Notes the user chose NOT to remind about (still kept in History).
+const exNoRemindAll = () => get("wl-exnote-noremind-v1", {});
 function lastExNote(dayId, exId, before) {
-  const all = exNotesAll();
+  const all = exNotesAll(), skip = exNoRemindAll();
   const dates = Object.keys(all).filter(d => d < before).sort().reverse();
   for (const d of dates) {
     const text = all[d] && all[d][dayId] && all[d][dayId][exId];
+    if (skip[d] && skip[d][dayId] && skip[d][dayId][exId]) continue;
     if (text && text.trim()) return { date: d, text };
   }
   return null;
@@ -1291,7 +1294,9 @@ function renderDay() {
     const todayNote = esc((((exNotesAll()[date] || {})[curDay]) || {})[ex.id] || "");
     // Collapsible note: closed when empty, shows a one-line preview when it has text.
     const notePreview = todayNote ? esc(String(todayNote).replace(/\s+/g, " ").slice(0, 40)) : "";
-    html += `<details class="ex-note-wrap"${todayNote ? " open" : ""}><summary class="ex-note-sum">📝 ${tr("ملاحظة", "Note")}${notePreview ? `: <span class="ex-note-prev">${notePreview}</span>` : ""}</summary><textarea class="ex-note" data-exnote="${ex.id}" rows="2" placeholder="${tr("ملاحظة على التمرين ده", "Note for this exercise")}" style="margin-top:8px;font-size:1rem;font-weight:400;resize:none;overflow:hidden;white-space:pre-wrap;width:100%;box-sizing:border-box;line-height:1.5;font-family:inherit;min-height:44px;">${esc(todayNote)}</textarea></details>`;
+    const noRemind = !!((((exNoRemindAll()[date] || {})[curDay]) || {})[ex.id]);
+    html += `<details class="ex-note-wrap"${todayNote ? " open" : ""}><summary class="ex-note-sum">📝 ${tr("ملاحظة", "Note")}${notePreview ? `: <span class="ex-note-prev">${notePreview}</span>` : ""}</summary>
+      <label class="ex-remember"><input type="checkbox" data-exremember="${ex.id}" ${noRemind ? "" : "checked"}> ${tr("افتكرني بيها في الجلسة الجاية", "Remind me of this next time")}</label><textarea class="ex-note" data-exnote="${ex.id}" rows="2" placeholder="${tr("ملاحظة على التمرين ده", "Note for this exercise")}" style="margin-top:8px;font-size:1rem;font-weight:400;resize:none;overflow:hidden;white-space:pre-wrap;width:100%;box-sizing:border-box;line-height:1.5;font-family:inherit;min-height:44px;">${esc(todayNote)}</textarea></details>`;
     ex.weights.forEach((w, si) => {
       const e = getEntry(data, date, curDay, day, ex.id, si);
       if (e.skip) skippedSets++; else totalSets++;
@@ -1382,7 +1387,7 @@ function cycleCard(prog) {
 // Every key the app stores. A backup is exactly these keys, copied as they are.
 const BACKUP_KEYS = [
   "wl-library-v1", "workout-log-v1", "workout-saved-v1", "wl-order-v1", "wl-measures-v1", "wl-ach-v1", "workout-durations-v1",
-  "wl-ui-v1", "wl-snap-v1", "wl-exnotes-v1", "wl-notes-v1", "wl-custom-exercises-v1", "wl-pr-v1", "wl-profile-v1",
+  "wl-ui-v1", "wl-snap-v1", "wl-exnotes-v1", "wl-notes-v1", "wl-custom-exercises-v1", "wl-pr-v1", "wl-profile-v1", "wl-exnote-noremind-v1",
   "workout-timer-default", "workout-timer-hidden", "workout-timer-pos", "workout-timer-zoom", "workout-cardio", "workout-lang"
 ];
 function buildBackup() {
@@ -2964,7 +2969,7 @@ function renderSettings() {
 
 
 // ============ One-time "what's new" message ============
-const WHATS_NEW_VERSION = "v20";
+const WHATS_NEW_VERSION = "v21";
 // Shown on every app open for WHATS_NEW_DAYS days after the first open of this version.
 const WHATS_NEW_DAYS = 7;
 // One combined message: what is new + how to use the app.
@@ -2975,6 +2980,7 @@ function guideHtml() {
     [tr("📈 تطور أداء التمارين", "📈 Exercise progress"), tr("اختار أي تمرين وشوف أعلى وزن رفعته في كل جلسة، والفرق من أول جلسة لآخر جلسة.", "Pick any exercise to see the top weight in each session and the change from the first to the latest.")],
     [tr("📅 أسبوعك والتقويم", "📅 Your week and calendar"), tr("ملخص آخر 7 أيام مقارنة بالأسبوع اللي فات، وتقويم شهري بأيام تدريبك.", "A summary of the last 7 days against the week before, and a monthly calendar of your training days.")],
     [tr("🏅 رحلتك في GEDO FIT", "🏅 Your Fitness Journey"), tr("أيام تدريبك، وجلساتك المكتملة، وأكتر عضلة اتدربت، وأحسن شهر في الانتظام.", "Your training days, completed sessions, most trained muscle and most consistent month.")],
+    [tr("🗒️ ملاحظات تفكّرك بيها أو لا", "🗒️ Notes: remind me or keep in History"), tr("لكل تمرين مفتاح «افتكرني بيها في الجلسة الجاية». لو مقفول، الملاحظة بتفضل في السجل بس.", "Each exercise has a «Remind me next time» switch. When it is off, the note stays in History only.")],
     [tr("⚖️ كجم أو باوند لكل مجموعة", "⚖️ kg or lb for each set"), tr("زرار kg ⇄ جنب الوزن. الرقم بيتحول معاك، والسجل بيعرض الوزنين.", "The kg ⇄ button next to the weight. The number converts with you, and History shows both units.")]
   ];
   const howto = [
@@ -3262,6 +3268,14 @@ $("content").addEventListener("change", e => {
   const el = e.target;
   if (el.id === "dashExerciseSelect") { put("wl-analytics-exercise-v1", el.value); renderDashboard(); return; }
   if (el.id === "restoreFile") { handleRestoreFile(el); return; }
+  if (el.dataset.exremember) {
+    const date = $("dateInput").value, all = exNoRemindAll();
+    const dd = ((all[date] ||= {})[curDay] ||= {});
+    if (el.checked) delete dd[el.dataset.exremember]; else dd[el.dataset.exremember] = true;
+    put("wl-exnote-noremind-v1", all);
+    showToast(el.checked ? tr("هتفتكر بيها في الجاية", "It will be shown next time") : tr("هتتحفظ في السجل بس", "Kept in History only"));
+    return;
+  }
   if (el.dataset.exnote) {
     el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight, 180) + "px";
     const all = exNotesAll(), date = $("dateInput").value;
