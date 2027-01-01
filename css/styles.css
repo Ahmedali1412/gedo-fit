@@ -496,4 +496,4 @@ label:has(> .unit-toggle) .unit-toggle { margin: 0; padding: 1px 8px; font-size:
 .backup-warn { background: rgba(245,158,11,.14); border: 1px solid rgba(245,158,11,.6); color: var(--text); border-radius: 12px; padding: 10px 12px; margin: 8px 0; line-height: 1.6; font-size: .92rem; }
 /* View-only day: everything is shown, nothing can be changed (except the banner's "allow editing"). */
 .view-only input, .view-only textarea, .view-only select, .view-only .exercise button, .view-only .actions button, .view-only [data-save], .view-only [data-add], .view-only [data-reset] { pointer-events: none; opacity: .65; }
-.view-only [data-unlock] { pointer-events: auto !important; opacity: 1 !important; }
+.view-only [data-unlock], .view-only [data-start-here] { pointer-events: auto !important; opacity: 1 !important; }
