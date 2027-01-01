@@ -1877,9 +1877,32 @@ function renderDrawer() {
   // The back arrow is always there; on Home it opens the side menu.
   const backItem = `<button class="bn-item" data-nav="__back"><span>→</span><small>${tr("رجوع", "Back")}</small></button>`;
   $("bottomNav").innerHTML = bottomItems.map(i => `<button class="bn-item ${view === i.id ? "active" : ""}" data-nav="${i.id}"><span>${i.icon}</span><small>${i.label}</small></button>`).join("") + backItem;
+  placeBottomPill();
   $("histBtn").textContent = "📋 " + tr("السجل", "History");
   renderDrawerStats();
 }
+
+// Moves the glass indicator under the active tab. Lives outside the nav, so re-renders don't reset it.
+// Wobble (SVG displacement) only runs on capable devices and when motion is allowed.
+function placeBottomPill() {
+  const pill = $("bnPill"), nav = $("bottomNav");
+  const act = nav.querySelector(".bn-item.active");
+  if (!act) { pill.style.opacity = "0"; return; }
+  const r = act.getBoundingClientRect(), n = nav.getBoundingClientRect();
+  const moved = pill.style.transform !== `translateX(${r.left}px)`;
+  pill.style.opacity = "1";
+  pill.style.top = (n.top + 6) + "px";
+  pill.style.height = (n.height - 12) + "px";
+  pill.style.width = r.width + "px";
+  pill.style.transform = `translateX(${r.left}px)`;
+  const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (moved && !calm && (navigator.hardwareConcurrency || 4) >= 4) {
+    pill.classList.add("bn-liquid");
+    clearTimeout(placeBottomPill.t);
+    placeBottomPill.t = setTimeout(() => pill.classList.remove("bn-liquid"), 520);
+  }
+}
+window.addEventListener("resize", () => { if ($("bnPill")) placeBottomPill(); });
 function renderBanner() {
   const saved = savedAll();
   const dates = Object.keys(saved).filter(d => Object.values(saved[d] || {}).some(Boolean)).sort();
