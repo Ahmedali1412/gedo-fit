@@ -2444,10 +2444,8 @@ function renderSettings() {
 
 // ============ One-time "what's new" message ============
 const WHATS_NEW_VERSION = "v22";
-// Shown on every app open for WHATS_NEW_DAYS days after the first open of this version.
-const WHATS_NEW_DAYS = 7;
 // One combined message: what is new + how to use the app.
-// Shown on every open for WHATS_NEW_DAYS days; "Got it" is enabled only after the user reads to the end.
+// Shown once per WHATS_NEW_VERSION; "Got it" is enabled only after the user reads to the end.
 // The same content stays available any time from the side menu ("User guide").
 function guideHtml() {
   const T = (ar, en) => tr(ar, en);
@@ -2518,7 +2516,7 @@ function guideHtml() {
     ${guide.map(([t, items]) => sec(esc(t), items)).join("")}
     ${contact}`;
 }
-function showGuide(mandatory) {
+function showGuide(mandatory, onDone) {
   const box = document.createElement("div");
   box.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:200;";
   box.dataset.overlay = "1"; if (mandatory) box.dataset.mandatory = "1";
@@ -2531,7 +2529,7 @@ function showGuide(mandatory) {
   </div>`;
   document.body.appendChild(box);
   const card = box.querySelector("#guideCard"), ok = box.querySelector("#guideOk");
-  ok.addEventListener("click", () => box.remove());
+  ok.addEventListener("click", () => { box.remove(); if (onDone) onDone(); });
   if (mandatory) {
     const unlock = () => {
       if (card.scrollTop + card.clientHeight >= card.scrollHeight - 12) {
@@ -2587,11 +2585,17 @@ function showProfileForm(first, done) {
     if (e.target.closest("#pfClose")) { box.remove(); return; }
   });
 }
+// Shows the message once per WHATS_NEW_VERSION. Users who already saw the old 7-day version count as seen.
 function showWhatsNew() {
-  const seenAt = get("wl-whatsnew-first", {});
-  if (!seenAt[WHATS_NEW_VERSION]) { seenAt[WHATS_NEW_VERSION] = Date.now(); put("wl-whatsnew-first", seenAt); }
-  if (Date.now() - seenAt[WHATS_NEW_VERSION] > WHATS_NEW_DAYS * 86400000) return;
-  showGuide(true);
+  const done = get("wl-whatsnew-done", {});
+  if (done[WHATS_NEW_VERSION]) return;
+  const legacy = get("wl-whatsnew-first", {});
+  if (legacy[WHATS_NEW_VERSION]) { done[WHATS_NEW_VERSION] = Date.now(); put("wl-whatsnew-done", done); return; }
+  showGuide(true, () => {
+    const d = get("wl-whatsnew-done", {});
+    d[WHATS_NEW_VERSION] = Date.now();
+    put("wl-whatsnew-done", d);
+  });
 }
 
 // ============ Drawer ============
