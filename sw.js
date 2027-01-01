@@ -1,7 +1,5 @@
-// GEDO FIT service worker: offline app shell.
-// Code (HTML/JS/CSS/JSON) is network-first so updates reach users right away.
-// Images and fonts are cache-first since they rarely change.
-const CACHE = "gedo-fit-v22";
+// GEDO FIT service worker: offline app shell, network-first pages, cache-first assets.
+const CACHE = "gedo-fit-v23";
 const ASSETS = [
   "./",
   "./index.html",
@@ -15,12 +13,12 @@ const ASSETS = [
   "./icons/hero-gedo.jpg",
   "./icons/hero-navy.jpg",
   "./icons/hero-gold.jpg",
-  "./icons/hero-light.jpg",
   "./icons/side-dark.jpg",
   "./icons/side-light.jpg",
   "./icons/side-gold.jpg",
   "./icons/side-navy.jpg",
   "./icons/side-gedo.jpg",
+  "./icons/hero-light.jpg",
   "./icons/icon-maskable-512.png",
   "./fonts/Cairo-Variable.ttf"
 ];
@@ -41,34 +39,26 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
 
-  const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
-
-  const isCode = req.mode === "navigate" || /\.(js|css|html|json)$/i.test(url.pathname) || url.pathname.endsWith("/");
-
-  if (isCode) {
+  // Pages: network first, so new versions of index.html reach users; fall back to cache offline.
+  if (req.mode === "navigate") {
     e.respondWith(
       fetch(req)
         .then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req.mode === "navigate" ? "./index.html" : req, copy));
-          }
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put("./index.html", copy));
           return res;
         })
-        .catch(() =>
-          caches.match(req, { ignoreSearch: true })
-            .then((hit) => hit || caches.match("./index.html", { ignoreSearch: true }))
-        )
+        .catch(() => caches.match("./index.html", { ignoreSearch: true }))
     );
     return;
   }
 
+  // Everything else (icons, fonts, scripts): cache first, then network.
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then((hit) => {
       if (hit) return hit;
       return fetch(req).then((res) => {
-        if (res.ok) {
+        if (res.ok && new URL(req.url).origin === self.location.origin) {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put(req, copy));
         }
