@@ -325,6 +325,8 @@ const DESC = {
 // ============ State ============
 let view = "dashboard";        // day | history | programs | editor | guide
 let curDay = null;       // day id inside the active program
+// "date|dayId" while today's day is open in preview (view-only, nothing recorded). Memory only, never saved.
+let previewKey = null;
 let editId = null;       // program id open in the editor
 let exportOpen = false;
 let backupOpen = false, importOpen = false;
@@ -703,13 +705,15 @@ function renderDay() {
     return;
   }
   // Today already has a saved workout: the screen stays open for looking only (any day of the program).
-  const viewOnly = date === todayKey() && prog.days.some(d => isSaved(date, d.id));
+  const preview = date === todayKey() && previewKey === `${date}|${curDay}`;
+  const viewOnly = preview || (date === todayKey() && prog.days.some(d => isSaved(date, d.id)));
   if (date === todayKey() && !viewOnly && !isSaved(date, curDay) && !hasFreshStart(date, curDay)) {
     // The start screen lets you pick any day of the program, not only the next one in the cycle.
     const pick = prog.days.map(d => ({ cls: d.id === curDay ? "btn primary" : "btn small", attr: `data-gate-day="${esc(d.id)}"`, label: esc(L(d.name)) }));
     c.innerHTML = card(esc(L(day.name)),
       tr("اختار اليوم اللي هتتمرن فيه، وبعدين اضغط ابدأ التمرين.", "Choose the day you are training, then press Start workout."),
-      [...pick, goBtn(`▶ ${tr("ابدأ التمرين", "Start workout")}`, "data-start-here")]);
+      [...pick, goBtn(`▶ ${tr("ابدأ التمرين", "Start workout")}`, "data-start-here"),
+       { label: `👁 ${tr("عرض فقط", "View only")}`, attr: "data-preview-day", cls: "btn small" }]);
     return;
   }
   if (!viewOnly && isSaved(date, curDay)) {
@@ -769,7 +773,9 @@ function renderDay() {
       <div class="msg" id="addMsg"></div>
     </div></details>`;
   html += `<button class="btn muted" data-reset>${armed(`reset|${date}|${curDay}`) ? tr("اضغط تاني للتأكيد", "Tap again to confirm") : tr("امسح تسجيل اليوم ده لهذا التاريخ", "Clear this day for this date")}</button>`;
-  if (viewOnly) {
+  if (preview) {
+    html = `<div class="backup-warn" style="border-color:rgba(96,165,250,.6);background:rgba(96,165,250,.1);">👁️ ${tr("وضع العرض: التمرين لسه ما اتبدأش، ومفيش حاجة هتتسجل.", "Preview: the workout has not started, nothing is being recorded.")} <button class="btn small primary" data-start-here>▶ ${tr("ابدأ التمرين", "Start workout")}</button></div>` + html;
+  } else if (viewOnly) {
     html = `<div class="backup-warn" style="border-color:rgba(96,165,250,.6);background:rgba(96,165,250,.1);">👁️ ${tr("عرض فقط: تمرين النهارده اتسجل خلاص. تقدر تشوف تمارين أي يوم، من غير ما تعدّل.", "View only: today's workout is already saved. You can look at any day's exercises without changing them.")}${isSaved(date, curDay) ? ` <button class="btn small" data-unlock>${armed(`unlock|${date}|${curDay}`) ? tr("🔓 اضغط تاني للتأكيد", "🔓 Tap again to confirm") : tr("🔓 اسمح بالتعديل", "🔓 Allow editing")}</button>` : ""}</div>` + html;
   }
   c.innerHTML = html;
@@ -2676,7 +2682,8 @@ document.addEventListener("click", e => {
     if (i >= 0 && j >= 0 && j < cur.length) { [cur[i], cur[j]] = [cur[j], cur[i]]; put("wl-drawer-order-v1", cur); }
     renderDrawer(); return;
   }
-  if (t.closest && t.closest("[data-start-here]")) { markWorkoutStart(todayKey(), curDay); renderDay(); return; }
+  if (t.closest && t.closest("[data-preview-day]")) { previewKey = `${todayKey()}|${curDay}`; renderDay(); return; }
+  if (t.closest && t.closest("[data-start-here]")) { previewKey = null; markWorkoutStart(todayKey(), curDay); renderDay(); return; }
   const gd = t.closest && t.closest("[data-gate-day]");
   if (gd) { curDay = gd.dataset.gateDay; go("day"); return; }
   const cn = t.closest && t.closest("[data-cal-nav]");
@@ -2895,6 +2902,7 @@ document.addEventListener("click", e => {
   if (q("[data-start]")) {
     const prog = activeProg();
     if (prog) curDay = nextDayFor(prog).id;
+    previewKey = null;
     markWorkoutStart(todayKey(), curDay);
     go("day");
     return;
